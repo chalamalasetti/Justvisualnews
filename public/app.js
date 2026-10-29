@@ -2,6 +2,7 @@
 // unless the viewer turns captions on; they're always in alt text for screen readers.
 
 import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
+import { showVotes, loadVotes } from "./votes.js";
 
 const ICONS = {
   all: "✦",
@@ -248,6 +249,7 @@ function open(i) {
   viewerTranslate.hidden = !translated;
   if (translated) viewerTranslate.href = translated;
   renderRelated(s);
+  showVotes(s);
   preload(visible[(current + 1) % visible.length], visible[(current - 1 + visible.length) % visible.length]);
   if (s.id) {
     const url = new URL(location);
@@ -435,6 +437,10 @@ async function load() {
   renderWall();
   renderUpdated();
   openShared();
+  loadVotes(stories, (s) => {
+    const i = visible.indexOf(s);
+    i >= 0 ? open(i) : location.assign(`./?s=${s.id}`);
+  });
 }
 
 // A shared link (?s=<id>) opens straight onto that photo, once.

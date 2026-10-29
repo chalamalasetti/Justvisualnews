@@ -1435,3 +1435,17 @@ body.today {
 .f-lang select { margin-top: 3px; padding: 3px 6px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.92); color: #111; font: inherit; font-size: 13px; }
 /* Letter-spacing breaks joined scripts (Devanagari, Telugu, Tamil, Bengali) and isn't used in Chinese. */
 html:not([lang="en"]) body * { letter-spacing: normal; }
+
+/* Photo of the day votes */
+.heart { font-size: 16px; min-width: 52px; }
+.heart[aria-pressed="true"] { color: #ff4d6d; }
+.heart.pop { animation: pop 0.35s var(--ease); }
+.potd { margin: 12px var(--gap) 0; }
+.potd[hidden] { display: none; }
+.potd-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--gap); }
+.potd-card { position: relative; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; height: clamp(110px, 16vw, 170px); background: var(--tile); cursor: pointer; }
+.potd-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s var(--ease); }
+.potd-card:hover img { transform: scale(1.04); }
+.potd-card.first { box-shadow: 0 0 0 3px #f5c542; }
+.potd-n { position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 13px; font-weight: 700; }
+@media (max-width: 600px) { .potd-row { grid-template-columns: 1fr 1fr; } .potd-card.first { grid-column: 1 / -1; } }
