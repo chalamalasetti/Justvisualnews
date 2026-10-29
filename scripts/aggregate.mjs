@@ -12,6 +12,7 @@ import { XMLParser } from "fast-xml-parser";
 import { writeDigest } from "./digest.mjs";
 import { placeOf } from "./places.mjs";
 import { addLooks } from "./colors.mjs";
+import { writeGame } from "./game.mjs";
 import { writeHistory } from "./history.mjs";
 import { writeWeekly } from "./weekly.mjs";
 
@@ -297,6 +298,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const digests = await writeDigest(stories, { offline: Boolean(fixturesDir) });
   await writeWeekly(digests, { offline: Boolean(fixturesDir) });
   await writeHistory(stories, { offline: Boolean(fixturesDir) });
+  await writeGame(stories, { offline: Boolean(fixturesDir) });
   return stories.length;
 }
 

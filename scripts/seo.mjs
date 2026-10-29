@@ -33,6 +33,15 @@ export const WEEK_DESCRIPTION = "The week's biggest news stories in ten photos, 
 export const MAP_TITLE = "News map · Just Visual News";
 export const MAP_DESCRIPTION = "Where today's news photos come from: a live map of the world, one photo bubble per country.";
 
+export const PLAY_TITLE = "Guess Where? · the daily news photo game";
+export const PLAY_DESCRIPTION = "Five of today's news photos. Can you tell which country each one is from? A new puzzle every day. Keep your streak and share your score.";
+
+export const TV_TITLE = "World TV · the news as a living screensaver";
+export const TV_DESCRIPTION = "Put the world on your wall. Today's news photos, full screen and slowly drifting, refreshing all day.";
+
+export const WIDGET_TITLE = "Free news photo widget for your site";
+export const WIDGET_DESCRIPTION = "Put today's news photos on your website or blog for free. One line of code, updates every 30 minutes, no sign-up.";
+
 export const TODAY_TITLE = "Today in 10 photos · Just Visual News";
 export const TODAY_DESCRIPTION = "The day's biggest news stories in ten full-screen photos. A new set every day.";
 
@@ -93,6 +102,18 @@ export function sitemap(origin, updated) {
     <loc>${esc(origin)}/week.html</loc>${lastmod}
     <changefreq>daily</changefreq>
   </url>
+  <url>
+    <loc>${esc(origin)}/play.html</loc>${lastmod}
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>${esc(origin)}/tv.html</loc>${lastmod}
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>${esc(origin)}/widget.html</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
 `;
 }
@@ -128,6 +149,9 @@ export async function stamp(env = process.env) {
     ["today.html", { page: "today.html", title: TODAY_TITLE, description: TODAY_DESCRIPTION }],
     ["map.html", { page: "map.html", title: MAP_TITLE, description: MAP_DESCRIPTION }],
     ["week.html", { page: "week.html", title: WEEK_TITLE, description: WEEK_DESCRIPTION, ...(await weekCard()) }],
+    ["play.html", { page: "play.html", title: PLAY_TITLE, description: PLAY_DESCRIPTION }],
+    ["tv.html", { page: "tv.html", title: TV_TITLE, description: TV_DESCRIPTION }],
+    ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
   ];
   for (const [file, opts] of pages) {
     const htmlPath = path.join(ROOT, file);

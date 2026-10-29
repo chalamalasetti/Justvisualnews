@@ -20,6 +20,12 @@ Every build also picks the day's ten biggest pictures: the top of each feed (wha
 
 **Daily email, free:** point any RSS-to-email service at `https://<your-site>/daily.xml` (or `/weekly.xml` for a Sunday email). With [Buttondown](https://buttondown.com) (free up to 100 subscribers) turn on **Settings → RSS-to-email**, or with [Mailchimp](https://mailchimp.com) (free up to 500 contacts) create an **RSS campaign** that sends daily. Readers who use Feedly, Inoreader or any feed reader can subscribe to the same URL directly.
 
+## Guess Where?, World TV and the widget
+
+- `play.html` is **Guess Where?**, a daily game: five of the day's placed news photos, pick the country from four. `scripts/game.mjs` writes `public/data/games.json` on each build; a day's puzzle is frozen once it has five rounds, and earlier days are read back from the live site. Scores and streaks stay in the player's browser.
+- `tv.html` is **World TV**: a full-screen, slowly drifting slideshow for TVs and second monitors. `?c=<category>` and `?s=<seconds>` tune it.
+- `embed.html` is a small widget other sites can put in an iframe; `widget.html` builds the snippet.
+
 ## Run it as an app on your laptop
 
 You need [Node.js](https://nodejs.org) 20 or newer.

@@ -27,6 +27,7 @@ test("head tags carry absolute preview-card URLs and optional verification", () 
 test("sitemap and robots point at the site", () => {
   assert.match(sitemap("https://a.b", "2026-10-29T00:00:00Z"), /<loc>https:\/\/a.b\/<\/loc>\s*<lastmod>2026-10-29T00:00:00Z<\/lastmod>/);
   assert.match(sitemap("https://a.b"), /<loc>https:\/\/a.b\/today.html<\/loc>/);
+  assert.match(sitemap("https://a.b"), /<loc>https:\/\/a.b\/play.html<\/loc>/);
   assert.match(robots("https://a.b"), /Sitemap: https:\/\/a.b\/sitemap.xml/);
   assert.doesNotMatch(robots(null), /Sitemap/);
 });

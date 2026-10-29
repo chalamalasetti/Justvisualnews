@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Just Visual News widget</title>
+  <meta name="robots" content="noindex">
+  <!-- A tiny, self-contained widget for other sites to put in an iframe; see widget.html. -->
+  <style>
+    :root { --bg: #0b0b0c; --fg: #f4f4f5; --muted: #a1a1aa; --accent: #ff4d4d; color-scheme: dark; }
+    :root[data-theme="light"] { --bg: #f6f5f2; --fg: #18181b; --muted: #57575f; color-scheme: light; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    a { color: inherit; text-decoration: none; }
+    .w { position: relative; display: flex; flex-direction: column; height: 100%; }
+    .photo { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #18181b; }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s ease; }
+    .photo img.on { opacity: 1; animation: drift 9s ease-out both; }
+    @keyframes drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+    .shade { position: absolute; inset: auto 0 0 0; padding: 26px 12px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.78)); color: #fff; pointer-events: none; }
+    .meta { font-size: 11px; opacity: 0.85; text-transform: capitalize; }
+    .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; font-size: 14px; margin-top: 2px; }
+    .notitle .title { display: none; }
+    .dots { position: absolute; top: 8px; right: 10px; display: flex; gap: 4px; }
+    .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); }
+    .dots i.on { background: #fff; }
+    .bar { display: flex; align-items: center; gap: 7px; padding: 8px 10px; font-weight: 500; color: var(--muted); }
+    .bar .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(255, 77, 77, 0.6); }
+    .bar b { color: var(--fg); font-weight: 800; }
+    .bar .go { margin-left: auto; color: var(--fg); font-weight: 600; white-space: nowrap; }
+    .empty { margin: auto; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { .photo img.on { animation: none; } }
+  </style>
+</head>
+<body>
+  <div class="w">
+    <a class="photo" id="photo" target="_blank" rel="noopener">
+      <img id="a" alt=""><img id="b" alt="">
+      <span class="shade"><span class="meta" id="meta"></span><span class="title" id="title"></span></span>
+      <span class="dots" id="dots" aria-hidden="true"></span>
+    </a>
+    <a class="bar" id="home" target="_blank" rel="noopener">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Just<b>Visual</b>News</span>
+      <span class="go">Today in pictures →</span>
+    </a>
+  </div>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var category = q.get("c");
+      var count = Math.min(Math.max(Number(q.get("n")) || 8, 1), 20);
+      var seconds = Math.max(Number(q.get("s")) || 7, 3);
+      document.documentElement.dataset.theme = q.get("theme") === "light" ? "light" : "dark";
+      if (q.get("titles") === "0") document.body.classList.add("notitle");
+
+      var site = new URL("./", location.href).href;
+      var ref = "?ref=widget";
+      document.getElementById("home").href = site + ref;
+      var imgs = [document.getElementById("a"), document.getElementById("b")];
+      var photos = [];
+      var i = -1;
+      var front = 0;
+
+      function show() {
+        if (!photos.length) return;
+        i = (i + 1) % photos.length;
+        var p = photos[i];
+        var img = imgs[1 - front];
+        img.referrerPolicy = "no-referrer";
+        img.onload = function () {
+          imgs[front].classList.remove("on");
+          img.classList.add("on");
+          front = 1 - front;
+          img.alt = p.title;
+          document.getElementById("photo").href = site + "s/" + p.id;
+          document.getElementById("meta").textContent = p.source + " · " + p.category;
+          document.getElementById("title").textContent = p.title;
+          var dots = document.getElementById("dots");
+          dots.innerHTML = "";
+          photos.forEach(function (_, j) {
+            var d = document.createElement("i");
+            if (j === i) d.className = "on";
+            dots.appendChild(d);
+          });
+        };
+        img.onerror = function () {
+          photos.splice(i, 1);
+          i--;
+          show();
+        };
+        img.src = p.image;
+      }
+
+      fetch("data/news.json")
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          photos = (data.stories || [])
+            .filter(function (s) { return s.image && (!category || s.category === category); })
+            .sort(function (a, b) { return (a.rank == null ? 99 : a.rank) - (b.rank == null ? 99 : b.rank) || String(b.published).localeCompare(String(a.published)); })
+            .slice(0, count);
+          if (!photos.length) throw new Error("empty");
+          show();
+          setInterval(show, seconds * 1000);
+        })
+        .catch(function () {
+          document.getElementById("photo").innerHTML = '<span class="empty">Today’s photos are on their way.</span>';
+        });
+    })();
+  </script>
+</body>
+</html>

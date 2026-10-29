@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guess Where? · the daily news photo game · Just Visual News</title>
+  <meta name="description" content="Five of today's news photos. Can you tell which country each one is from? A new puzzle every day. Keep your streak and share your score.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Guess Where? · the daily news photo game">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="playpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Just Visual News, home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">🌍 Guess Where? <span id="puzzleLabel"></span></h1>
+    <span class="streak-pill" id="streakPill" hidden title="Your streak"></span>
+  </header>
+
+  <main class="game" id="game">
+    <section class="game-intro" id="intro" hidden>
+      <p class="game-kicker" id="introDate"></p>
+      <h2>Five news photos.<br>Where in the world is each one?</h2>
+      <p class="game-sub">Today's real news, no headlines. One guess per photo. Same puzzle for everyone, new one every day.</p>
+      <button class="chip on big" id="start" type="button">Play today's puzzle</button>
+    </section>
+
+    <section class="round" id="round" hidden>
+      <div class="round-dots" id="dots" aria-hidden="true"></div>
+      <figure class="round-photo">
+        <img id="roundImg" alt="A news photo. Where was it taken?">
+        <figcaption class="round-credit" id="credit"></figcaption>
+      </figure>
+      <div class="choices" id="choices" role="group" aria-label="Pick the country"></div>
+      <div class="reveal" id="reveal" hidden>
+        <p class="reveal-verdict" id="verdict" role="status"></p>
+        <p class="reveal-title" id="revealTitle"></p>
+        <div class="reveal-actions">
+          <a class="chip" id="revealLink" target="_blank" rel="noopener">Read the story ↗</a>
+          <button class="chip on" id="nextRound" type="button">Next ›</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="results" id="results" hidden>
+      <p class="game-kicker" id="resultsLabel"></p>
+      <h2 id="scoreLine"></h2>
+      <p class="emoji-row" id="emojiRow" aria-hidden="true"></p>
+      <div class="stats">
+        <div><b id="statPlayed">0</b><span>Played</span></div>
+        <div><b id="statAvg">0</b><span>Avg score</span></div>
+        <div><b id="statStreak">0</b><span>Streak</span></div>
+        <div><b id="statBest">0</b><span>Best streak</span></div>
+      </div>
+      <div class="end-actions">
+        <button class="chip on big" id="shareScore" type="button">Share my score</button>
+      </div>
+      <p class="next-in" id="nextIn"></p>
+      <ol class="recap" id="recap"></ol>
+      <div class="end-actions">
+        <a class="chip" href="today.html">▶ Today in 10 photos</a>
+        <a class="chip" href="map.html">🗺 News map</a>
+        <a class="chip" href="./">All the news</a>
+      </div>
+    </section>
+
+    <p class="empty" id="empty" hidden>Today's puzzle is being made. Check back in a few minutes.</p>
+  </main>
+  <p id="toast" class="toast" role="status" hidden></p>
+
+  <script src="play.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

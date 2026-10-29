@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>World TV · the news as a living screensaver · Just Visual News</title>
+  <meta name="description" content="Put the world on your wall. Today's news photos, full screen and slowly drifting, refreshing all day. Made for TVs, second monitors and quiet moments.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="World TV · the news as a living screensaver">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="tv">
+  <div class="tv-stage" id="stage" aria-live="polite">
+    <div class="tv-slide" id="slideA"><div class="tv-blur"></div><img alt=""></div>
+    <div class="tv-slide" id="slideB"><div class="tv-blur"></div><img alt=""></div>
+  </div>
+
+  <div class="tv-top">
+    <a class="brand" href="./" aria-label="Just Visual News, home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+      <span class="tv-live">LIVE</span>
+    </a>
+    <div class="tv-clock" id="clock" aria-hidden="true"></div>
+  </div>
+
+  <div class="tv-foot">
+    <div class="tv-caption">
+      <span class="tv-meta" id="meta"></span>
+      <span class="tv-title" id="title"></span>
+    </div>
+    <div class="tv-controls" id="controls">
+      <button class="chip" id="prev" type="button" aria-label="Previous photo">‹</button>
+      <button class="chip" id="pause" type="button" aria-label="Pause">❚❚</button>
+      <button class="chip" id="next" type="button" aria-label="Next photo">›</button>
+      <button class="chip caption-toggle" id="captionToggle" type="button" aria-pressed="false" title="Show headlines (H)">Aa</button>
+      <select class="chip" id="speed" aria-label="Seconds per photo">
+        <option value="8">8s</option>
+        <option value="15" selected>15s</option>
+        <option value="30">30s</option>
+        <option value="60">1 min</option>
+      </select>
+      <button class="chip" id="fullscreen" type="button" title="Full screen (F)">⛶ Full screen</button>
+    </div>
+  </div>
+  <div class="tv-progress"><span id="bar"></span></div>
+
+  <p class="empty" id="empty" hidden>The world is loading. Photos arrive in a moment.</p>
+
+  <script src="tv.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
