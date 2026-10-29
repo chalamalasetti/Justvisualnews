@@ -1,6 +1,7 @@
 // "This week in 10 photos": the best of the last seven daily top-10s. Takes each
 // day's number one first, then each day's number two, and so on, keeping any one
 // outlet to three photos, until there are ten.
+// ?w=<Monday> shows a past calendar week, as saved by the build (scripts/weekly.mjs).
 
 const COUNT = 10;
 const DAYS = 7;
@@ -43,7 +44,7 @@ function toast(msg) {
 }
 
 $("shareWeek").onclick = async () => {
-  const data = { title: "This week in 10 photos", text: "The week's news in ten photos", url: location.href.split("?")[0] };
+  const data = { title: "This week in 10 photos", text: "The week's news in ten photos", url: location.href };
   try {
     if (navigator.share) return await navigator.share(data);
     await navigator.clipboard.writeText(data.url);
@@ -51,12 +52,27 @@ $("shareWeek").onclick = async () => {
   } catch {}
 };
 
-async function load() {
-  let digests = [];
+async function savedWeek(start) {
   try {
-    digests = (await (await fetch("data/digests.json", { cache: "no-cache" })).json()).digests ?? [];
+    const { weeks } = await (await fetch("data/weekly.json", { cache: "no-cache" })).json();
+    const w = weeks.find((w) => w.start === start);
+    if (w?.photos?.length) return { photos: w.photos, from: w.start, to: w.end };
   } catch {}
-  const { photos, from, to } = pickWeek(digests);
+  return null;
+}
+
+async function load() {
+  const want = new URLSearchParams(location.search).get("w");
+  let week = want && (await savedWeek(want));
+  if (week) $("title").firstChild.textContent = "The week in 10 photos ";
+  else {
+    let digests = [];
+    try {
+      digests = (await (await fetch("data/digests.json", { cache: "no-cache" })).json()).digests ?? [];
+    } catch {}
+    week = pickWeek(digests);
+  }
+  const { photos, from, to } = week;
   $("empty").hidden = photos.length > 0;
   if (from && to) $("range").textContent = from === to ? `· ${niceDate(to, { day: "numeric", month: "short" })}` : `· ${niceDate(from, { day: "numeric", month: "short" })} – ${niceDate(to, { day: "numeric", month: "short" })}`;
   $("week").replaceChildren(

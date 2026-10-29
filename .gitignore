@@ -5,3 +5,6 @@ public/sitemap.xml
 public/data/digests.json
 public/daily.xml
 public/data/history.json
+public/data/weekly.json
+public/weekly.xml
+public/og-week.jpg

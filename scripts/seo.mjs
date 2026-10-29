@@ -5,7 +5,7 @@
 // else Vercel's production domain. The Search Console verification tag uses
 // GOOGLE_SITE_VERIFICATION if set, else the code for justvisualnews.vercel.app.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -36,10 +36,10 @@ export const MAP_DESCRIPTION = "Where today's news photos come from: a live map 
 export const TODAY_TITLE = "Today in 10 photos · Just Visual News";
 export const TODAY_DESCRIPTION = "The day's biggest news stories in ten full-screen photos. A new set every day.";
 
-export function headTags(origin, { verification, page = "", title = TITLE, description = DESCRIPTION } = {}) {
+export function headTags(origin, { verification, page = "", title = TITLE, description = DESCRIPTION, image: imagePath = "og-image.jpg", imageAlt = "Just Visual News: a wall of news photos" } = {}) {
   const home = `${origin}/`;
   const url = `${origin}/${page}`;
-  const image = `${origin}/og-image.jpg`;
+  const image = `${origin}/${imagePath}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -63,7 +63,7 @@ export function headTags(origin, { verification, page = "", title = TITLE, descr
     `<meta property="og:image" content="${esc(image)}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
-    `<meta property="og:image:alt" content="Just Visual News: a wall of news photos">`,
+    `<meta property="og:image:alt" content="${esc(imageAlt)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${esc(title)}">`,
     `<meta name="twitter:description" content="${esc(description)}">`,
@@ -101,6 +101,18 @@ export function robots(origin) {
   return `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ""}`;
 }
 
+// The collage of this week's photos (scripts/weekly.mjs) when the build made one.
+// The date in the address makes preview-card caches fetch the new picture each day.
+async function weekCard() {
+  try {
+    await access(path.join(ROOT, "og-week.jpg"));
+    const { updated } = JSON.parse(await readFile(path.join(ROOT, "data/weekly.json"), "utf8"));
+    return { image: `og-week.jpg?d=${updated.slice(0, 10)}`, imageAlt: "This week's top news photos" };
+  } catch {
+    return {};
+  }
+}
+
 const BLOCK = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/;
 
 export async function stamp(env = process.env) {
@@ -115,7 +127,7 @@ export async function stamp(env = process.env) {
     ["index.html", { verification }],
     ["today.html", { page: "today.html", title: TODAY_TITLE, description: TODAY_DESCRIPTION }],
     ["map.html", { page: "map.html", title: MAP_TITLE, description: MAP_DESCRIPTION }],
-    ["week.html", { page: "week.html", title: WEEK_TITLE, description: WEEK_DESCRIPTION }],
+    ["week.html", { page: "week.html", title: WEEK_TITLE, description: WEEK_DESCRIPTION, ...(await weekCard()) }],
   ];
   for (const [file, opts] of pages) {
     const htmlPath = path.join(ROOT, file);
