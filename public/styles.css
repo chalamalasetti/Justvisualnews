@@ -1030,3 +1030,63 @@ body.today {
 @media (max-width: 600px) { .hero .skeleton { aspect-ratio: 4 / 3; } }
 .mood.pending { visibility: hidden; }
 .wall-more { height: 1px; }
+
+/* This week in 10 photos */
+.week {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--gap);
+  padding: var(--gap);
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.week-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--tile);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.week-card:first-child { grid-column: 1 / -1; aspect-ratio: 21 / 9; max-height: 60vh; }
+.week-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s var(--ease); }
+.week-card:hover img { transform: scale(1.03); }
+
+.week-n {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.week-cap {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 48px 14px 12px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+}
+
+.week-cap b { font-size: 15px; line-height: 1.3; }
+.week-card:first-child .week-cap b { font-size: clamp(17px, 2.2vw, 26px); }
+.week-cap small { color: #d4d4d8; font-size: 12px; }
+.week-more { text-align: center; color: var(--muted); padding: 10px 16px 40px; }
+.week-more a { color: var(--fg); }
+
+@media (max-width: 600px) {
+  .weekpage .brand .word { display: none; }
+  .week-card:first-child { aspect-ratio: 4 / 3; }
+}
+.weekpage .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: var(--chip-on); color: var(--bg); font-size: 14px; }
+/* Like the wall, headlines show only when the reader has turned them on (Aa). */
+.weekpage:not(.captions) .week-cap b { display: none; }

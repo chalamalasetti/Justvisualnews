@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>This week in 10 photos · Just Visual News</title>
+  <meta name="description" content="The week's biggest news stories in ten photos, picked from each day's top pictures.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="This week in 10 photos · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="alternate" type="application/rss+xml" title="Just Visual News · Today in 10 photos" href="daily.xml">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="weekpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">This week in 10 photos <span id="range"></span></h1>
+    <button class="caption-toggle" id="shareWeek" type="button">Share</button>
+    <a class="caption-toggle back-link" href="./">All photos</a>
+  </header>
+
+  <main class="week" id="week" aria-label="This week's ten photos"></main>
+  <p class="empty" id="empty" hidden>The first week is still being collected. Check back in a day or two.</p>
+  <p class="week-more"><a href="today.html">▶ Today in 10 photos</a> · <a href="map.html">🗺 News map</a> · <a href="daily.xml">Daily RSS</a></p>
+  <p id="toast" class="toast" role="status" hidden></p>
+
+  <script src="week.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
