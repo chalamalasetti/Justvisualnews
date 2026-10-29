@@ -48,6 +48,9 @@ export const GLOBE_DESCRIPTION = "A live 3D globe that pulses wherever news phot
 export const TIME_TITLE = "Time machine · the world in pictures, day by day";
 export const TIME_DESCRIPTION = "Drag the slider back through the last month and watch the world's news change, day by day, in photos.";
 
+export const REEL_TITLE = "The world in 60 seconds";
+export const REEL_DESCRIPTION = "Today's biggest news in a 60-second vertical reel. Watch it, record it, post it to Reels, Shorts or TikTok.";
+
 export const TODAY_TITLE = "Today in 10 photos · Just Visual News";
 export const TODAY_DESCRIPTION = "The day's biggest news stories in ten full-screen photos. A new set every day.";
 
@@ -121,6 +124,10 @@ export function sitemap(origin, updated) {
     <changefreq>daily</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/reel.html</loc>${lastmod}
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/tv.html</loc>${lastmod}
     <changefreq>hourly</changefreq>
   </url>
@@ -166,6 +173,7 @@ export async function stamp(env = process.env) {
     ["play.html", { page: "play.html", title: PLAY_TITLE, description: PLAY_DESCRIPTION }],
     ["globe.html", { page: "globe.html", title: GLOBE_TITLE, description: GLOBE_DESCRIPTION }],
     ["time.html", { page: "time.html", title: TIME_TITLE, description: TIME_DESCRIPTION }],
+    ["reel.html", { page: "reel.html", title: REEL_TITLE, description: REEL_DESCRIPTION }],
     ["tv.html", { page: "tv.html", title: TV_TITLE, description: TV_DESCRIPTION }],
     ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
   ];
