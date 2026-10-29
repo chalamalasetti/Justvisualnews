@@ -93,3 +93,13 @@ test("placeOf prefers place names over people and nationality words", async () =
   assert.equal(placeOf("Turkey recipes for the holidays"), null);
   assert.equal(placeOf("A quiet morning", "Fishermen at dawn near Hanoi"), "Vietnam");
 });
+
+test("describeImage finds the main colour and shape", async () => {
+  const sharp = (await import("sharp")).default;
+  const { describeImage } = await import("../scripts/colors.mjs");
+  const png = await sharp({ create: { width: 200, height: 100, channels: 3, background: "#d02020" } }).png().toBuffer();
+  const look = await describeImage(png);
+  assert.equal(look.ratio, 0.5);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(look.color.slice(i, i + 2), 16));
+  assert.ok(r > 180 && g < 70 && b < 70, look.color);
+});

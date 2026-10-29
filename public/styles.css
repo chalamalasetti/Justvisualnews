@@ -912,3 +912,29 @@ body.today {
 .map-link { text-decoration: none; gap: 6px; font-size: 15px; }
 .map-link .lbl { font-size: 14px; font-weight: 500; }
 @media (max-width: 900px) { .map-link .lbl { display: none; } }
+
+/* Mood of the world: a ribbon made of each photo's main colour. */
+.mood { margin: 10px var(--gap) 0; }
+
+.mood-label {
+  display: block;
+  margin: 0 2px 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mood-strip {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: height 0.3s var(--ease);
+}
+
+.mood-strip:hover { height: 26px; }
+.mood-strip span { flex: 1; cursor: pointer; transition: flex 0.25s var(--ease); }
+.mood-strip span:hover { flex: 6; }

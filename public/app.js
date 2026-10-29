@@ -31,6 +31,8 @@ const shareBtn = document.getElementById("share");
 const toast = document.getElementById("toast");
 const themeToggle = document.getElementById("themeToggle");
 const status = document.getElementById("status");
+const mood = document.getElementById("mood");
+const moodStrip = document.getElementById("moodStrip");
 
 let stories = [];
 let visible = [];
@@ -94,6 +96,8 @@ function renderCats(categories) {
 function makeTile(s, i, onError) {
   const img = el("img", { src: s.image, alt: s.title, loading: i < 9 ? "eager" : "lazy", decoding: "async" });
   if (i === 0) img.fetchPriority = "high";
+  // Reserve the photo's shape so the wall doesn't jump as pictures arrive.
+  else if (s.ratio) Object.assign(img, { width: 600, height: Math.round(600 * Math.min(Math.max(s.ratio, 0.4), 1.8)) });
   img.referrerPolicy = "no-referrer";
   img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
   img.addEventListener("error", () => {
@@ -117,6 +121,7 @@ function makeTile(s, i, onError) {
     ...(fresh && i > 0 ? [el("span", { className: "new", textContent: "NEW" })] : []),
   ]);
   tile.style.animationDelay = `${Math.min(i, 12) * 40}ms`;
+  if (s.color) tile.style.backgroundColor = s.color;
   return tile;
 }
 
@@ -125,11 +130,30 @@ function renderSkeletons() {
   wall.replaceChildren(...heights.map((h) => el("div", { className: "skeleton", style: `height:${h}px` })));
 }
 
+// The day's news as a ribbon of colour: one slice per photo, oldest on the left.
+function renderMood() {
+  const since = Date.now() - 24 * 60 * 60 * 1000;
+  const slices = visible
+    .filter((s) => s.color && s.published && Date.parse(s.published) > since)
+    .sort((a, b) => a.published.localeCompare(b.published));
+  mood.hidden = slices.length < 12;
+  moodStrip.replaceChildren(
+    ...slices.map((s) =>
+      el("span", {
+        title: `${s.source} · ${ago(s.published)} ago`,
+        style: `background:${s.color}`,
+        onclick: () => open(visible.indexOf(s)),
+      }),
+    ),
+  );
+}
+
 function renderWall() {
   const c = new URLSearchParams(location.search).get("c");
   visible = stories.filter((s) => !broken.has(s.id) && (!c || s.category === c));
   empty.hidden = visible.length > 0;
   status.textContent = `${visible.length} pictures${c ? ` in ${c}` : ""}`;
+  renderMood();
 
   const [top, ...rest] = visible;
   hero.hidden = !top;
