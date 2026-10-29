@@ -28,7 +28,6 @@
   { "source": "France 24", "category": "world", "url": "https://www.france24.com/en/rss" },
   { "source": "ABC Australia", "category": "world", "url": "https://www.abc.net.au/news/feed/2942460/rss.xml" },
   { "source": "CNN", "category": "world", "url": "http://rss.cnn.com/rss/edition_world.rss" },
-  { "source": "ESPN", "category": "sport", "url": "https://www.espn.com/espn/rss/news" },
   { "source": "Sky Sports", "category": "sport", "url": "https://www.skysports.com/rss/12040" },
   { "source": "The Verge", "category": "tech", "url": "https://www.theverge.com/rss/index.xml" },
   { "source": "Wired", "category": "tech", "url": "https://www.wired.com/feed/rss" },
