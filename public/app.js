@@ -32,6 +32,8 @@ const toast = document.getElementById("toast");
 const themeToggle = document.getElementById("themeToggle");
 const status = document.getElementById("status");
 const mood = document.getElementById("mood");
+const moreLike = document.getElementById("moreLike");
+const moreLikeRow = document.getElementById("moreLikeRow");
 const moodStrip = document.getElementById("moodStrip");
 
 let stories = [];
@@ -200,12 +202,56 @@ function open(i) {
   viewerCount.textContent = `${current + 1} / ${visible.length}`;
   viewerTitle.textContent = s.title;
   viewerLink.href = s.link;
+  renderRelated(s);
+  preload(visible[(current + 1) % visible.length], visible[(current - 1 + visible.length) % visible.length]);
   if (s.id) {
     const url = new URL(location);
     url.searchParams.set("s", s.id);
     history.replaceState(null, "", url);
   }
   if (!viewer.open) viewer.showModal();
+}
+
+// Warm the cache for the neighbours so swiping feels instant.
+function preload(...list) {
+  for (const s of list) if (s && !broken.has(s.id)) new Image().src = s.image;
+}
+
+const STOP = new Set("after about again against among amid being could their there these those under where which while with from into over says said will have been this that what when your more than other they them were also just still first last year years week today news live".split(" "));
+const words = (t) => new Set((t.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter((w) => !STOP.has(w)));
+
+// Up to six other photos most like this one: same country, shared headline words, same section.
+export function related(s, pool, n = 6) {
+  const mine = words(s.title);
+  return pool
+    .filter((o) => o !== s && !broken.has(o.id))
+    .map((o) => {
+      let score = 0;
+      if (s.place && o.place === s.place) score += 3;
+      for (const w of words(o.title)) if (mine.has(w)) score += 2;
+      if (o.category === s.category) score += 1;
+      return { o, score };
+    })
+    .filter((x) => x.score >= 3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+    .map((x) => x.o);
+}
+
+function renderRelated(s) {
+  const list = related(s, visible);
+  moreLike.hidden = list.length === 0;
+  moreLikeRow.replaceChildren(
+    ...list.map((o) => {
+      const img = el("img", { src: o.image, alt: "", loading: "lazy", decoding: "async" });
+      img.referrerPolicy = "no-referrer";
+      const b = el("button", { type: "button", className: "more-card", ariaLabel: o.title, title: o.title, onclick: () => open(visible.indexOf(o)) }, [img]);
+      if (o.color) b.style.backgroundColor = o.color;
+      img.addEventListener("error", () => b.remove(), { once: true });
+      return b;
+    }),
+  );
+  moreLikeRow.scrollLeft = 0;
 }
 
 // On the live site /s/<id> gives a preview card with this photo; locally fall back to ?s=<id>.
@@ -268,13 +314,28 @@ viewer.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") open(current - 1);
 });
 
-let touchX = null;
-viewer.addEventListener("touchstart", (e) => (touchX = e.touches[0].clientX), { passive: true });
+// Swipe left/right for the next or previous photo, down to close. Swipes that
+// start in the "more like this" row scroll that row instead.
+let touch = null;
+viewer.addEventListener("touchstart", (e) => {
+  touch = e.target.closest(".more-row") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: true });
+viewer.addEventListener("touchmove", (e) => {
+  if (!touch) return;
+  const dy = e.touches[0].clientY - touch.y;
+  if (dy > 0 && Math.abs(dy) > Math.abs(e.touches[0].clientX - touch.x)) {
+    viewerImg.style.transform = `translateY(${dy * 0.6}px) scale(${Math.max(0.85, 1 - dy / 1500)})`;
+    viewerImg.style.opacity = String(Math.max(0.4, 1 - dy / 500));
+  }
+}, { passive: true });
 viewer.addEventListener("touchend", (e) => {
-  if (touchX == null) return;
-  const dx = e.changedTouches[0].clientX - touchX;
-  if (Math.abs(dx) > 50) open(current + (dx < 0 ? 1 : -1));
-  touchX = null;
+  if (!touch) return;
+  const dx = e.changedTouches[0].clientX - touch.x;
+  const dy = e.changedTouches[0].clientY - touch.y;
+  viewerImg.style.transform = viewerImg.style.opacity = "";
+  if (dy > 90 && dy > Math.abs(dx)) viewer.close();
+  else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) open(current + (dx < 0 ? 1 : -1));
+  touch = null;
 });
 
 function setCaptions(on) {
@@ -360,6 +421,44 @@ load();
 setInterval(renderUpdated, 60 * 1000);
 // Pick up fresh stories while the app stays open.
 setInterval(load, 10 * 60 * 1000);
+
+// Offer to install the app: Chrome, Edge and Android hand us a prompt to show
+// from a header button; on iPhone and iPad we show a one-time tip from the
+// third visit on, since Safari has no prompt of its own.
+const installBtn = document.getElementById("installBtn");
+const installTip = document.getElementById("installTip");
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+let installEvent = null;
+const store = (k, v) => {
+  try {
+    return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v);
+  } catch {}
+};
+const visits = Number(store("visits") ?? 0) + 1;
+store("visits", String(visits));
+
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  installBtn.hidden = false;
+});
+installBtn.onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice.catch(() => {});
+  installEvent = null;
+  installBtn.hidden = true;
+};
+addEventListener("appinstalled", () => (installBtn.hidden = true));
+
+const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (iOS && !standalone && visits >= 3 && !store("installTipSeen")) {
+  setTimeout(() => (installTip.hidden = false), 8000);
+}
+document.getElementById("installTipClose").onclick = () => {
+  installTip.hidden = true;
+  store("installTipSeen", "1");
+};
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -36,6 +36,7 @@
     <span class="updated" id="updated" hidden></span>
     <a class="caption-toggle map-link" href="map.html" aria-label="News map" title="News map">🗺<span class="lbl">Map</span></a>
     <a class="today-link" href="today.html" title="Today in 10 photos"><span class="play" aria-hidden="true">▶</span>10<span class="lbl">photos today</span></a>
+    <button class="caption-toggle install-chip" id="installBtn" type="button" hidden>Install</button>
     <button class="caption-toggle" id="captionToggle" aria-pressed="false" aria-label="Show headlines" title="Show headlines">Aa</button>
     <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>
@@ -58,6 +59,10 @@
         <span id="viewerMeta" class="meta"></span>
         <span id="viewerCount" class="count"></span>
         <span id="viewerTitle" class="title"></span>
+        <span class="more-like" id="moreLike" hidden>
+          <span class="more-label">More like this</span>
+          <span class="more-row" id="moreLikeRow"></span>
+        </span>
         <span class="actions">
           <button id="share" class="read" type="button" aria-label="Share this photo">Share</button>
           <a id="viewerLink" class="read" target="_blank" rel="noopener">Open story ↗</a>
@@ -68,6 +73,11 @@
     <button class="close" id="close" aria-label="Close">×</button>
     <p id="toast" class="toast" role="status" hidden></p>
   </dialog>
+
+  <div class="install-tip" id="installTip" hidden role="dialog" aria-label="Install Just Visual News">
+    <p>Add Just Visual News to your Home Screen: tap <b>Share</b> <span aria-hidden="true">⎋</span>, then <b>Add to Home Screen</b>.</p>
+    <button type="button" id="installTipClose" aria-label="Dismiss">×</button>
+  </div>
 
   <script src="app.js" type="module"></script>
   <!-- Vercel Web Analytics and Speed Insights; these only resolve on Vercel and are harmless 404s locally. -->
