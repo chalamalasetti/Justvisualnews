@@ -13,7 +13,7 @@ import { writeDigest } from "./digest.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
-const MAX_ITEMS = 300;
+const MAX_ITEMS = 450;
 const CATEGORY_ORDER = ["world", "business", "tech", "science", "nature", "sport", "culture", "travel", "food"];
 const MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15000;
@@ -229,7 +229,9 @@ async function loadFeed(feed, fixturesDir) {
   if (!fixturesDir) {
     await fillFromOpenGraph(items.filter((i) => !i.image).slice(0, OG_LOOKUPS_PER_FEED));
   }
-  return items.filter((i) => i.image && i.title).slice(0, MAX_PER_FEED);
+  const pictures = items.filter((i) => i.image && i.title).slice(0, MAX_PER_FEED);
+  pictures.storyCount = items.length;
+  return pictures;
 }
 
 // Freshest first, one copy of each story (by link, picture or headline), capped at MAX_ITEMS.
@@ -262,7 +264,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
       const tag = r.value.length ? "ok   " : "EMPTY";
-      console.log(`${tag} ${feeds[i].source} ${feeds[i].category}: ${r.value.length} pictures`);
+      console.log(`${tag} ${feeds[i].source} ${feeds[i].category}: ${r.value.length} pictures from ${r.value.storyCount} stories`);
       all.push(...r.value);
     } else {
       console.warn(`FAIL ${feeds[i].source} ${feeds[i].category}: ${r.reason?.message ?? r.reason}`);
