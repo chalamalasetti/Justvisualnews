@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The world in 60 seconds · Just Visual News</title>
+  <meta name="description" content="Today's biggest news in a 60-second vertical reel. Watch it, record it, post it to Reels, Shorts or TikTok.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The world in 60 seconds">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="reelpage">
+  <div class="reel-wrap">
+    <div class="reel" id="reel">
+      <div class="reel-bars" id="bars" aria-hidden="true"></div>
+      <div class="reel-slide" id="slide">
+        <div class="reel-bg" id="bg"></div>
+        <img id="img" alt="">
+      </div>
+      <div class="reel-intro" id="intro">
+        <span class="reel-brand"><span class="dot" aria-hidden="true"></span><span>Just<b>Visual</b>News</span></span>
+        <h1>The world<br>in 60 seconds</h1>
+        <p id="introDate"></p>
+      </div>
+      <div class="reel-text" id="text" hidden>
+        <span class="reel-tag" id="tag"></span>
+        <span class="reel-title" id="title"></span>
+        <span class="reel-credit" id="credit"></span>
+      </div>
+      <div class="reel-outro" id="outro" hidden>
+        <span class="reel-brand"><span class="dot" aria-hidden="true"></span><span>Just<b>Visual</b>News</span></span>
+        <h2>That was today.</h2>
+        <p>Every story, every day, in pictures.</p>
+        <p class="reel-url" id="url"></p>
+      </div>
+    </div>
+    <div class="reel-side">
+      <button class="chip on big" id="play" type="button">▶ Play</button>
+      <button class="chip big" id="record" type="button" title="Records the reel as a video file (Chrome on a computer)">⏺ Record video</button>
+      <p class="reel-help" id="help">Play it, or record it as a video to post on Reels, Shorts or TikTok. On a phone, use your screen recorder.</p>
+      <a class="chip" href="./">All the news</a>
+    </div>
+  </div>
+  <p class="toast" id="toast" hidden></p>
+  <script src="reel.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

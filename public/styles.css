@@ -1350,6 +1350,7 @@ body.today {
 .f-globe { background: linear-gradient(135deg, #1e3a8a, #7c3aed); }
 .f-tv { background: linear-gradient(135deg, #be123c, #9333ea); }
 .f-time { background: linear-gradient(135deg, #b45309, #be185d); }
+.f-reel { background: linear-gradient(135deg, #db2777, #f59e0b); }
 .f-today { background: linear-gradient(135deg, #dc2626, #ea580c); }
 .f-map { background: linear-gradient(135deg, #0f766e, #2563eb); }
 .f-widget { background: linear-gradient(135deg, #3f3f46, #52525b); }
@@ -1389,4 +1390,44 @@ body.today {
   .timepage .brand .word { display: none; }
   .time-dial { grid-template-columns: 1fr; }
   .time-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* The world in 60 seconds */
+.reelpage { margin: 0; min-height: 100vh; min-height: 100dvh; background: #050505; color: #fff; }
+.reel-wrap { display: flex; align-items: center; justify-content: center; gap: 28px; min-height: 100vh; min-height: 100dvh; padding: 16px; }
+.reel { position: relative; height: min(92vh, 860px); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 18px; background: #111; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); }
+.reel-bars { position: absolute; top: 14px; left: 12px; right: 12px; z-index: 3; display: flex; gap: 4px; }
+.reel-bars span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
+.reel-bars span.done { background: #fff; }
+.reel-bars span.now { background: linear-gradient(90deg, #fff 50%, rgba(255, 255, 255, 0.3) 50%) 100% 0 / 200% 100%; animation: reelfill 5.2s linear forwards; }
+@keyframes reelfill { to { background-position: 0 0; } }
+.reel-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s; }
+.reel-slide.on { opacity: 1; }
+.reel-bg { position: absolute; inset: -30px; background: center / cover; filter: blur(30px) brightness(0.5); }
+.reel-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-slide.on img { animation: reelzoom 5.6s ease-out both; }
+@keyframes reelzoom { from { transform: scale(1.15); } to { transform: scale(1); } }
+.reel-intro, .reel-outro { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 28px; background: radial-gradient(120% 80% at 30% 20%, #ff4d4d, #6d28d9 55%, #0b0b0c); }
+.reel-intro[hidden], .reel-outro[hidden], .reel-text[hidden] { display: none; }
+.reel-intro h1, .reel-outro h2 { margin: 0; font-size: clamp(34px, 5.4vh, 52px); line-height: 1.02; letter-spacing: -0.03em; animation: swap 0.6s var(--ease); }
+.reel-intro p, .reel-outro p { margin: 0; font-size: 17px; opacity: 0.9; }
+.reel-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: rgba(255, 255, 255, 0.8); }
+.reel-brand b { color: #fff; }
+.reel-brand .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.reel-url { margin-top: 10px !important; font-weight: 800; font-size: 19px !important; }
+.reel-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 70px 20px 26px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); animation: swap 0.5s var(--ease); }
+.reel-tag { align-self: flex-start; padding: 4px 10px; border-radius: 6px; background: #ff4d4d; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.reel-title { font-size: clamp(19px, 2.9vh, 26px); font-weight: 800; line-height: 1.15; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.reel-credit { font-size: 12px; opacity: 0.75; }
+.reel-side { display: flex; flex-direction: column; gap: 10px; max-width: 260px; }
+.reel-side .chip { color: #fff; }
+.reel-side .chip.on { background: #fff; color: #000; }
+.reel-help { margin: 4px 0 8px; color: rgba(255, 255, 255, 0.65); font-size: 13px; }
+.recording .reel-side { opacity: 0.3; pointer-events: none; }
+.reelpage .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 10; max-width: 90vw; padding: 10px 16px; border-radius: 14px; background: #fff; color: #000; font-weight: 600; text-align: center; }
+.reelpage .toast[hidden] { display: none; }
+@media (max-width: 700px) {
+  .reel-wrap { flex-direction: column; gap: 14px; padding: 0 0 20px; }
+  .reel { height: auto; width: 100%; max-height: 100dvh; border-radius: 0; }
+  .reel-side { max-width: none; width: 100%; padding: 0 16px; }
 }
