@@ -17,6 +17,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="alternate" type="application/rss+xml" title="Just Visual News · Today in 10 photos" href="daily.xml">
+  <link rel="alternate" type="application/rss+xml" title="Just Visual News · This week in 10 photos" href="weekly.xml">
   <script>
     try {
       var t = localStorage.getItem("theme");
@@ -31,14 +32,14 @@
       <span class="dot" aria-hidden="true"></span>
       <span class="word">Just<b>Visual</b>News</span>
     </a>
-    <h1 class="map-title">This week in 10 photos <span id="range"></span></h1>
+    <h1 class="map-title" id="title">This week in 10 photos <span id="range"></span></h1>
     <button class="caption-toggle" id="shareWeek" type="button">Share</button>
     <a class="caption-toggle back-link" href="./">All photos</a>
   </header>
 
   <main class="week" id="week" aria-label="This week's ten photos"></main>
   <p class="empty" id="empty" hidden>The first week is still being collected. Check back in a day or two.</p>
-  <p class="week-more"><a href="today.html">▶ Today in 10 photos</a> · <a href="map.html">🗺 News map</a> · <a href="daily.xml">Daily RSS</a></p>
+  <p class="week-more"><a href="today.html">▶ Today in 10 photos</a> · <a href="map.html">🗺 News map</a> · <a href="daily.xml">Daily RSS</a> · <a href="weekly.xml">Weekly RSS</a></p>
   <p id="toast" class="toast" role="status" hidden></p>
 
   <script src="week.js" type="module"></script>

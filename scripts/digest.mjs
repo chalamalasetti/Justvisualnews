@@ -117,9 +117,10 @@ async function loadPrevious(site, offline) {
 export async function writeDigest(stories, { offline = false, now = Date.now() } = {}) {
   const site = siteOrigin() ?? `http://localhost:${Number(process.env.PORT) || 4321}`;
   const photos = pickTop(stories, now);
-  if (!photos.length) return;
+  if (!photos.length) return [];
   const digests = mergeDigests(await loadPrevious(siteOrigin(), offline), photos, now);
   await writeFile(JSON_OUT, JSON.stringify({ updated: new Date(now).toISOString(), digests }, null, 1) + "\n");
   await writeFile(RSS_OUT, renderRss(digests, site));
   console.log(`wrote today's ${photos.length} photos and ${digests.length} days of digests (feed: ${site}/daily.xml)`);
+  return digests;
 }

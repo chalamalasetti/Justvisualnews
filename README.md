@@ -16,7 +16,9 @@ Every build also picks the day's ten biggest pictures: the top of each feed (wha
 - `scripts/digest.mjs` writes `public/data/digests.json` (today plus the last 14 days) and `public/daily.xml`, an RSS feed with one item per day. Days are UTC dates.
 - Builds don't keep files, so each build reads earlier days back from the live site. On Vercel that address comes from the production domain automatically; set a `SITE_URL` environment variable if you add a custom domain.
 
-**Daily email, free:** point any RSS-to-email service at `https://<your-site>/daily.xml`. With [Buttondown](https://buttondown.com) (free up to 100 subscribers) turn on **Settings → RSS-to-email**, or with [Mailchimp](https://mailchimp.com) (free up to 500 contacts) create an **RSS campaign** that sends daily. Readers who use Feedly, Inoreader or any feed reader can subscribe to the same URL directly.
+**This week in 10 photos:** `/week.html` shows the best ten of the last seven days (each day's number one first, then each day's number two, at most three per outlet). The **★ Week** button in the header opens it. `scripts/weekly.mjs` also saves each calendar week (Monday to Sunday, UTC) in `public/data/weekly.json` so `/week.html?w=<Monday>` shows a past week, writes `public/weekly.xml` (one item per week, out on its Sunday), and makes `public/og-week.jpg`, a collage of the week's photos that `scripts/seo.mjs` uses as the page's preview card.
+
+**Daily email, free:** point any RSS-to-email service at `https://<your-site>/daily.xml` (or `/weekly.xml` for a Sunday email). With [Buttondown](https://buttondown.com) (free up to 100 subscribers) turn on **Settings → RSS-to-email**, or with [Mailchimp](https://mailchimp.com) (free up to 500 contacts) create an **RSS campaign** that sends daily. Readers who use Feedly, Inoreader or any feed reader can subscribe to the same URL directly.
 
 ## Run it as an app on your laptop
 
@@ -63,6 +65,10 @@ GitHub Pages still works as a fallback: set **Settings → Pages → Source** to
 1. Open [Google Search Console](https://search.google.com/search-console), click **Add property**, choose **URL prefix**, and enter the site address (for example `https://justvisualnews.vercel.app/`).
 2. Pick the **HTML tag** method. The code for `https://justvisualnews.vercel.app/` is already built in (`scripts/seo.mjs`). For another address, copy only the `content="..."` value and set it as `GOOGLE_SITE_VERIFICATION` in Vercel's **Settings → Environment Variables**, then redeploy.
 4. Back in Search Console click **Verify**, then open **Sitemaps** and submit `sitemap.xml`.
+
+## Launch posts
+
+Ready-to-paste posts for Hacker News, Reddit, Product Hunt, X and LinkedIn, with posting times and each community's rules, are in [docs/launch.md](docs/launch.md).
 
 ## Adding sources
 
