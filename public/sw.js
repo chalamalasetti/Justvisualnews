@@ -1,5 +1,5 @@
 // Network first, falling back to the last copy we saw, so the app still opens offline.
-const CACHE = "jvn-v2";
+const CACHE = "jvn-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseFeed, upgradeImage } from "../scripts/aggregate.mjs";
+import { parseFeed, pickStories, normalizeLink, looksLikeNonPhoto, upgradeImage } from "../scripts/aggregate.mjs";
 
 const fixture = (name) => readFile(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const feed = { source: "Test", category: "world", url: "https://example.com/feed" };
@@ -31,6 +31,49 @@ test("Atom: reads alternate links, html titles and inline images", async () => {
       ["https://example.org/2", "Single link", "https://cdn.example.org/2.jpg"],
     ],
   );
+});
+
+test("Skips logos and tiny thumbnails, reads bare <image> tags", () => {
+  const xml = `<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+    <item><title>Logo only</title><link>https://example.com/g</link><media:content url="https://cdn.example.com/brand/logo.png" medium="image" width="1200"/></item>
+    <item><title>Tiny</title><link>https://example.com/h</link><media:thumbnail url="https://cdn.example.com/h.jpg" width="90"/></item>
+    <item><title>Bare image</title><link>http://example.com/i?utm_source=rss&amp;id=7#top</link><image>http://cdn.example.com/i.jpg</image></item>
+  </channel></rss>`;
+  const items = parseFeed(xml, feed);
+  assert.deepEqual(
+    items.map((i) => [i.link, i.image]),
+    [
+      ["https://example.com/g", null],
+      ["https://example.com/h", null],
+      ["https://example.com/i?id=7", "https://cdn.example.com/i.jpg"],
+    ],
+  );
+});
+
+test("pickStories drops repeats by link, picture or headline and stale stories", () => {
+  const now = Date.parse("2026-10-29T12:00:00Z");
+  const s = (link, image, title, hoursAgo) => ({ link, image, title, published: new Date(now - hoursAgo * 3600e3).toISOString() });
+  const picked = pickStories(
+    [
+      s("https://a.com/1", "https://img/1.jpg", "Storm hits coast", 1),
+      s("https://a.com/1", "https://img/x.jpg", "Other", 2),
+      s("https://b.com/9", "https://img/1.jpg?w=200", "Different words", 3),
+      s("https://c.com/5", "https://img/5.jpg", "Storm hits coast!", 4),
+      s("https://d.com/6", "https://img/6.jpg", "Fresh and unique", 5),
+      s("https://e.com/7", "https://img/7.jpg", "Too old", 24 * 5),
+      { link: "https://f.com/8", image: null, title: "No picture", published: null },
+    ],
+    { now },
+  );
+  assert.deepEqual(picked.map((p) => p.link), ["https://a.com/1", "https://d.com/6"]);
+});
+
+test("normalizeLink and looksLikeNonPhoto", () => {
+  assert.equal(normalizeLink("http://x.com/a/?utm_medium=rss&CMP=feed&q=1"), "https://x.com/a/?q=1");
+  assert.equal(normalizeLink("https://x.com/a/"), "https://x.com/a");
+  assert.equal(looksLikeNonPhoto("https://x.com/img/site-logo.png"), true);
+  assert.equal(looksLikeNonPhoto("https://x.com/spinner.gif"), true);
+  assert.equal(looksLikeNonPhoto("https://i.guim.co.uk/img/media/abc/0_0_5000_3000/master/5000.jpg?width=1200"), false);
 });
 
 test("asks BBC Sounds/iPlayer image URLs for a large rendition", () => {

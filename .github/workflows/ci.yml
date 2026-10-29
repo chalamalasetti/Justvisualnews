@@ -14,3 +14,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Shows which feeds are reachable and how many pictures each gives.
+      # Informational only: a dead feed shouldn't block a merge.
+      - name: Live feed check
+        continue-on-error: true
+        run: npm run aggregate
