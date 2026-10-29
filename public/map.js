@@ -9,6 +9,11 @@ const panel = document.getElementById("panel");
 const panelTitle = document.getElementById("panelTitle");
 const panelGrid = document.getElementById("panelGrid");
 const summary = document.getElementById("mapSummary");
+const thenNow = document.getElementById("thenNow");
+const thenNowRow = document.getElementById("thenNowRow");
+
+// Earlier days' photos per country, filled in by load() if history.json exists.
+let pastDays = [];
 
 // Shorter, friendlier names than the atlas uses.
 const LABELS = {
@@ -35,7 +40,34 @@ function svg(tag, attrs) {
   return node;
 }
 
+const dayLabel = (date) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+// One photo per earlier day for this country, newest first, ending with "Now".
+function renderThenNow(name, stories) {
+  const past = pastDays.slice(1).filter((d) => d.places?.[name]?.length);
+  thenNow.hidden = past.length === 0;
+  if (!past.length) return;
+  const card = (photo, text) => {
+    const img = el("img", { src: photo.image, alt: photo.title, loading: "lazy", decoding: "async" });
+    img.referrerPolicy = "no-referrer";
+    const a = el("a", { className: "then-card", href: photo.link, target: "_blank", rel: "noopener", title: photo.title }, [
+      img,
+      el("span", { className: "when", textContent: text }),
+    ]);
+    if (photo.color) a.style.backgroundColor = photo.color;
+    img.addEventListener("error", () => a.remove(), { once: true });
+    return a;
+  };
+  thenNowRow.replaceChildren(
+    card(stories[0], "Now"),
+    ...past.map((d) => card(d.places[name][0], dayLabel(d.date))),
+  );
+  thenNowRow.scrollLeft = 0;
+}
+
 function openPlace(name, stories) {
+  renderThenNow(name, stories);
   panelTitle.textContent = `${label(name)} · ${stories.length} photo${stories.length === 1 ? "" : "s"}`;
   panelGrid.replaceChildren(
     ...stories.map((s) => {
@@ -74,6 +106,10 @@ async function load() {
   const [world, news] = await Promise.all([
     fetch("map/world.json").then((r) => r.json()),
     fetch("data/news.json", { cache: "no-cache" }).then((r) => r.json()),
+    fetch("data/history.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : { days: [] }))
+      .then((h) => (pastDays = h.days ?? []))
+      .catch(() => {}),
   ]);
 
   const byPlace = new Map();

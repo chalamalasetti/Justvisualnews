@@ -938,3 +938,34 @@ body.today {
 .mood-strip:hover { height: 26px; }
 .mood-strip span { flex: 1; cursor: pointer; transition: flex 0.25s var(--ease); }
 .mood-strip span:hover { flex: 6; }
+
+/* Then and now: one photo per earlier day for the chosen country. */
+.then-now { margin: 0 0 14px; }
+.then-now h3 { margin: 0 4px 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.then-now-row { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+
+.then-card {
+  position: relative;
+  flex: 0 0 150px;
+  height: 100px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--tile);
+  scroll-snap-align: start;
+}
+
+.then-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.then-card .when {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.then-card:first-child .when { background: var(--accent); }
