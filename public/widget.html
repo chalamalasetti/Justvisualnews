@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free news photo widget for your site · Just Visual News</title>
+  <meta name="description" content="Put today's news photos on your website or blog for free. One line of code, updates every 30 minutes, no sign-up.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Free news photo widget for your site">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="widgetpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Just Visual News, home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">🧩 Widget <span>for your site</span></h1>
+    <a class="caption-toggle back-link" href="./">All photos</a>
+  </header>
+
+  <main class="widget-wrap">
+    <section class="widget-copy">
+      <h2>Today's news, in pictures, on your site.</h2>
+      <p>Free, no sign-up, one line of code. The widget shows the day's top news photos and refreshes itself every 30 minutes. Each photo credits its publisher and links to the story.</p>
+
+      <form class="widget-form" id="form">
+        <label>Topic
+          <select name="c" id="cat"><option value="">All news</option></select>
+        </label>
+        <label>Look
+          <select name="theme"><option value="dark">Dark</option><option value="light">Light</option></select>
+        </label>
+        <label>Size
+          <select name="size">
+            <option value="360x300">Sidebar (360 × 300)</option>
+            <option value="600x400" selected>Medium (600 × 400)</option>
+            <option value="100%x480">Full width (480 tall)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="titles" checked> Show headlines</label>
+      </form>
+
+      <label class="code-label" for="code">Paste this into your page</label>
+      <textarea id="code" class="code" readonly rows="4" spellcheck="false"></textarea>
+      <div class="end-actions left">
+        <button class="chip on big" id="copy" type="button">Copy code</button>
+      </div>
+      <p class="fine">Photos belong to the publishers credited on each one; the widget links every photo back to them.</p>
+    </section>
+
+    <section class="widget-preview">
+      <p class="code-label">Live preview</p>
+      <div class="frame-box" id="box"><iframe id="preview" title="Just Visual News widget preview" loading="lazy"></iframe></div>
+    </section>
+  </main>
+
+  <script type="module">
+    const form = document.getElementById("form");
+    const code = document.getElementById("code");
+    const preview = document.getElementById("preview");
+    const box = document.getElementById("box");
+    const origin = new URL("./", location.href).href;
+
+    fetch("data/news.json")
+      .then((r) => r.json())
+      .then((d) => {
+        for (const c of d.categories ?? []) document.getElementById("cat").append(new Option(c[0].toUpperCase() + c.slice(1), c));
+      })
+      .catch(() => {});
+
+    function render() {
+      const f = new FormData(form);
+      const q = new URLSearchParams();
+      if (f.get("c")) q.set("c", f.get("c"));
+      if (f.get("theme") === "light") q.set("theme", "light");
+      if (!f.get("titles")) q.set("titles", "0");
+      const src = `${origin}embed.html${q.size ? `?${q}` : ""}`;
+      const [w, h] = f.get("size").split("x");
+      code.value = `<iframe src="${src}" width="${w}" height="${h}" style="border:0;border-radius:12px;max-width:100%" loading="lazy" title="Today's news in pictures, by Just Visual News"></iframe>`;
+      if (preview.src !== src) preview.src = src;
+      box.style.width = w.endsWith("%") ? "100%" : `${w}px`;
+      box.style.height = `${h}px`;
+    }
+
+    form.addEventListener("input", render);
+    document.getElementById("copy").onclick = async () => {
+      code.select();
+      try {
+        await navigator.clipboard.writeText(code.value);
+        document.getElementById("copy").textContent = "Copied ✓";
+        setTimeout(() => (document.getElementById("copy").textContent = "Copy code"), 1600);
+      } catch {}
+    };
+    render();
+  </script>
+</body>
+</html>
