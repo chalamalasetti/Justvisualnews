@@ -8,7 +8,10 @@ const ICONS = {
   tech: "💻",
   science: "🔭",
   sport: "⚽",
+  nature: "🌿",
   culture: "🎭",
+  travel: "✈️",
+  food: "🍜",
 };
 
 const wall = document.getElementById("wall");
@@ -26,12 +29,18 @@ const ambient = document.getElementById("ambient");
 const captionToggle = document.getElementById("captionToggle");
 const shareBtn = document.getElementById("share");
 const toast = document.getElementById("toast");
+const themeToggle = document.getElementById("themeToggle");
+const status = document.getElementById("status");
 
 let stories = [];
 let visible = [];
 let current = -1;
 let updatedAt = null;
 let categories = [];
+let direction = 1;
+let wallStale = false;
+// Pictures that failed to load; they're hidden everywhere until the next refresh.
+const broken = new Set();
 
 const NEW_MS = 60 * 60 * 1000;
 
@@ -84,8 +93,20 @@ function renderCats(categories) {
 
 function makeTile(s, i, onError) {
   const img = el("img", { src: s.image, alt: s.title, loading: i < 9 ? "eager" : "lazy", decoding: "async" });
+  if (i === 0) img.fetchPriority = "high";
+  img.referrerPolicy = "no-referrer";
   img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
-  img.addEventListener("error", onError, { once: true });
+  img.addEventListener("error", () => {
+    broken.add(s.id);
+    onError();
+  }, { once: true });
+  // Some publishers answer with a 1-pixel spacer instead of an error.
+  img.addEventListener("load", () => {
+    if (img.naturalWidth > 0 && img.naturalWidth < 60) {
+      broken.add(s.id);
+      onError();
+    }
+  }, { once: true });
   const badge = el("span", { className: "badge", textContent: `${s.source} · ${ago(s.published)}` });
   badge.style.setProperty("--src", sourceColor(s.source));
   const fresh = s.published && Date.now() - Date.parse(s.published) < NEW_MS;
@@ -106,17 +127,15 @@ function renderSkeletons() {
 
 function renderWall() {
   const c = new URLSearchParams(location.search).get("c");
-  visible = c ? stories.filter((s) => s.category === c) : stories;
+  visible = stories.filter((s) => !broken.has(s.id) && (!c || s.category === c));
   empty.hidden = visible.length > 0;
+  status.textContent = `${visible.length} pictures${c ? ` in ${c}` : ""}`;
 
   const [top, ...rest] = visible;
   hero.hidden = !top;
   if (top) {
     // A broken hero picture drops that story and lets the next one take its place.
-    const drop = () => {
-      stories = stories.filter((s) => s !== top);
-      renderWall();
-    };
+    const drop = () => renderWall();
     const glow = el("div", { className: "glow", ariaHidden: "true" });
     glow.style.backgroundImage = cssUrl(top.image);
     const tile = makeTile(top, 0, drop);
@@ -128,7 +147,10 @@ function renderWall() {
 
   wall.replaceChildren(
     ...rest.map((s, j) => {
-      const tile = makeTile(s, j + 1, () => tile.remove());
+      const tile = makeTile(s, j + 1, () => {
+        tile.remove();
+        visible = visible.filter((v) => v !== s);
+      });
       return tile;
     }),
   );
@@ -140,6 +162,8 @@ function renderUpdated() {
 }
 
 function open(i) {
+  if (!visible.length) return viewer.close();
+  direction = i < current ? -1 : 1;
   current = (i + visible.length) % visible.length;
   const s = visible[current];
   viewerImg.src = s.image;
@@ -201,6 +225,19 @@ viewer.addEventListener("close", () => {
   history.replaceState(null, "", url);
 });
 viewerImg.onclick = () => open(current + 1);
+// If a picture won't load in the viewer, forget it and move on in the same direction.
+viewerImg.onerror = () => {
+  const s = visible[current];
+  if (!s) return;
+  broken.add(s.id);
+  wallStale = true;
+  visible = visible.filter((v) => v !== s);
+  open(direction < 0 ? current - 1 : current);
+};
+viewer.addEventListener("close", () => {
+  if (wallStale) renderWall();
+  wallStale = false;
+});
 
 viewer.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") open(current + 1);
@@ -224,6 +261,30 @@ function setCaptions(on) {
   } catch {}
 }
 
+// Light or dark: follows the system until the viewer picks one.
+function applyTheme(theme) {
+  const dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeToggle.textContent = dark ? "☀" : "☾";
+  themeToggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  themeToggle.title = themeToggle.getAttribute("aria-label");
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0b0b0c" : "#f6f5f2";
+}
+
+let savedTheme = null;
+try {
+  savedTheme = localStorage.getItem("theme");
+} catch {}
+applyTheme(savedTheme);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(savedTheme));
+themeToggle.onclick = () => {
+  savedTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem("theme", savedTheme);
+  } catch {}
+  applyTheme(savedTheme);
+};
+
 captionToggle.onclick = () => setCaptions(!document.body.classList.contains("captions"));
 try {
   setCaptions(localStorage.getItem("captions") === "1");
@@ -234,6 +295,7 @@ async function load() {
     const res = await fetch("data/news.json", { cache: "no-cache" });
     const data = await res.json();
     stories = data.stories ?? [];
+    broken.clear();
     updatedAt = data.updated ?? null;
     categories = data.categories ?? [];
     renderCats(categories);

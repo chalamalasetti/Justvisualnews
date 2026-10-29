@@ -58,4 +58,6 @@ GitHub Pages still works as a fallback: set **Settings → Pages → Source** to
 
 ## Adding sources
 
-Add an entry to `feeds.json`. Categories show up as filter buttons automatically; give a new category an icon in `ICONS` at the top of `public/app.js`.
+Add an entry to `feeds.json`. Categories show up as filter buttons automatically; give a new category an icon in `ICONS` at the top of `public/app.js` and a place in `CATEGORY_ORDER` in `scripts/aggregate.mjs`.
+
+Only use feeds a publisher offers publicly. Every picture links back to the original story and credits the source. The aggregator keeps at most 25 pictures per feed, skips logos and tiny thumbnails, and drops repeats of the same story across sources. Each pull request's CI run includes a "Live feed check" step that lists which feeds answered and how many pictures each gave.

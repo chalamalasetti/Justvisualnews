@@ -13,9 +13,14 @@ import { XMLParser } from "fast-xml-parser";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
 const MAX_ITEMS = 300;
+const CATEGORY_ORDER = ["world", "business", "tech", "science", "nature", "sport", "culture", "travel", "food"];
 const MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15000;
 const OG_LOOKUPS_PER_FEED = 8;
+// Keep any one feed from flooding the wall, so every source and category gets a turn.
+const MAX_PER_FEED = 25;
+// Images the feed says are narrower than this are icons or thumbnails, not photos.
+const MIN_IMAGE_WIDTH = 300;
 const UA = "JustVisualNews/0.1 (+https://github.com/chalamalasetti/Justvisualnews)";
 
 const parser = new XMLParser({
@@ -31,7 +36,17 @@ export const storyId = (link) => createHash("sha1").update(link).digest("hex").s
 const asArray = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const text = (v) => (v == null ? "" : typeof v === "object" ? String(v["#text"] ?? "") : String(v));
 
-async function fetchText(url) {
+async function fetchText(url, tries = 2) {
+  try {
+    return await fetchOnce(url);
+  } catch (e) {
+    if (tries <= 1) throw e;
+    await new Promise((r) => setTimeout(r, 1500));
+    return fetchText(url, tries - 1);
+  }
+}
+
+async function fetchOnce(url) {
   const res = await fetch(url, {
     headers: { "user-agent": UA, accept: "*/*" },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -68,6 +83,11 @@ export function imageFromItem(item, base) {
   for (const e of asArray(item.enclosure)) {
     if ((e["@type"] || "").startsWith("image/")) push(e["@url"]);
   }
+  // A few feeds (ESPN, CBS) put a bare <image>URL</image> on each item.
+  for (const i of asArray(item.image)) {
+    const url = typeof i === "object" ? text(i.url) || i["@href"] || i["@url"] : text(i);
+    if (/^https?:\/\//.test(url.trim())) push(url.trim());
+  }
   // Atom <link rel="enclosure">
   for (const l of asArray(item.link)) {
     if (typeof l === "object" && l["@rel"] === "enclosure" && (l["@type"] || "").startsWith("image/")) push(l["@href"]);
@@ -80,17 +100,57 @@ export function imageFromItem(item, base) {
 
   candidates.sort((a, b) => b.width - a.width);
   for (const c of candidates) {
+    if (c.width && c.width < MIN_IMAGE_WIDTH && !UPGRADABLE.test(c.url)) continue;
     const url = absolutize(c.url, base);
-    if (url && /^https?:/.test(url)) return upgradeImage(url);
+    if (url && /^https?:/.test(url) && !looksLikeNonPhoto(url)) return upgradeImage(url);
   }
   return null;
+}
+
+// URLs we know how to swap for a bigger rendition, so a small width is fine.
+const UPGRADABLE = /ichef\.bbci\.co\.uk|[?&]width=\d+/;
+
+// Logos, tracking pixels, avatars and stock placeholders that some feeds pass off as the story image.
+export function looksLikeNonPhoto(url) {
+  const p = url.toLowerCase().split("?")[0];
+  return (
+    /\.(svg|gif|ico)$/.test(p) ||
+    /(^|[\/_.-])(logo|logos|placeholder|default|blank|spacer|pixel|avatar|favicon|sprite|icon)([\/_.-]|$)/.test(p) ||
+    /feeds\.feedburner\.com|doubleclick\.net|\/1x1\./.test(p)
+  );
 }
 
 // Several publishers serve tiny thumbnails in feeds; ask for a bigger rendition where the URL pattern allows it.
 function upgradeImage(url) {
   return url
+    .replace(/^http:\/\//, "https://")
     .replace(/(ichef\.bbci\.co\.uk\/(?:ace\/standard|news))\/\d+\//, "$1/976/")
     .replace(/([?&])width=\d+/, "$1width=1200");
+}
+
+// Same story, different tracking tags: strip them so duplicates collapse.
+export function normalizeLink(link) {
+  try {
+    const u = new URL(link.trim());
+    u.hash = "";
+    for (const k of [...u.searchParams.keys()]) {
+      if (/^(utm_|at_|cmp|ito|ns_|ref$|smid$|partner$)/i.test(k)) u.searchParams.delete(k);
+    }
+    u.protocol = "https:";
+    return u.href.replace(/\/$/, "");
+  } catch {
+    return link.trim();
+  }
+}
+
+// Loose key for spotting the same headline from two sources.
+export function titleKey(title) {
+  return title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
 }
 
 function linkFromItem(item) {
@@ -120,9 +180,12 @@ export function parseFeed(xml, feed) {
 
   return items
     .map((item) => {
-      const link = linkFromItem(item);
-      if (!link) return null;
+      const raw = linkFromItem(item);
+      if (!raw) return null;
+      const link = normalizeLink(raw);
       const date = new Date(text(item.pubDate) || text(item["dc:date"]) || text(item.published) || text(item.updated));
+      // Feeds sometimes stamp stories in the future (time-zone slips); treat those as "now".
+      if (date.getTime() > Date.now()) date.setTime(Date.now());
       return {
         id: link,
         title: stripHtml(text(item.title)),
@@ -145,7 +208,8 @@ async function fillFromOpenGraph(items) {
         const m =
           html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]+content=["']([^"']+)["']/i) ||
           html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
-        if (m) item.image = absolutize(m[1], item.link);
+        const url = m && absolutize(m[1].replace(/&amp;/g, "&"), item.link);
+        if (url && /^https?:/.test(url) && !looksLikeNonPhoto(url)) item.image = upgradeImage(url);
       } catch {
         // Leave it imageless; it gets dropped below.
       }
@@ -161,7 +225,23 @@ async function loadFeed(feed, fixturesDir) {
   if (!fixturesDir) {
     await fillFromOpenGraph(items.filter((i) => !i.image).slice(0, OG_LOOKUPS_PER_FEED));
   }
-  return items;
+  return items.filter((i) => i.image && i.title).slice(0, MAX_PER_FEED);
+}
+
+// Freshest first, one copy of each story (by link, picture or headline), capped at MAX_ITEMS.
+export function pickStories(all, { checkAge = true, now = Date.now() } = {}) {
+  const seen = new Set();
+  return all
+    .filter((s) => s.image && s.title)
+    .filter((s) => (checkAge && s.published ? now - Date.parse(s.published) < MAX_AGE_MS : true))
+    .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+    .filter((s) => {
+      const keys = [`l:${s.link}`, `i:${s.image.split("?")[0]}`, `t:${titleKey(s.title)}`];
+      if (keys.some((k) => seen.has(k))) return false;
+      keys.forEach((k) => seen.add(k));
+      return true;
+    })
+    .slice(0, MAX_ITEMS);
 }
 
 // Collects stories and writes news.json. Returns how many were written.
@@ -177,36 +257,23 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const all = [];
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
-      console.log(`ok   ${feeds[i].source} ${feeds[i].category}: ${r.value.length} items`);
+      const tag = r.value.length ? "ok   " : "EMPTY";
+      console.log(`${tag} ${feeds[i].source} ${feeds[i].category}: ${r.value.length} pictures`);
       all.push(...r.value);
     } else {
       console.warn(`FAIL ${feeds[i].source} ${feeds[i].category}: ${r.reason?.message ?? r.reason}`);
     }
   });
 
-  const now = Date.now();
-  const seenLinks = new Set();
-  const seenImages = new Set();
-  const stories = all
-    .filter((s) => s.image && s.title)
-    .filter((s) => !fixturesDir && s.published ? now - Date.parse(s.published) < MAX_AGE_MS : true)
-    .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
-    .filter((s) => {
-      const imgKey = s.image.split("?")[0];
-      if (seenLinks.has(s.link) || seenImages.has(imgKey)) return false;
-      seenLinks.add(s.link);
-      seenImages.add(imgKey);
-      return true;
-    })
-    .slice(0, MAX_ITEMS)
-    .map((s) => ({ ...s, id: storyId(s.link) }));
+  const stories = pickStories(all, { checkAge: !fixturesDir }).map((s) => ({ ...s, id: storyId(s.link) }));
 
   if (!stories.length && !fixturesDir) {
     // Don't wipe the last good snapshot if every feed failed.
     throw new Error("No stories collected; leaving existing news.json untouched.");
   }
 
-  const categories = [...new Set(stories.map((s) => s.category))];
+  const present = new Set(stories.map((s) => s.category));
+  const categories = [...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c))];
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)}`);
   return stories.length;

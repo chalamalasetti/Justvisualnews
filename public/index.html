@@ -16,6 +16,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    // Set the theme before first paint so there's no flash of the wrong colours.
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,11 +33,13 @@
     </a>
     <nav class="cats" id="cats" aria-label="Categories"></nav>
     <span class="updated" id="updated" hidden></span>
-    <button class="caption-toggle" id="captionToggle" aria-pressed="false" title="Show headlines">Aa</button>
+    <button class="caption-toggle" id="captionToggle" aria-pressed="false" aria-label="Show headlines" title="Show headlines">Aa</button>
+    <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>
 
   <section id="hero" class="hero" hidden></section>
-  <main id="wall" class="wall" aria-live="polite"></main>
+  <main id="wall" class="wall" aria-label="News pictures"></main>
+  <p id="status" class="sr-only" role="status"></p>
   <p id="empty" class="empty" hidden>No pictures yet. The first update is on its way.</p>
 
   <dialog id="viewer" class="viewer" aria-label="Story">
