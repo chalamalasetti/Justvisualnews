@@ -6,7 +6,7 @@
 
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { XMLParser } from "fast-xml-parser";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -160,9 +160,8 @@ async function loadFeed(feed, fixturesDir) {
   return items;
 }
 
-async function main() {
-  const fixturesIdx = process.argv.indexOf("--fixtures");
-  const fixturesDir = fixturesIdx > -1 ? path.resolve(process.argv[fixturesIdx + 1]) : null;
+// Collects stories and writes news.json. Returns how many were written.
+export async function aggregate({ fixturesDir = null } = {}) {
 
   let feeds = JSON.parse(await readFile(path.join(ROOT, "feeds.json"), "utf8"));
   if (fixturesDir) {
@@ -199,17 +198,19 @@ async function main() {
 
   if (!stories.length && !fixturesDir) {
     // Don't wipe the last good snapshot if every feed failed.
-    console.error("No stories collected; leaving existing news.json untouched.");
-    process.exit(1);
+    throw new Error("No stories collected; leaving existing news.json untouched.");
   }
 
   const categories = [...new Set(stories.map((s) => s.category))];
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)}`);
+  return stories.length;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((e) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const fixturesIdx = process.argv.indexOf("--fixtures");
+  const fixturesDir = fixturesIdx > -1 ? path.resolve(process.argv[fixturesIdx + 1]) : null;
+  aggregate({ fixturesDir }).catch((e) => {
     console.error(e);
     process.exit(1);
   });

@@ -135,3 +135,9 @@ async function load() {
 }
 
 load();
+// Pick up fresh stories while the app stays open.
+setInterval(load, 10 * 60 * 1000);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
