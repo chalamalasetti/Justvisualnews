@@ -5,6 +5,7 @@
 //   node scripts/aggregate.mjs --fixtures DIR   # parse local .xml files instead (offline testing)
 
 import { readFile, writeFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { XMLParser } from "fast-xml-parser";
@@ -23,6 +24,9 @@ const parser = new XMLParser({
   textNodeName: "#text",
   removeNSPrefix: false,
 });
+
+// A short, steady id per story, used in share links (/s/<id>).
+export const storyId = (link) => createHash("sha1").update(link).digest("hex").slice(0, 10);
 
 const asArray = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const text = (v) => (v == null ? "" : typeof v === "object" ? String(v["#text"] ?? "") : String(v));
@@ -194,7 +198,8 @@ export async function aggregate({ fixturesDir = null } = {}) {
       seenImages.add(imgKey);
       return true;
     })
-    .slice(0, MAX_ITEMS);
+    .slice(0, MAX_ITEMS)
+    .map((s) => ({ ...s, id: storyId(s.link) }));
 
   if (!stories.length && !fixturesDir) {
     // Don't wipe the last good snapshot if every feed failed.

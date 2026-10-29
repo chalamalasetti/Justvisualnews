@@ -24,11 +24,14 @@ const viewerLink = document.getElementById("viewerLink");
 const viewerCount = document.getElementById("viewerCount");
 const ambient = document.getElementById("ambient");
 const captionToggle = document.getElementById("captionToggle");
+const shareBtn = document.getElementById("share");
+const toast = document.getElementById("toast");
 
 let stories = [];
 let visible = [];
 let current = -1;
 let updatedAt = null;
+let categories = [];
 
 const NEW_MS = 60 * 60 * 1000;
 
@@ -149,12 +152,54 @@ function open(i) {
   viewerCount.textContent = `${current + 1} / ${visible.length}`;
   viewerTitle.textContent = s.title;
   viewerLink.href = s.link;
+  if (s.id) {
+    const url = new URL(location);
+    url.searchParams.set("s", s.id);
+    history.replaceState(null, "", url);
+  }
   if (!viewer.open) viewer.showModal();
 }
+
+// On the live site /s/<id> gives a preview card with this photo; locally fall back to ?s=<id>.
+function shareUrl(s) {
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:";
+  return local || !s.id ? `${location.origin}${location.pathname}?s=${s.id ?? ""}` : `${location.origin}/s/${s.id}`;
+}
+
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.hidden = true), 2000);
+}
+
+shareBtn.onclick = async () => {
+  const s = visible[current];
+  if (!s) return;
+  const url = shareUrl(s);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: s.title, text: `${s.title} (${s.source})`, url });
+    } catch {}
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Link copied");
+  } catch {
+    prompt("Copy this link", url);
+  }
+};
 
 document.getElementById("prev").onclick = () => open(current - 1);
 document.getElementById("next").onclick = () => open(current + 1);
 document.getElementById("close").onclick = () => viewer.close();
+viewer.addEventListener("close", () => {
+  const url = new URL(location);
+  url.searchParams.delete("s");
+  history.replaceState(null, "", url);
+});
 viewerImg.onclick = () => open(current + 1);
 
 viewer.addEventListener("keydown", (e) => {
@@ -190,12 +235,38 @@ async function load() {
     const data = await res.json();
     stories = data.stories ?? [];
     updatedAt = data.updated ?? null;
-    renderCats(data.categories ?? []);
+    categories = data.categories ?? [];
+    renderCats(categories);
   } catch (e) {
     console.error("Could not load news.json", e);
   }
   renderWall();
   renderUpdated();
+  openShared();
+}
+
+// A shared link (?s=<id>) opens straight onto that photo, once.
+let sharedHandled = false;
+function openShared() {
+  if (sharedHandled) return;
+  sharedHandled = true;
+  const id = new URLSearchParams(location.search).get("s");
+  if (!id) return;
+  let i = visible.findIndex((s) => s.id === id);
+  if (i === -1 && visible !== stories) {
+    const url = new URL(location);
+    url.searchParams.delete("c");
+    history.replaceState(null, "", url);
+    renderCats(categories);
+    renderWall();
+    i = visible.findIndex((s) => s.id === id);
+  }
+  if (i > -1) open(i);
+  else {
+    const url = new URL(location);
+    url.searchParams.delete("s");
+    history.replaceState(null, "", url);
+  }
 }
 
 renderSkeletons();

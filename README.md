@@ -44,6 +44,18 @@ The "Refresh news on Vercel" workflow then rebuilds the site every 30 minutes (a
 
 GitHub Pages still works as a fallback: set **Settings → Pages → Source** to **GitHub Actions** and run "Publish to GitHub Pages (manual)" from the Actions tab.
 
+## Search and sharing
+
+- Every Vercel build runs `scripts/seo.mjs` after the aggregator. It stamps the site's address into `index.html` (canonical link, Open Graph and X preview cards using `public/og-image.jpg`, structured data) and writes `robots.txt` and `sitemap.xml`. The address is Vercel's production domain, or `SITE_URL` if you set that environment variable in Vercel (do this when you add a custom domain).
+- The **Share** button in the full-screen viewer uses the phone's share sheet, or copies the link on desktop. Shared links look like `/s/<id>`: `api/share.js` answers them with a preview card showing that story's photo, then sends people on to the photo on the site (`/?s=<id>`).
+
+### Google Search Console
+
+1. Open [Google Search Console](https://search.google.com/search-console), click **Add property**, choose **URL prefix**, and enter the site address (for example `https://justvisualnews.vercel.app/`).
+2. Pick the **HTML tag** method and copy only the `content="..."` value.
+3. In Vercel open the project's **Settings → Environment Variables**, add `GOOGLE_SITE_VERIFICATION` with that value for Production, then redeploy (or wait for the next 30-minute refresh).
+4. Back in Search Console click **Verify**, then open **Sitemaps** and submit `sitemap.xml`.
+
 ## Adding sources
 
 Add an entry to `feeds.json`. Categories show up as filter buttons automatically; give a new category an icon in `ICONS` at the top of `public/app.js`.

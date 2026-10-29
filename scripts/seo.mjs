@@ -1,0 +1,108 @@
+// Runs after the aggregator on each Vercel build. Stamps the site's real address
+// into the page's search and preview-card tags, and writes robots.txt and sitemap.xml.
+//
+// The address comes from SITE_URL (set it in Vercel once there is a custom domain),
+// else Vercel's production domain. GOOGLE_SITE_VERIFICATION, if set, adds the
+// Search Console verification tag.
+
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
+
+export const TITLE = "Just Visual News: today's news in pictures";
+export const DESCRIPTION =
+  "The day's top stories from BBC, The Guardian, NPR, Al Jazeera and more, told only in photos. World, business, tech, science, sport and culture, refreshed every 30 minutes.";
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+export function siteOrigin(env = process.env) {
+  const raw = env.SITE_URL || env.VERCEL_PROJECT_PRODUCTION_URL || "";
+  if (!raw) return null;
+  return (raw.startsWith("http") ? raw : `https://${raw}`).replace(/\/+$/, "");
+}
+
+export function headTags(origin, { verification } = {}) {
+  const url = `${origin}/`;
+  const image = `${origin}/og-image.jpg`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", "@id": `${url}#site`, url, name: "Just Visual News", description: DESCRIPTION, inLanguage: "en" },
+      {
+        "@type": "CollectionPage",
+        url,
+        name: TITLE,
+        isPartOf: { "@id": `${url}#site` },
+        primaryImageOfPage: { "@type": "ImageObject", url: image, width: 1200, height: 630 },
+      },
+    ],
+  };
+  return [
+    `<link rel="canonical" href="${esc(url)}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="Just Visual News">`,
+    `<meta property="og:title" content="${esc(TITLE)}">`,
+    `<meta property="og:description" content="${esc(DESCRIPTION)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
+    `<meta property="og:image" content="${esc(image)}">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:alt" content="Just Visual News: a wall of news photos">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${esc(TITLE)}">`,
+    `<meta name="twitter:description" content="${esc(DESCRIPTION)}">`,
+    `<meta name="twitter:image" content="${esc(image)}">`,
+    ...(verification ? [`<meta name="google-site-verification" content="${esc(verification)}">`] : []),
+    `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`,
+  ].join("\n  ");
+}
+
+export function sitemap(origin, updated) {
+  const lastmod = updated ? `\n    <lastmod>${esc(updated)}</lastmod>` : "";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${esc(origin)}/</loc>${lastmod}
+    <changefreq>hourly</changefreq>
+  </url>
+</urlset>
+`;
+}
+
+export function robots(origin) {
+  return `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ""}`;
+}
+
+const BLOCK = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/;
+
+export async function stamp(env = process.env) {
+  const origin = siteOrigin(env);
+  await writeFile(path.join(ROOT, "robots.txt"), robots(origin));
+  if (!origin) {
+    console.log("seo: no SITE_URL or Vercel domain, leaving index.html as is");
+    return null;
+  }
+  const htmlPath = path.join(ROOT, "index.html");
+  const html = await readFile(htmlPath, "utf8");
+  if (!BLOCK.test(html)) throw new Error("seo: index.html is missing the <!-- seo:start --> block");
+  const tags = headTags(origin, { verification: env.GOOGLE_SITE_VERIFICATION?.trim() });
+  await writeFile(htmlPath, html.replace(BLOCK, `<!-- seo:start -->\n  ${tags}\n  <!-- seo:end -->`));
+
+  let updated = null;
+  try {
+    updated = JSON.parse(await readFile(path.join(ROOT, "data/news.json"), "utf8")).updated;
+  } catch {}
+  await writeFile(path.join(ROOT, "sitemap.xml"), sitemap(origin, updated));
+  console.log(`seo: stamped ${origin}`);
+  return origin;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  stamp().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}
