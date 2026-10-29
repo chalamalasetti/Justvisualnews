@@ -103,3 +103,20 @@ test("describeImage finds the main colour and shape", async () => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(look.color.slice(i, i + 2), 16));
   assert.ok(r > 180 && g < 70 && b < 70, look.color);
 });
+
+test("history keeps each country's top photos per day and drops old days", async () => {
+  const { placesToday, mergeHistory } = await import("../scripts/history.mjs");
+  const s = (id, place, rank) => ({ id, place, rank, title: id, link: id, image: id, source: "T", published: "2026-10-29T10:00:00Z" });
+  const places = placesToday([s("a", "Japan", 3), s("b", "Japan", 0), s("c", "Japan", 1), s("d", "Japan", 2), s("e", null, 0)]);
+  assert.deepEqual(places.Japan.map((p) => p.id), ["b", "c", "d"]);
+  assert.equal(Object.keys(places).length, 1);
+
+  const now = Date.parse("2026-10-29T12:00:00Z");
+  const previous = Array.from({ length: 40 }, (_, i) => ({ date: new Date(now - (i + 1) * 864e5).toISOString().slice(0, 10), places: { Japan: [] } }));
+  previous.push({ date: "2026-10-29", places: { Peru: [] } }, { date: "bad" });
+  const days = mergeHistory(previous, places, now);
+  assert.equal(days.length, 30);
+  assert.equal(days[0].date, "2026-10-29");
+  assert.deepEqual(Object.keys(days[0].places), ["Japan"]);
+  assert.equal(days[1].date, "2026-10-28");
+});

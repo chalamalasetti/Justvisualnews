@@ -12,6 +12,7 @@ import { XMLParser } from "fast-xml-parser";
 import { writeDigest } from "./digest.mjs";
 import { placeOf } from "./places.mjs";
 import { addLooks } from "./colors.mjs";
+import { writeHistory } from "./history.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -291,6 +292,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)} (${stories.filter((s) => s.place).length} placed on the map)`);
   await writeDigest(stories, { offline: Boolean(fixturesDir) });
+  await writeHistory(stories, { offline: Boolean(fixturesDir) });
   return stories.length;
 }
 
