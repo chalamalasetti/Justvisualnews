@@ -1431,3 +1431,7 @@ body.today {
   .reel { height: auto; width: 100%; max-height: 100dvh; border-radius: 0; }
   .reel-side { max-width: none; width: 100%; padding: 0 16px; }
 }
+.f-lang { background: linear-gradient(135deg, #0369a1, #4f46e5); cursor: pointer; }
+.f-lang select { margin-top: 3px; padding: 3px 6px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.92); color: #111; font: inherit; font-size: 13px; }
+/* Letter-spacing breaks joined scripts (Devanagari, Telugu, Tamil, Bengali) and isn't used in Chinese. */
+html:not([lang="en"]) body * { letter-spacing: normal; }

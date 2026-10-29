@@ -1,6 +1,8 @@
 // Renders public/data/news.json as a wall of pictures. Headlines stay hidden
 // unless the viewer turns captions on; they're always in alt text for screen readers.
 
+import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
+
 const ICONS = {
   all: "✦",
   world: "🌍",
@@ -35,6 +37,16 @@ const mood = document.getElementById("mood");
 const moreLike = document.getElementById("moreLike");
 const moreLikeRow = document.getElementById("moreLikeRow");
 const moodStrip = document.getElementById("moodStrip");
+const viewerTranslate = document.getElementById("viewerTranslate");
+const langPick = document.getElementById("langPick");
+
+langPick.replaceChildren(...Object.entries(LANGS).map(([code, name]) => new Option(name, code, false, code === lang)));
+langPick.onchange = () => {
+  setLang(langPick.value);
+  renderCats(categories);
+  renderWall();
+};
+applyLang();
 
 let stories = [];
 let visible = [];
@@ -89,7 +101,7 @@ function renderCats(categories) {
         },
       }, [
         el("span", { className: "ico", textContent: ICONS[c] ?? "•", ariaHidden: "true" }),
-        el("span", { className: "lbl", textContent: c }),
+        el("span", { className: "lbl", textContent: t(c, c) }),
       ]),
     ),
   );
@@ -175,7 +187,7 @@ function renderWall() {
     const glow = el("div", { className: "glow", ariaHidden: "true" });
     glow.style.backgroundImage = cssUrl(top.image);
     const tile = makeTile(top, 0, drop);
-    tile.append(el("span", { className: "kicker", textContent: c ? `Top in ${c}` : "Top story" }));
+    tile.append(el("span", { className: "kicker", textContent: c ? `${t("topStory", "Top")} · ${t(c, c)}` : t("topStory", "Top story") }));
     hero.replaceChildren(glow, tile);
   } else {
     hero.replaceChildren();
@@ -232,6 +244,9 @@ function open(i) {
   viewerCount.textContent = `${current + 1} / ${visible.length}`;
   viewerTitle.textContent = s.title;
   viewerLink.href = s.link;
+  const translated = translatedLink(s.link);
+  viewerTranslate.hidden = !translated;
+  if (translated) viewerTranslate.href = translated;
   renderRelated(s);
   preload(visible[(current + 1) % visible.length], visible[(current - 1 + visible.length) % visible.length]);
   if (s.id) {
