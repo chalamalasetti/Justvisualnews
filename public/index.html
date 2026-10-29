@@ -44,18 +44,19 @@
   </header>
 
   <div id="mood" class="mood pending">
-    <span class="mood-label">The last 24 hours in colour</span>
+    <span class="mood-label" data-i18n="mood">The last 24 hours in colour</span>
     <div id="moodStrip" class="mood-strip" role="img" aria-label="A strip made of the main colour of each news photo from the last 24 hours"></div>
   </div>
   <nav class="features" aria-label="More ways to see the news">
-    <a class="feature f-play" href="play.html"><span class="f-ico" aria-hidden="true">🌍</span><span class="f-txt"><b>Guess Where?</b><span>Daily photo game · keep your streak</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-globe" href="globe.html"><span class="f-ico" aria-hidden="true">🪐</span><span class="f-txt"><b>Earth Pulse</b><span>Live 3D globe of the news</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-tv" href="tv.html"><span class="f-ico" aria-hidden="true">📺</span><span class="f-txt"><b>World TV</b><span>The news as a screensaver</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-time" href="time.html"><span class="f-ico" aria-hidden="true">⏳</span><span class="f-txt"><b>Time machine</b><span>Scrub back through the month</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-reel" href="reel.html"><span class="f-ico" aria-hidden="true">🎬</span><span class="f-txt"><b>World in 60s</b><span>Today as a vertical reel</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-today" href="today.html"><span class="f-ico" aria-hidden="true">▶</span><span class="f-txt"><b>Today in 10</b><span>The day in ten photos</span></span></a>
-    <a class="feature f-map" href="map.html"><span class="f-ico" aria-hidden="true">🗺</span><span class="f-txt"><b>News map</b><span>Where today's photos are from</span></span></a>
-    <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b>Get the widget</b><span>Put us on your site, free</span></span></a>
+    <a class="feature f-play" href="play.html"><span class="f-ico" aria-hidden="true">🌍</span><span class="f-txt"><b data-i18n="playT">Guess Where?</b><span data-i18n="playS">Daily photo game · keep your streak</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-globe" href="globe.html"><span class="f-ico" aria-hidden="true">🪐</span><span class="f-txt"><b data-i18n="globeT">Earth Pulse</b><span data-i18n="globeS">Live 3D globe of the news</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-tv" href="tv.html"><span class="f-ico" aria-hidden="true">📺</span><span class="f-txt"><b data-i18n="tvT">World TV</b><span data-i18n="tvS">The news as a screensaver</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-time" href="time.html"><span class="f-ico" aria-hidden="true">⏳</span><span class="f-txt"><b data-i18n="timeT">Time machine</b><span data-i18n="timeS">Scrub back through the month</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-reel" href="reel.html"><span class="f-ico" aria-hidden="true">🎬</span><span class="f-txt"><b data-i18n="reelT">World in 60s</b><span data-i18n="reelS">Today as a vertical reel</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-today" href="today.html"><span class="f-ico" aria-hidden="true">▶</span><span class="f-txt"><b data-i18n="todayT">Today in 10</b><span data-i18n="todayS">The day in ten photos</span></span></a>
+    <a class="feature f-map" href="map.html"><span class="f-ico" aria-hidden="true">🗺</span><span class="f-txt"><b data-i18n="mapT">News map</b><span data-i18n="mapS">Where today's photos are from</span></span></a>
+    <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b data-i18n="widgetT">Get the widget</b><span data-i18n="widgetS">Put us on your site, free</span></span></a>
+    <label class="feature f-lang"><span class="f-ico" aria-hidden="true">🌐</span><span class="f-txt"><b data-i18n="lang">Language</b><select id="langPick" aria-label="Language"></select></span></label>
   </nav>
   <section id="hero" class="hero"><div class="skeleton"></div></section>
   <main id="wall" class="wall" aria-label="News pictures"></main>
@@ -72,12 +73,13 @@
         <span id="viewerCount" class="count"></span>
         <span id="viewerTitle" class="title"></span>
         <span class="more-like" id="moreLike" hidden>
-          <span class="more-label">More like this</span>
+          <span class="more-label" data-i18n="moreLike">More like this</span>
           <span class="more-row" id="moreLikeRow"></span>
         </span>
         <span class="actions">
-          <button id="share" class="read" type="button" aria-label="Share this photo">Share</button>
-          <a id="viewerLink" class="read" target="_blank" rel="noopener">Open story ↗</a>
+          <button id="share" class="read" type="button" aria-label="Share this photo" data-i18n="share">Share</button>
+          <a id="viewerLink" class="read" target="_blank" rel="noopener" data-i18n="open">Open story ↗</a>
+          <a id="viewerTranslate" class="read" target="_blank" rel="noopener" hidden data-i18n="readIn">Translate ↗</a>
         </span>
       </figcaption>
     </figure>
