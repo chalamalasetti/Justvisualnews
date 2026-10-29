@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { XMLParser } from "fast-xml-parser";
 import { writeDigest } from "./digest.mjs";
+import { placeOf } from "./places.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -188,9 +189,12 @@ export function parseFeed(xml, feed) {
       const date = new Date(text(item.pubDate) || text(item["dc:date"]) || text(item.published) || text(item.updated));
       // Feeds sometimes stamp stories in the future (time-zone slips); treat those as "now".
       if (date.getTime() > Date.now()) date.setTime(Date.now());
+      const title = stripHtml(text(item.title));
+      const summary = stripHtml(text(item.description) || text(item.summary)).slice(0, 400);
+      const place = placeOf(title, summary);
       return {
         id: link,
-        title: stripHtml(text(item.title)),
+        title,
         link,
         image: imageFromItem(item, base),
         source: feed.source,
@@ -198,6 +202,8 @@ export function parseFeed(xml, feed) {
         published: Number.isNaN(date.getTime()) ? null : date.toISOString(),
         // Position in the feed; editors list their biggest stories first. Used to pick the daily top 10.
         rank,
+        // Country the story is about, for the map; left out when we can't tell.
+        ...(place && { place }),
       };
     })
     .filter(Boolean);
@@ -281,7 +287,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const present = new Set(stories.map((s) => s.category));
   const categories = [...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c))];
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
-  console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)}`);
+  console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)} (${stories.filter((s) => s.place).length} placed on the map)`);
   await writeDigest(stories, { offline: Boolean(fixturesDir) });
   return stories.length;
 }

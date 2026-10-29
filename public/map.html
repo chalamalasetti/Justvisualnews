@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News map · Just Visual News</title>
+  <meta name="description" content="Where today's news photos come from, on a map of the world.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="News map · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    // Set the theme before first paint so there's no flash of the wrong colours.
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="mappage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Just Visual News, home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">🗺 News map <span id="mapSummary"></span></h1>
+    <a class="caption-toggle back-link" href="./">All photos</a>
+  </header>
+
+  <main class="map-wrap">
+    <div class="map" id="map" role="group" aria-label="World map of today's news photos">
+      <svg id="land" aria-hidden="true"></svg>
+      <div id="pins"></div>
+    </div>
+    <p class="map-hint" id="hint">Tap a photo bubble to see that country's pictures.</p>
+    <nav class="places" id="places" aria-label="Most pictured countries"></nav>
+  </main>
+
+  <section class="place-panel" id="panel" hidden aria-labelledby="panelTitle">
+    <header>
+      <h2 id="panelTitle"></h2>
+      <button class="close" id="panelClose" aria-label="Close">×</button>
+    </header>
+    <div class="place-grid" id="panelGrid"></div>
+  </section>
+
+  <script src="map.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
