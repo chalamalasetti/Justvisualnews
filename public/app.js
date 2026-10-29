@@ -95,8 +95,17 @@ function renderCats(categories) {
   );
 }
 
+// Wall tiles are at most ~400px wide, so ask publishers that support it for a
+// smaller copy; the hero and the full-screen viewer keep the big one.
+export function thumb(url) {
+  return url
+    .replace(/(ichef\.bbci\.co\.uk\/(?:ace\/standard|news))\/976\//, "$1/624/")
+    .replace(/(ichef\.bbci\.co\.uk\/images\/ic)\/1024x576\//, "$1/640x360/")
+    .replace(/([?&])width=1200\b/, (m, sep) => (/[?&]s=[0-9a-f]{16,}/i.test(url) ? m : `${sep}width=700`));
+}
+
 function makeTile(s, i, onError) {
-  const img = el("img", { src: s.image, alt: s.title, loading: i < 9 ? "eager" : "lazy", decoding: "async" });
+  const img = el("img", { src: i === 0 ? s.image : thumb(s.image), alt: s.title, loading: i < 9 ? "eager" : "lazy", decoding: "async" });
   if (i === 0) img.fetchPriority = "high";
   // Reserve the photo's shape so the wall doesn't jump as pictures arrive.
   else if (s.ratio) Object.assign(img, { width: 600, height: Math.round(600 * Math.min(Math.max(s.ratio, 0.4), 1.8)) });
@@ -138,6 +147,7 @@ function renderMood() {
   const slices = visible
     .filter((s) => s.color && s.published && Date.parse(s.published) > since)
     .sort((a, b) => a.published.localeCompare(b.published));
+  mood.classList.remove("pending");
   mood.hidden = slices.length < 12;
   moodStrip.replaceChildren(
     ...slices.map((s) =>
@@ -171,16 +181,36 @@ function renderWall() {
     hero.replaceChildren();
   }
 
-  wall.replaceChildren(
-    ...rest.map((s, j) => {
-      const tile = makeTile(s, j + 1, () => {
+  // Build the wall a page at a time as you scroll: hundreds of tiles at once
+  // made the first load slow on phones.
+  shown = 0;
+  wall.replaceChildren(sentinel);
+  more(rest);
+}
+
+const PAGE = 36;
+let shown = 0;
+let restOfWall = [];
+const sentinel = el("div", { className: "wall-more", ariaHidden: "true" });
+
+function more(rest = restOfWall) {
+  restOfWall = rest;
+  const page = rest.slice(shown, shown + PAGE);
+  sentinel.before(
+    ...page.map((s, j) => {
+      const tile = makeTile(s, shown + j + 1, () => {
         tile.remove();
         visible = visible.filter((v) => v !== s);
       });
       return tile;
     }),
   );
+  shown += page.length;
 }
+
+new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && shown < restOfWall.length && more(), {
+  rootMargin: "1200px 0px",
+}).observe(sentinel);
 
 function renderUpdated() {
   updated.hidden = !updatedAt;

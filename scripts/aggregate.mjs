@@ -104,7 +104,7 @@ export function imageFromItem(item, base) {
 
   candidates.sort((a, b) => b.width - a.width);
   for (const c of candidates) {
-    if (c.width && c.width < MIN_IMAGE_WIDTH && !UPGRADABLE.test(c.url)) continue;
+    if (c.width && c.width < MIN_IMAGE_WIDTH && !(UPGRADABLE.test(c.url) && !SIGNED.test(c.url))) continue;
     const url = absolutize(c.url, base);
     if (url && /^https?:/.test(url) && !looksLikeNonPhoto(url)) return upgradeImage(url);
   }
@@ -112,6 +112,7 @@ export function imageFromItem(item, base) {
 }
 
 // URLs we know how to swap for a bigger rendition, so a small width is fine.
+const SIGNED = /[?&]s=[0-9a-f]{16,}/i;
 const UPGRADABLE = /ichef\.bbci\.co\.uk|[?&]width=\d+/;
 
 // Logos, tracking pixels, avatars and stock placeholders that some feeds pass off as the story image.
@@ -130,7 +131,8 @@ export function upgradeImage(url) {
     .replace(/^http:\/\//, "https://")
     .replace(/(ichef\.bbci\.co\.uk\/(?:ace\/standard|news))\/\d+\//, "$1/976/")
     .replace(/(ichef\.bbci\.co\.uk\/images\/ic)\/\d+x\d+\//, "$1/1024x576/")
-    .replace(/([?&])width=\d+/, "$1width=1200");
+    // Signed URLs (Guardian's ?s=…) stop working if any parameter changes.
+    .replace(/([?&])width=\d+/, (m, sep) => (SIGNED.test(url) ? m : `${sep}width=1200`));
 }
 
 // Same story, different tracking tags: strip them so duplicates collapse.

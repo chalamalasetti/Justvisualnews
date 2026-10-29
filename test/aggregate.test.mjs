@@ -120,3 +120,9 @@ test("history keeps each country's top photos per day and drops old days", async
   assert.deepEqual(Object.keys(days[0].places), ["Japan"]);
   assert.equal(days[1].date, "2026-10-28");
 });
+
+test("signed image URLs are left exactly as the feed gave them", () => {
+  const signed = "https://i.guim.co.uk/img/media/abc/master/1.jpg?width=460&quality=85&auto=format&fit=max&s=0123456789abcdef0123456789abcdef";
+  assert.equal(upgradeImage(signed), signed);
+  assert.equal(upgradeImage("https://img.example.com/x.jpg?width=300"), "https://img.example.com/x.jpg?width=1200");
+});
