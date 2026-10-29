@@ -61,8 +61,7 @@ GitHub Pages still works as a fallback: set **Settings → Pages → Source** to
 ### Google Search Console
 
 1. Open [Google Search Console](https://search.google.com/search-console), click **Add property**, choose **URL prefix**, and enter the site address (for example `https://justvisualnews.vercel.app/`).
-2. Pick the **HTML tag** method and copy only the `content="..."` value.
-3. In Vercel open the project's **Settings → Environment Variables**, add `GOOGLE_SITE_VERIFICATION` with that value for Production, then redeploy (or wait for the next 30-minute refresh).
+2. Pick the **HTML tag** method. The code for `https://justvisualnews.vercel.app/` is already built in (`scripts/seo.mjs`). For another address, copy only the `content="..."` value and set it as `GOOGLE_SITE_VERIFICATION` in Vercel's **Settings → Environment Variables**, then redeploy.
 4. Back in Search Console click **Verify**, then open **Sitemaps** and submit `sitemap.xml`.
 
 ## Adding sources
