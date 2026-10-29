@@ -59,7 +59,7 @@
       ]
     },
     {
-      "source": "/map/(.*)",
+      "source": "/(map|vendor)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -23,6 +23,7 @@ Every build also picks the day's ten biggest pictures: the top of each feed (wha
 ## Guess Where?, World TV and the widget
 
 - `play.html` is **Guess Where?**, a daily game: five of the day's placed news photos, pick the country from four. `scripts/game.mjs` writes `public/data/games.json` on each build; a day's puzzle is frozen once it has five rounds, and earlier days are read back from the live site. Scores and streaks stay in the player's browser.
+- `globe.html` is **Earth Pulse**: a spinning 3D globe (canvas + vendored d3-geo) where countries with news glow and pulse, touring the newest photos. `scripts/build-globe.mjs` writes `public/map/globe.json` and `public/vendor/d3-geo.js`; re-run it only if the atlas or d3 changes.
 - `tv.html` is **World TV**: a full-screen, slowly drifting slideshow for TVs and second monitors. `?c=<category>` and `?s=<seconds>` tune it.
 - `embed.html` is a small widget other sites can put in an iframe; `widget.html` builds the snippet.
 
