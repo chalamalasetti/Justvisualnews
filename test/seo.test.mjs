@@ -19,10 +19,14 @@ test("head tags carry absolute preview-card URLs and optional verification", () 
   const ld = JSON.parse(tags.match(/<script type="application\/ld\+json">(.*)<\/script>/)[1]);
   assert.equal(ld["@graph"][0]["@type"], "WebSite");
   assert.doesNotMatch(headTags("https://a.b"), /google-site-verification/);
+  const today = headTags("https://a.b", { page: "today.html", title: "Ten" });
+  assert.match(today, /<link rel="canonical" href="https:\/\/a.b\/today.html">/);
+  assert.match(today, /property="og:title" content="Ten"/);
 });
 
 test("sitemap and robots point at the site", () => {
   assert.match(sitemap("https://a.b", "2026-10-29T00:00:00Z"), /<loc>https:\/\/a.b\/<\/loc>\s*<lastmod>2026-10-29T00:00:00Z<\/lastmod>/);
+  assert.match(sitemap("https://a.b"), /<loc>https:\/\/a.b\/today.html<\/loc>/);
   assert.match(robots("https://a.b"), /Sitemap: https:\/\/a.b\/sitemap.xml/);
   assert.doesNotMatch(robots(null), /Sitemap/);
 });

@@ -678,7 +678,7 @@ body.today {
 .today .empty { position: fixed; inset: 0; display: grid; place-items: center; z-index: 1; }
 .today .empty[hidden] { display: none; }
 
-.toast {
+.today .toast {
   position: fixed;
   left: 50%;
   bottom: 90px;

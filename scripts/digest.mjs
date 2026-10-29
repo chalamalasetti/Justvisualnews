@@ -9,6 +9,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteOrigin } from "./seo.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const JSON_OUT = path.join(ROOT, "public/data/digests.json");
@@ -18,11 +19,6 @@ const KEEP_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PER_SOURCE = 2;
 const PER_CATEGORY = 3;
-
-export function siteUrl(env = process.env) {
-  const raw = env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`);
-  return raw ? raw.replace(/\/+$/, "") : null;
-}
 
 // Feed position is the best "how big is this story" signal we have: the top of
 // each feed is what its editors lead with. Caps per source and category keep
@@ -43,7 +39,7 @@ export function pickTop(stories, now = Date.now(), count = COUNT) {
       picked.push(s);
     }
   }
-  return picked.map(({ title, link, image, source, category, published }) => ({ title, link, image, source, category, published }));
+  return picked.map(({ id, title, link, image, source, category, published }) => ({ id, title, link, image, source, category, published }));
 }
 
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -119,10 +115,10 @@ async function loadPrevious(site, offline) {
 }
 
 export async function writeDigest(stories, { offline = false, now = Date.now() } = {}) {
-  const site = siteUrl() ?? `http://localhost:${Number(process.env.PORT) || 4321}`;
+  const site = siteOrigin() ?? `http://localhost:${Number(process.env.PORT) || 4321}`;
   const photos = pickTop(stories, now);
   if (!photos.length) return;
-  const digests = mergeDigests(await loadPrevious(siteUrl(), offline), photos, now);
+  const digests = mergeDigests(await loadPrevious(siteOrigin(), offline), photos, now);
   await writeFile(JSON_OUT, JSON.stringify({ updated: new Date(now).toISOString(), digests }, null, 1) + "\n");
   await writeFile(RSS_OUT, renderRss(digests, site));
   console.log(`wrote today's ${photos.length} photos and ${digests.length} days of digests (feed: ${site}/daily.xml)`);

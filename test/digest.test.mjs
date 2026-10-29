@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickTop, mergeDigests, renderRss, siteUrl } from "../scripts/digest.mjs";
+import { pickTop, mergeDigests, renderRss } from "../scripts/digest.mjs";
 
 const NOW = Date.parse("2026-10-29T20:00:00Z");
 const hoursAgo = (h) => new Date(NOW - h * 3600_000).toISOString();
@@ -56,10 +56,4 @@ test("renderRss: one item per day with escaped pictures", () => {
   assert.match(xml, /<link>https:\/\/site.example\/today.html\?d=2026-10-29<\/link>/);
   assert.match(xml, /media:title>Say &quot;hi&quot; &lt;now&gt;</);
   assert.doesNotMatch(xml, /<now>/);
-});
-
-test("siteUrl: uses SITE_URL, then Vercel's production domain", () => {
-  assert.equal(siteUrl({ SITE_URL: "https://a.example/" }), "https://a.example");
-  assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "jvn.vercel.app" }), "https://jvn.vercel.app");
-  assert.equal(siteUrl({}), null);
 });

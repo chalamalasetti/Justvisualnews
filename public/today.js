@@ -165,9 +165,12 @@ function flash(msg) {
 }
 
 const dayUrl = () => new URL(`today.html?d=${day.date}`, location.href).href;
+// On the live site /s/<id> gives a preview card with this photo (see api/share.js).
+const local = ["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:";
 $("share").onclick = () => {
   setPaused(true);
-  share(dayUrl(), `Photo ${current + 1} of today's news in 10 photos`);
+  const p = photos[current];
+  share(p?.id && !local ? `${location.origin}/s/${p.id}` : dayUrl(), `${p?.title ?? ""} (${p?.source ?? ""})`);
 };
 $("shareDay").onclick = () => share(dayUrl(), "The day's news in 10 photos");
 
