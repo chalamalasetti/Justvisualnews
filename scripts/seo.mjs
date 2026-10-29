@@ -27,6 +27,9 @@ export function siteOrigin(env = process.env) {
   return (raw.startsWith("http") ? raw : `https://${raw}`).replace(/\/+$/, "");
 }
 
+export const MAP_TITLE = "News map · Just Visual News";
+export const MAP_DESCRIPTION = "Where today's news photos come from: a live map of the world, one photo bubble per country.";
+
 export const TODAY_TITLE = "Today in 10 photos · Just Visual News";
 export const TODAY_DESCRIPTION = "The day's biggest news stories in ten full-screen photos. A new set every day.";
 
@@ -79,6 +82,10 @@ export function sitemap(origin, updated) {
     <loc>${esc(origin)}/today.html</loc>${lastmod}
     <changefreq>daily</changefreq>
   </url>
+  <url>
+    <loc>${esc(origin)}/map.html</loc>${lastmod}
+    <changefreq>hourly</changefreq>
+  </url>
 </urlset>
 `;
 }
@@ -100,6 +107,7 @@ export async function stamp(env = process.env) {
   const pages = [
     ["index.html", { verification }],
     ["today.html", { page: "today.html", title: TODAY_TITLE, description: TODAY_DESCRIPTION }],
+    ["map.html", { page: "map.html", title: MAP_TITLE, description: MAP_DESCRIPTION }],
   ];
   for (const [file, opts] of pages) {
     const htmlPath = path.join(ROOT, file);

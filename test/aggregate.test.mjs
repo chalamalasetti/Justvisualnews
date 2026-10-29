@@ -82,3 +82,14 @@ test("asks BBC Sounds/iPlayer image URLs for a large rendition", () => {
     "https://ichef.bbci.co.uk/images/ic/1024x576/p0m1ww2j.jpg",
   );
 });
+
+test("placeOf prefers place names over people and nationality words", async () => {
+  const { placeOf } = await import("../scripts/places.mjs");
+  assert.equal(placeOf("Israeli strikes hit Gaza as talks stall"), "Palestine");
+  assert.equal(placeOf("Trump meets Xi in Seoul"), "South Korea");
+  assert.equal(placeOf("French chef opens restaurant in Tokyo"), "Japan");
+  assert.equal(placeOf("Storm batters UK coast"), "United Kingdom");
+  assert.equal(placeOf("us and them: a new album"), null);
+  assert.equal(placeOf("Turkey recipes for the holidays"), null);
+  assert.equal(placeOf("A quiet morning", "Fishermen at dawn near Hanoi"), "Vietnam");
+});
