@@ -1,10 +1,8 @@
-name: Collect news and publish
+name: Publish to GitHub Pages (manual)
 
+# The site is hosted on Vercel now (see vercel.json and vercel-refresh.yml).
+# This stays as a manual fallback for GitHub Pages.
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
