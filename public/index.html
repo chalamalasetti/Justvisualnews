@@ -28,7 +28,7 @@
 </head>
 <body>
   <header class="bar">
-    <a class="brand" href="./" aria-label="Just Visual News, home">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
       <span class="dot" aria-hidden="true"></span>
       <span class="word">Just<b>Visual</b>News</span>
     </a>
@@ -41,11 +41,11 @@
     <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>
 
-  <div id="mood" class="mood" hidden>
+  <div id="mood" class="mood pending">
     <span class="mood-label">The last 24 hours in colour</span>
     <div id="moodStrip" class="mood-strip" role="img" aria-label="A strip made of the main colour of each news photo from the last 24 hours"></div>
   </div>
-  <section id="hero" class="hero" hidden></section>
+  <section id="hero" class="hero"><div class="skeleton"></div></section>
   <main id="wall" class="wall" aria-label="News pictures"></main>
   <p id="status" class="sr-only" role="status"></p>
   <p id="empty" class="empty" hidden>No pictures yet. The first update is on its way.</p>

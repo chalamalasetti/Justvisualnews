@@ -6,6 +6,7 @@
   --chip-hover: rgba(255, 255, 255, 0.14);
   --chip-on: #f4f4f5;
   --accent: #ff4d4d;
+  --accent-ink: #d42c2c;
   --live: #4ade80;
   --gap: 10px;
   --radius: 14px;
@@ -216,7 +217,7 @@ body {
   top: 18px;
   padding: 4px 11px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-ink);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -315,7 +316,7 @@ body {
   right: 10px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-ink);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -518,7 +519,7 @@ body.captions .viewer .title { display: block; }
   flex-shrink: 0;
   padding: 7px 13px 7px 9px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ff4d4d, #ff8a3d);
+  background: linear-gradient(135deg, #d42c2c, #c2410c);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -806,7 +807,7 @@ body.today {
   min-width: 18px;
   padding: 1px 5px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-ink);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -969,7 +970,7 @@ body.today {
   font-weight: 700;
 }
 
-.then-card:first-child .when { background: var(--accent); }
+.then-card:first-child .when { background: var(--accent-ink); }
 
 /* More like this: related photos under the open one. */
 .viewer .more-like { flex-basis: 100%; min-width: 0; order: 4; display: flex; flex-direction: column; gap: 6px; }
@@ -999,7 +1000,7 @@ body.today {
 }
 
 /* Install the app: a header chip where the browser supports it, a one-time tip on iPhone. */
-.install-chip { background: var(--accent) !important; color: #fff !important; }
+.install-chip { background: var(--accent-ink) !important; color: #fff !important; }
 
 .install-tip {
   position: fixed;
@@ -1024,3 +1025,8 @@ body.today {
 
 .install-tip p { margin: 0; flex: 1; }
 .install-tip button { border: 0; background: var(--chip); color: var(--fg); border-radius: 50%; width: 30px; height: 30px; font-size: 18px; cursor: pointer; }
+
+.hero .skeleton { aspect-ratio: 21 / 9; max-height: 56vh; margin: 0; border-radius: calc(var(--radius) + 4px); }
+@media (max-width: 600px) { .hero .skeleton { aspect-ratio: 4 / 3; } }
+.mood.pending { visibility: hidden; }
+.wall-more { height: 1px; }

@@ -70,6 +70,7 @@ export async function addLooks(stories, { outPath, offline = false } = {}) {
   const deadline = Date.now() + BUDGET_MS;
   let added = 0;
   let next = 0;
+  const failed = {};
   await Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
       while (next < todo.length && Date.now() < deadline) {
@@ -79,11 +80,16 @@ export async function addLooks(stories, { outPath, offline = false } = {}) {
           s.color = look.color;
           if (look.ratio) s.ratio = look.ratio;
           added++;
-        } catch {
+        } catch (e) {
           // No colour for this one; the tile just uses the plain placeholder.
+          failed[s.source] = [...(failed[s.source] ?? []), e.message];
         }
       }
     }),
   );
   console.log(`colours: ${reused} reused, ${added} new, ${stories.filter((s) => !s.color).length} without`);
+  // Pictures that won't download here usually won't load for readers either.
+  for (const [source, errors] of Object.entries(failed)) {
+    console.log(`colours: ${source} failed ${errors.length}× (${[...new Set(errors)].slice(0, 3).join(", ")})`);
+  }
 }
