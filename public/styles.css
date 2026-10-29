@@ -1318,3 +1318,45 @@ body.today {
   .globe-card { left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: auto; }
   .globe-hint { bottom: auto; top: 70px; }
 }
+
+/* Feature strip on the home page: the games, globe, TV and more, one tap away. */
+.features {
+  display: flex;
+  gap: 10px;
+  margin: 12px var(--gap) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding-bottom: 2px;
+}
+.features::-webkit-scrollbar { display: none; }
+.feature {
+  position: relative;
+  flex: 1 0 210px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  color: #fff;
+  text-decoration: none;
+  scroll-snap-align: start;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.feature:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.feature:active { transform: scale(0.98); }
+.f-play { background: linear-gradient(135deg, #16a34a, #0e7490); }
+.f-globe { background: linear-gradient(135deg, #1e3a8a, #7c3aed); }
+.f-tv { background: linear-gradient(135deg, #be123c, #9333ea); }
+.f-today { background: linear-gradient(135deg, #dc2626, #ea580c); }
+.f-map { background: linear-gradient(135deg, #0f766e, #2563eb); }
+.f-widget { background: linear-gradient(135deg, #3f3f46, #52525b); }
+.f-ico { font-size: 26px; line-height: 1; flex-shrink: 0; }
+.f-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.f-txt b { font-size: 15px; }
+.f-txt span { font-size: 12px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f-new { position: absolute; top: 7px; right: 8px; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.95); color: #111; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; }
+@media (max-width: 600px) {
+  .feature { flex: 0 0 72%; }
+}
