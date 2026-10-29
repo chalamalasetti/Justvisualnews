@@ -373,8 +373,16 @@ body.captions .tile .cap { display: block; }
 .viewer .title { flex-basis: 100%; order: 3; display: none; font-size: 18px; font-weight: 600; }
 body.captions .viewer .title { display: block; }
 
-.viewer .read {
+.viewer .actions {
+  display: flex;
+  gap: 8px;
   margin-left: auto;
+}
+
+.viewer .read {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
@@ -385,6 +393,22 @@ body.captions .viewer .title { display: block; }
 }
 
 .viewer .read:hover { background: rgba(255, 255, 255, 0.24); }
+
+.viewer .toast {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  z-index: 2;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b0b0c;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  animation: swap 0.25s var(--ease);
+}
 
 .viewer .nav, .viewer .close {
   position: absolute;

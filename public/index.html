@@ -3,8 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Just Visual News</title>
-  <meta name="description" content="Today's news, told in pictures.">
+  <title>Just Visual News: today's news in pictures</title>
+  <meta name="description" content="The day's top stories from BBC, The Guardian, NPR, Al Jazeera and more, told only in photos. World, business, tech, science, sport and culture, refreshed every 30 minutes.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build: canonical URL, preview cards, structured data. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Just Visual News: today's news in pictures">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
   <meta name="theme-color" content="#0b0b0c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -35,11 +42,15 @@
         <span id="viewerMeta" class="meta"></span>
         <span id="viewerCount" class="count"></span>
         <span id="viewerTitle" class="title"></span>
-        <a id="viewerLink" class="read" target="_blank" rel="noopener">Open story ↗</a>
+        <span class="actions">
+          <button id="share" class="read" type="button" aria-label="Share this photo">Share</button>
+          <a id="viewerLink" class="read" target="_blank" rel="noopener">Open story ↗</a>
+        </span>
       </figcaption>
     </figure>
     <button class="nav next" id="next" aria-label="Next story">›</button>
     <button class="close" id="close" aria-label="Close">×</button>
+    <p id="toast" class="toast" role="status" hidden></p>
   </dialog>
 
   <script src="app.js" type="module"></script>

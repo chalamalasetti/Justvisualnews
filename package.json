@@ -5,6 +5,7 @@
   "description": "Today's news, told in pictures.",
   "type": "module",
   "scripts": {
+    "build": "node scripts/aggregate.mjs && node scripts/seo.mjs",
     "aggregate": "node scripts/aggregate.mjs",
     "test": "node --test test/*.test.mjs",
     "app": "node scripts/app.mjs",
