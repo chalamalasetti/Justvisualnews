@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Just Visual News</title>
+  <meta name="description" content="Today's news, told in pictures.">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Just Visual News, home">◉</a>
+    <nav class="cats" id="cats" aria-label="Categories"></nav>
+    <button class="caption-toggle" id="captionToggle" aria-pressed="false" title="Show headlines">Aa</button>
+  </header>
+
+  <main id="wall" class="wall" aria-live="polite"></main>
+  <p id="empty" class="empty" hidden>No pictures yet. The first update is on its way.</p>
+
+  <dialog id="viewer" class="viewer" aria-label="Story">
+    <button class="nav prev" id="prev" aria-label="Previous story">‹</button>
+    <figure>
+      <img id="viewerImg" alt="">
+      <figcaption>
+        <span id="viewerMeta" class="meta"></span>
+        <span id="viewerTitle" class="title"></span>
+        <a id="viewerLink" class="read" target="_blank" rel="noopener">Open story ↗</a>
+      </figcaption>
+    </figure>
+    <button class="nav next" id="next" aria-label="Next story">›</button>
+    <button class="close" id="close" aria-label="Close">×</button>
+  </dialog>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

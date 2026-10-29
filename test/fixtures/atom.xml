@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+<title>Atom sample</title>
+<entry><title type="html">Atom &lt;b&gt;story&lt;/b&gt;</title>
+  <link rel="alternate" type="text/html" href="https://example.org/1"/>
+  <updated>2026-10-29T06:00:00Z</updated>
+  <content type="html">&lt;figure&gt;&lt;img src="https://cdn.example.org/1.jpg"&gt;&lt;/figure&gt;</content></entry>
+<entry><title>Single link</title><link href="https://example.org/2"/><media:thumbnail url="https://cdn.example.org/2.jpg"/></entry>
+</feed>

@@ -1,0 +1,16 @@
+{
+  "name": "justvisualnews",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Today's news, told in pictures.",
+  "type": "module",
+  "scripts": {
+    "aggregate": "node scripts/aggregate.mjs",
+    "test": "node --test test/*.test.mjs",
+    "app": "node scripts/app.mjs",
+    "start": "node scripts/app.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "4.5.0"
+  }
+}
