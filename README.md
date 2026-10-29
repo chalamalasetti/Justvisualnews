@@ -9,6 +9,15 @@ Today's news, told in pictures. The site gathers stories from public news feeds 
 - `public/` is a static site (no framework) that renders that file as a picture wall with category filters and a swipeable full-screen viewer.
 - The live site is hosted on Vercel. `vercel.json` tells Vercel to run the aggregator as the build and serve `public/`. Vercel rebuilds on every push to `main`, and `.github/workflows/vercel-refresh.yml` asks it to rebuild every 30 minutes so the news stays fresh. Nothing is committed back to the repo.
 
+## Today in 10 photos
+
+Every build also picks the day's ten biggest pictures: the top of each feed (what its editors lead with), at most two per source and three per category so the set stays varied. They're at `/today.html`, which plays them full screen like stories (tap or ←/→ to move, hold or space to pause). The **▶ 10** button in the header opens it.
+
+- `scripts/digest.mjs` writes `public/data/digests.json` (today plus the last 14 days) and `public/daily.xml`, an RSS feed with one item per day. Days are UTC dates.
+- Builds don't keep files, so each build reads earlier days back from the live site. On Vercel that address comes from the production domain automatically; set a `SITE_URL` environment variable if you add a custom domain.
+
+**Daily email, free:** point any RSS-to-email service at `https://<your-site>/daily.xml`. With [Buttondown](https://buttondown.com) (free up to 100 subscribers) turn on **Settings → RSS-to-email**, or with [Mailchimp](https://mailchimp.com) (free up to 500 contacts) create an **RSS campaign** that sends daily. Readers who use Feedly, Inoreader or any feed reader can subscribe to the same URL directly.
+
 ## Run it as an app on your laptop
 
 You need [Node.js](https://nodejs.org) 20 or newer.

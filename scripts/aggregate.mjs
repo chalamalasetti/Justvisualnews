@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { XMLParser } from "fast-xml-parser";
+import { writeDigest } from "./digest.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -121,10 +122,11 @@ export function looksLikeNonPhoto(url) {
 }
 
 // Several publishers serve tiny thumbnails in feeds; ask for a bigger rendition where the URL pattern allows it.
-function upgradeImage(url) {
+export function upgradeImage(url) {
   return url
     .replace(/^http:\/\//, "https://")
     .replace(/(ichef\.bbci\.co\.uk\/(?:ace\/standard|news))\/\d+\//, "$1/976/")
+    .replace(/(ichef\.bbci\.co\.uk\/images\/ic)\/\d+x\d+\//, "$1/1024x576/")
     .replace(/([?&])width=\d+/, "$1width=1200");
 }
 
@@ -179,7 +181,7 @@ export function parseFeed(xml, feed) {
   const base = feed.url;
 
   return items
-    .map((item) => {
+    .map((item, rank) => {
       const raw = linkFromItem(item);
       if (!raw) return null;
       const link = normalizeLink(raw);
@@ -194,6 +196,8 @@ export function parseFeed(xml, feed) {
         source: feed.source,
         category: feed.category,
         published: Number.isNaN(date.getTime()) ? null : date.toISOString(),
+        // Position in the feed; editors list their biggest stories first. Used to pick the daily top 10.
+        rank,
       };
     })
     .filter(Boolean);
@@ -276,6 +280,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const categories = [...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c))];
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)}`);
+  await writeDigest(stories, { offline: Boolean(fixturesDir) });
   return stories.length;
 }
 

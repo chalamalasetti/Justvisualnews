@@ -24,18 +24,22 @@ export function siteOrigin(env = process.env) {
   return (raw.startsWith("http") ? raw : `https://${raw}`).replace(/\/+$/, "");
 }
 
-export function headTags(origin, { verification } = {}) {
-  const url = `${origin}/`;
+export const TODAY_TITLE = "Today in 10 photos · Just Visual News";
+export const TODAY_DESCRIPTION = "The day's biggest news stories in ten full-screen photos. A new set every day.";
+
+export function headTags(origin, { verification, page = "", title = TITLE, description = DESCRIPTION } = {}) {
+  const home = `${origin}/`;
+  const url = `${origin}/${page}`;
   const image = `${origin}/og-image.jpg`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebSite", "@id": `${url}#site`, url, name: "Just Visual News", description: DESCRIPTION, inLanguage: "en" },
+      { "@type": "WebSite", "@id": `${home}#site`, url: home, name: "Just Visual News", description: DESCRIPTION, inLanguage: "en" },
       {
         "@type": "CollectionPage",
         url,
-        name: TITLE,
-        isPartOf: { "@id": `${url}#site` },
+        name: title,
+        isPartOf: { "@id": `${home}#site` },
         primaryImageOfPage: { "@type": "ImageObject", url: image, width: 1200, height: 630 },
       },
     ],
@@ -44,16 +48,16 @@ export function headTags(origin, { verification } = {}) {
     `<link rel="canonical" href="${esc(url)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Just Visual News">`,
-    `<meta property="og:title" content="${esc(TITLE)}">`,
-    `<meta property="og:description" content="${esc(DESCRIPTION)}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${esc(url)}">`,
     `<meta property="og:image" content="${esc(image)}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
     `<meta property="og:image:alt" content="Just Visual News: a wall of news photos">`,
     `<meta name="twitter:card" content="summary_large_image">`,
-    `<meta name="twitter:title" content="${esc(TITLE)}">`,
-    `<meta name="twitter:description" content="${esc(DESCRIPTION)}">`,
+    `<meta name="twitter:title" content="${esc(title)}">`,
+    `<meta name="twitter:description" content="${esc(description)}">`,
     `<meta name="twitter:image" content="${esc(image)}">`,
     ...(verification ? [`<meta name="google-site-verification" content="${esc(verification)}">`] : []),
     `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`,
@@ -67,6 +71,10 @@ export function sitemap(origin, updated) {
   <url>
     <loc>${esc(origin)}/</loc>${lastmod}
     <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>${esc(origin)}/today.html</loc>${lastmod}
+    <changefreq>daily</changefreq>
   </url>
 </urlset>
 `;
@@ -85,11 +93,17 @@ export async function stamp(env = process.env) {
     console.log("seo: no SITE_URL or Vercel domain, leaving index.html as is");
     return null;
   }
-  const htmlPath = path.join(ROOT, "index.html");
-  const html = await readFile(htmlPath, "utf8");
-  if (!BLOCK.test(html)) throw new Error("seo: index.html is missing the <!-- seo:start --> block");
-  const tags = headTags(origin, { verification: env.GOOGLE_SITE_VERIFICATION?.trim() });
-  await writeFile(htmlPath, html.replace(BLOCK, `<!-- seo:start -->\n  ${tags}\n  <!-- seo:end -->`));
+  const verification = env.GOOGLE_SITE_VERIFICATION?.trim();
+  const pages = [
+    ["index.html", { verification }],
+    ["today.html", { page: "today.html", title: TODAY_TITLE, description: TODAY_DESCRIPTION }],
+  ];
+  for (const [file, opts] of pages) {
+    const htmlPath = path.join(ROOT, file);
+    const html = await readFile(htmlPath, "utf8");
+    if (!BLOCK.test(html)) throw new Error(`seo: ${file} is missing the <!-- seo:start --> block`);
+    await writeFile(htmlPath, html.replace(BLOCK, `<!-- seo:start -->\n  ${headTags(origin, opts)}\n  <!-- seo:end -->`));
+  }
 
   let updated = null;
   try {

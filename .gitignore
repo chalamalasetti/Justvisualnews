@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 public/robots.txt
 public/sitemap.xml
+public/data/digests.json
+public/daily.xml

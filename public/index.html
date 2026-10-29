@@ -23,6 +23,7 @@
       document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     } catch (e) {}
   </script>
+  <link rel="alternate" type="application/rss+xml" title="Just Visual News · Today in 10 photos" href="daily.xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -33,6 +34,7 @@
     </a>
     <nav class="cats" id="cats" aria-label="Categories"></nav>
     <span class="updated" id="updated" hidden></span>
+    <a class="today-link" href="today.html" title="Today in 10 photos"><span class="play" aria-hidden="true">▶</span>10<span class="lbl">photos today</span></a>
     <button class="caption-toggle" id="captionToggle" aria-pressed="false" aria-label="Show headlines" title="Show headlines">Aa</button>
     <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>

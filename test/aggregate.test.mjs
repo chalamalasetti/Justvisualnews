@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseFeed, pickStories, normalizeLink, looksLikeNonPhoto } from "../scripts/aggregate.mjs";
+import { parseFeed, pickStories, normalizeLink, looksLikeNonPhoto, upgradeImage } from "../scripts/aggregate.mjs";
 
 const fixture = (name) => readFile(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const feed = { source: "Test", category: "world", url: "https://example.com/feed" };
@@ -74,4 +74,11 @@ test("normalizeLink and looksLikeNonPhoto", () => {
   assert.equal(looksLikeNonPhoto("https://x.com/img/site-logo.png"), true);
   assert.equal(looksLikeNonPhoto("https://x.com/spinner.gif"), true);
   assert.equal(looksLikeNonPhoto("https://i.guim.co.uk/img/media/abc/0_0_5000_3000/master/5000.jpg?width=1200"), false);
+});
+
+test("asks BBC Sounds/iPlayer image URLs for a large rendition", () => {
+  assert.equal(
+    upgradeImage("https://ichef.bbci.co.uk/images/ic/240x135/p0m1ww2j.jpg"),
+    "https://ichef.bbci.co.uk/images/ic/1024x576/p0m1ww2j.jpg",
+  );
 });
