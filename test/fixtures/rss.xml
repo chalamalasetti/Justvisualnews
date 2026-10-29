@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel><title>Sample</title>
+<item><title>Media content &amp; width</title><link>https://example.com/a</link><pubDate>Wed, 29 Oct 2026 08:00:00 GMT</pubDate>
+  <media:content url="https://img.example.com/a-small.jpg" medium="image" width="240"/>
+  <media:content url="https://img.example.com/a-big.jpg" medium="image" width="1200"/></item>
+<item><title>Thumbnail only</title><link>https://example.com/b</link><pubDate>Wed, 29 Oct 2026 07:00:00 GMT</pubDate>
+  <media:thumbnail url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/x.jpg" width="240"/></item>
+<item><title>Enclosure</title><link>https://example.com/c</link><enclosure url="https://img.example.com/c.png" type="image/png" length="1"/></item>
+<item><title>Inline img</title><link>https://example.com/d</link><description><![CDATA[<p><img src="/rel/d.webp"> text</p>]]></description></item>
+<item><title>No picture</title><link>https://example.com/e</link><description>Just words</description></item>
+<item><title>Audio enclosure</title><link>https://example.com/f</link><enclosure url="https://x.example.com/f.mp3" type="audio/mpeg" length="1"/></item>
+</channel></rss>
