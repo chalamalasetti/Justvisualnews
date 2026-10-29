@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Time machine · scrub back through the world in pictures · Just Visual News</title>
+  <meta name="description" content="Drag the slider back through the last month and watch the world's news change, day by day, in photos.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Time machine · the world in pictures, day by day">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="timepage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Just Visual News, home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">⏳ Time machine</h1>
+    <a class="caption-toggle back-link" href="./">Today</a>
+  </header>
+
+  <section class="time-dial">
+    <div class="time-date">
+      <b id="dayName"></b>
+      <span id="dayInfo"></span>
+    </div>
+    <div class="time-controls">
+      <button class="chip" id="play" type="button" aria-label="Play through the days">▶ Play</button>
+      <a class="chip" id="watch" href="today.html">Watch this day ▶</a>
+    </div>
+    <div class="time-track-wrap">
+      <div class="time-track" id="track" aria-hidden="true"></div>
+      <input type="range" id="slider" class="time-slider" min="0" max="0" value="0" step="1" aria-label="Pick a day">
+      <div class="time-ends"><span id="firstDay"></span><span>Today</span></div>
+    </div>
+    <p class="time-note" id="note" hidden></p>
+  </section>
+
+  <main class="time-grid" id="grid" aria-live="polite"></main>
+  <p class="empty" id="empty" hidden>The time machine is warming up. Come back after the next update.</p>
+
+  <script src="time.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
