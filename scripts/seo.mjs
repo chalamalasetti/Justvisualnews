@@ -42,6 +42,9 @@ export const TV_DESCRIPTION = "Put the world on your wall. Today's news photos, 
 export const WIDGET_TITLE = "Free news photo widget for your site";
 export const WIDGET_DESCRIPTION = "Put today's news photos on your website or blog for free. One line of code, updates every 30 minutes, no sign-up.";
 
+export const GLOBE_TITLE = "Earth Pulse · where the news is happening right now";
+export const GLOBE_DESCRIPTION = "A live 3D globe that pulses wherever news photos are coming from. Spin it, tap a glowing country and see what's happening there.";
+
 export const TODAY_TITLE = "Today in 10 photos · Just Visual News";
 export const TODAY_DESCRIPTION = "The day's biggest news stories in ten full-screen photos. A new set every day.";
 
@@ -107,6 +110,10 @@ export function sitemap(origin, updated) {
     <changefreq>daily</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/globe.html</loc>${lastmod}
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/tv.html</loc>${lastmod}
     <changefreq>hourly</changefreq>
   </url>
@@ -150,6 +157,7 @@ export async function stamp(env = process.env) {
     ["map.html", { page: "map.html", title: MAP_TITLE, description: MAP_DESCRIPTION }],
     ["week.html", { page: "week.html", title: WEEK_TITLE, description: WEEK_DESCRIPTION, ...(await weekCard()) }],
     ["play.html", { page: "play.html", title: PLAY_TITLE, description: PLAY_DESCRIPTION }],
+    ["globe.html", { page: "globe.html", title: GLOBE_TITLE, description: GLOBE_DESCRIPTION }],
     ["tv.html", { page: "tv.html", title: TV_TITLE, description: TV_DESCRIPTION }],
     ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
   ];

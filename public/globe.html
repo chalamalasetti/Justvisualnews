@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Earth Pulse · where the news is happening right now · Just Visual News</title>
+  <meta name="description" content="A live 3D globe that pulses wherever news photos are coming from. Spin it, tap a glowing country and see what's happening there.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Earth Pulse · where the news is happening right now">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#03040a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="globepage">
+  <header class="globe-top">
+    <a class="brand" href="./" aria-label="Just Visual News, home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <div class="globe-title">
+      <b>Earth Pulse</b>
+      <span id="stats">Listening to the planet…</span>
+    </div>
+    <a class="chip" href="./">All photos</a>
+  </header>
+
+  <canvas id="globe" class="globe-canvas" role="img" aria-label="A spinning globe. Countries with news photos glow and pulse."></canvas>
+
+  <aside class="globe-card" id="card" hidden aria-live="polite">
+    <a id="cardLink" class="globe-card-photo"><img id="cardImg" alt=""></a>
+    <div class="globe-card-text">
+      <span class="globe-card-place" id="cardPlace"></span>
+      <span class="globe-card-meta" id="cardMeta"></span>
+      <span class="globe-card-more" id="cardMore"></span>
+    </div>
+    <button class="globe-card-close" id="cardClose" type="button" aria-label="Close" hidden>×</button>
+  </aside>
+
+  <p class="globe-hint" id="hint">Drag to spin · tap a glowing country</p>
+  <p class="empty" id="empty" hidden>The globe couldn't load. Try again in a minute.</p>
+
+  <script src="vendor/d3-geo.js"></script>
+  <script src="globe.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
