@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseFeed } from "../scripts/aggregate.mjs";
+import { parseFeed, upgradeImage } from "../scripts/aggregate.mjs";
 
 const fixture = (name) => readFile(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const feed = { source: "Test", category: "world", url: "https://example.com/feed" };
@@ -30,5 +30,12 @@ test("Atom: reads alternate links, html titles and inline images", async () => {
       ["https://example.org/1", "Atom story", "https://cdn.example.org/1.jpg"],
       ["https://example.org/2", "Single link", "https://cdn.example.org/2.jpg"],
     ],
+  );
+});
+
+test("asks BBC Sounds/iPlayer image URLs for a large rendition", () => {
+  assert.equal(
+    upgradeImage("https://ichef.bbci.co.uk/images/ic/240x135/p0m1ww2j.jpg"),
+    "https://ichef.bbci.co.uk/images/ic/1024x576/p0m1ww2j.jpg",
   );
 });

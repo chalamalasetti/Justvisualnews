@@ -88,9 +88,10 @@ export function imageFromItem(item, base) {
 }
 
 // Several publishers serve tiny thumbnails in feeds; ask for a bigger rendition where the URL pattern allows it.
-function upgradeImage(url) {
+export function upgradeImage(url) {
   return url
     .replace(/(ichef\.bbci\.co\.uk\/(?:ace\/standard|news))\/\d+\//, "$1/976/")
+    .replace(/(ichef\.bbci\.co\.uk\/images\/ic)\/\d+x\d+\//, "$1/1024x576/")
     .replace(/([?&])width=\d+/, "$1width=1200");
 }
 
