@@ -2,8 +2,8 @@
 // into the page's search and preview-card tags, and writes robots.txt and sitemap.xml.
 //
 // The address comes from SITE_URL (set it in Vercel once there is a custom domain),
-// else Vercel's production domain. GOOGLE_SITE_VERIFICATION, if set, adds the
-// Search Console verification tag.
+// else Vercel's production domain. The Search Console verification tag uses
+// GOOGLE_SITE_VERIFICATION if set, else the code for justvisualnews.vercel.app.
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,6 +14,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../publ
 export const TITLE = "Just Visual News: today's news in pictures";
 export const DESCRIPTION =
   "The day's top stories from BBC, The Guardian, NPR, Al Jazeera and more, told only in photos. World, business, tech, science, sport and culture, refreshed every 30 minutes.";
+
+// Search Console ownership code for https://justvisualnews.vercel.app/ (public by design; it ships in the page).
+const GOOGLE_SITE_VERIFICATION = "3L9SR9G6y_5rqvAh7sBQfi6G8whkQ8CUnnlQ-gS4gzg";
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -93,7 +96,7 @@ export async function stamp(env = process.env) {
     console.log("seo: no SITE_URL or Vercel domain, leaving index.html as is");
     return null;
   }
-  const verification = env.GOOGLE_SITE_VERIFICATION?.trim();
+  const verification = env.GOOGLE_SITE_VERIFICATION?.trim() || GOOGLE_SITE_VERIFICATION;
   const pages = [
     ["index.html", { verification }],
     ["today.html", { page: "today.html", title: TODAY_TITLE, description: TODAY_DESCRIPTION }],
