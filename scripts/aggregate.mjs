@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { XMLParser } from "fast-xml-parser";
+import { writeDigest } from "./digest.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -119,7 +120,7 @@ export function parseFeed(xml, feed) {
   const base = feed.url;
 
   return items
-    .map((item) => {
+    .map((item, rank) => {
       const link = linkFromItem(item);
       if (!link) return null;
       const date = new Date(text(item.pubDate) || text(item["dc:date"]) || text(item.published) || text(item.updated));
@@ -131,6 +132,8 @@ export function parseFeed(xml, feed) {
         source: feed.source,
         category: feed.category,
         published: Number.isNaN(date.getTime()) ? null : date.toISOString(),
+        // Position in the feed; editors list their biggest stories first. Used to pick the daily top 10.
+        rank,
       };
     })
     .filter(Boolean);
@@ -209,6 +212,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const categories = [...new Set(stories.map((s) => s.category))];
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)}`);
+  await writeDigest(stories, { offline: Boolean(fixturesDir) });
   return stories.length;
 }
 

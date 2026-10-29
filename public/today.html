@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Today in 10 photos · Just Visual News</title>
+  <meta name="description" content="The day's news in ten pictures. A new set every day.">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="alternate" type="application/rss+xml" title="Just Visual News · Today in 10 photos" href="daily.xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="today">
+  <div class="ambient" id="ambient" aria-hidden="true"></div>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="today-bar">
+    <a class="back" href="./" aria-label="All news">‹ <span>All news</span></a>
+    <div class="today-title">
+      <b>Today in 10 photos</b>
+      <span id="dateLabel"></span>
+    </div>
+    <button class="chip" id="pause" aria-label="Pause" title="Pause (space)">❚❚</button>
+    <button class="chip caption-toggle" id="captionToggle" aria-pressed="false" title="Show headlines">Aa</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <img id="photo" alt="">
+    <button class="tap prev" id="tapPrev" aria-label="Previous photo"></button>
+    <button class="tap next" id="tapNext" aria-label="Next photo"></button>
+  </main>
+
+  <footer class="today-foot" id="foot">
+    <span class="num" id="num"></span>
+    <span class="meta" id="meta"></span>
+    <span class="title" id="title"></span>
+    <span class="actions">
+      <a class="chip" id="link" target="_blank" rel="noopener">Open story ↗</a>
+      <button class="chip" id="share" type="button">Share</button>
+    </span>
+  </footer>
+
+  <section class="the-end" id="end" hidden>
+    <h1>That's the day in 10 photos.</h1>
+    <p>A new set lands every day. Come back tomorrow, or get it delivered.</p>
+    <div class="end-actions">
+      <button class="chip on" id="again" type="button">↺ Watch again</button>
+      <a class="chip" href="./">See all the news</a>
+      <a class="chip" href="daily.xml" id="rss">Get it daily (RSS)</a>
+      <button class="chip" id="shareDay" type="button">Share today</button>
+    </div>
+    <div class="past" id="past"></div>
+  </section>
+
+  <p class="empty" id="empty" hidden>Today's photos are on their way. Check back in a few minutes.</p>
+
+  <script src="today.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

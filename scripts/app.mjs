@@ -24,6 +24,7 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".xml": "application/rss+xml; charset=utf-8",
 };
 
 const server = http.createServer(async (req, res) => {
