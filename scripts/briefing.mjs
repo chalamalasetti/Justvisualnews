@@ -26,7 +26,7 @@ const STOP = new Set(
     "just more most new news no not now of off on one or our out over says said she so than that the their them then there these " +
     "they this those to too two up us was we were what when where which who why will with would you your after amid about again " +
     "against all also back before being big first get gets got here year years day days week live latest update updates watch video " +
-    "photos pictures review best people man woman report reports could may might make makes made top take takes story stories")
+    "photos pictures review best people man woman report reports could may might make makes made top take takes story stories billion billions million millions trillion worth percent")
     .split(" "),
 );
 
