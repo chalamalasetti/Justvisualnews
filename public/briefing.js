@@ -4,6 +4,7 @@
 // "You're caught up". What the reader has already seen stays in localStorage.
 
 import { followRow, renderFollowing, keywords } from "./follow.js";
+import { saveControl } from "./saved.js";
 import { loadEdition, saveEdition, buildEdition, editionPanel, describeEdition, isDefault } from "./edition.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
@@ -193,9 +194,9 @@ function card(item, i, seen) {
       sourceLinks(item),
       followRow(item),
       (() => {
-        const btn = el("button", { type: "button", className: "follow-chip brief-share", textContent: "↗ Share" });
+        const btn = el("button", { type: "button", className: "follow-chip", textContent: "↗ Share" });
         btn.onclick = () => share(item, btn);
-        return btn;
+        return el("p", { className: "brief-share" }, [saveControl(item), " ", btn]);
       })(),
       understand(item),
     ]),

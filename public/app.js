@@ -3,6 +3,7 @@
 
 import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
 import { showVotes, loadVotes } from "./votes.js";
+import { saveTo, unsave, savedEntry, savedCount } from "./saved.js";
 
 const ICONS = {
   all: "✦",
@@ -262,6 +263,7 @@ function open(i) {
   if (translated) viewerTranslate.href = translated;
   renderRelated(s);
   showVotes(s);
+  paintSave();
   preload(visible[(current + 1) % visible.length], visible[(current - 1 + visible.length) % visible.length]);
   if (s.id) {
     const url = new URL(location);
@@ -326,6 +328,35 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toast.hidden = true), 2000);
 }
+
+// Save the photo in the viewer to the reader's boards (saved.html files it).
+const saveBtn = document.getElementById("saveStory");
+function paintSave() {
+  const s = visible[current];
+  const on = Boolean(s && savedEntry(s.id ?? s.link));
+  saveBtn.textContent = on ? "★ Saved" : "☆ Save";
+  saveBtn.ariaPressed = String(on);
+}
+saveBtn.onclick = () => {
+  const s = visible[current];
+  if (!s) return;
+  const id = s.id ?? s.link;
+  if (savedEntry(id)) unsave(id);
+  else {
+    saveTo(s);
+    showToast("Saved. Find it under 🔖 Saved");
+  }
+  paintSave();
+};
+function paintSavedCount() {
+  const badge = document.getElementById("savedCount");
+  if (!badge) return;
+  const n = savedCount();
+  badge.hidden = !n;
+  badge.textContent = String(n);
+}
+addEventListener("saved-changed", paintSavedCount);
+paintSavedCount();
 
 shareBtn.onclick = async () => {
   const s = visible[current];

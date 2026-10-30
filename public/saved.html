@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saved and search · Just Visual News</title>
+  <meta name="description" content="Find an earlier story and keep useful explainers in your own boards. Saved on this device, no account needed.">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="savedpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">Saved &amp; search</h1>
+    <a class="caption-toggle back-link" href="./">Today's briefing</a>
+  </header>
+
+  <main class="brief saved">
+    <form class="saved-search" id="searchForm" role="search">
+      <input id="q" type="search" placeholder="Search stories, people, places" aria-label="Search stories" autocomplete="off" enterkeyhint="search">
+    </form>
+    <section id="results" aria-live="polite" hidden></section>
+    <section id="boards" aria-label="Your boards"></section>
+  </main>
+
+  <script src="saved-page.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

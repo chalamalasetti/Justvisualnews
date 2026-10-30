@@ -1765,3 +1765,28 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .edition-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .brief-share { margin-top: 8px; }
 .brief-card { scroll-margin-top: 80px; }
+
+/* Save and search: the save chip, its board picker and saved.html. */
+.brief-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.save-ctl { display: inline-flex; align-items: center; gap: 6px; }
+.save-board { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); max-width: 160px; }
+.saved-count { margin-left: 4px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.saved { margin-top: 14px; }
+.saved-search input {
+  width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--tile); color: var(--fg); font: inherit; font-size: 16px;
+}
+.saved-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.saved #results, .saved #boards { margin-top: 18px; }
+.saved-tabs { margin: 4px 0 6px; }
+.saved-tools { margin: 0 0 12px; }
+.saved .link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 0; cursor: pointer; }
+.saved-actions { margin: 8px 0 0; }
+.saved-empty { background: var(--tile); border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px; text-align: center; }
+.saved-empty p { margin: 6px 0; }
+.saved-group { margin: 16px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.saved-results li { align-items: center; }
+.saved-results li > span { flex: 1; min-width: 0; }
+.saved-results small { display: block; }
+.saved-why { color: var(--muted); margin-top: 2px; }
+.saved-backup { margin-top: 18px; text-align: center; }
