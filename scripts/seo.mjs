@@ -40,6 +40,8 @@ export const TV_TITLE = "World TV · the news as a living screensaver";
 export const TV_DESCRIPTION = "Put the world on your wall. Today's news photos, full screen and slowly drifting, refreshing all day.";
 
 export const WIDGET_TITLE = "Free news photo widget for your site";
+export const LOCAL_TITLE = "Local news & weather by zip code";
+export const LOCAL_DESCRIPTION = "Enter a US zip code for your town's news in pictures and a visual weather briefing: what to wear, umbrella, fog and roads, alerts, sunrise, UV, air quality and thermostat tips.";
 export const WIDGET_DESCRIPTION = "Put today's news photos on your website or blog for free. One line of code, updates every 30 minutes, no sign-up.";
 
 export const GLOBE_TITLE = "Earth Pulse · where the news is happening right now";
@@ -132,6 +134,10 @@ export function sitemap(origin, updated) {
     <changefreq>hourly</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/local.html</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/widget.html</loc>
     <changefreq>monthly</changefreq>
   </url>
@@ -176,6 +182,7 @@ export async function stamp(env = process.env) {
     ["reel.html", { page: "reel.html", title: REEL_TITLE, description: REEL_DESCRIPTION }],
     ["tv.html", { page: "tv.html", title: TV_TITLE, description: TV_DESCRIPTION }],
     ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
+    ["local.html", { page: "local.html", title: LOCAL_TITLE, description: LOCAL_DESCRIPTION }],
   ];
   for (const [file, opts] of pages) {
     const htmlPath = path.join(ROOT, file);
