@@ -40,6 +40,13 @@ Every build also picks the day's ten biggest pictures: the top of each feed (wha
 - `tv.html` is **World TV**: a full-screen, slowly drifting slideshow for TVs and second monitors. `?c=<category>` and `?s=<seconds>` tune it.
 - `embed.html` is a small widget other sites can put in an iframe; `widget.html` builds the snippet.
 
+## Trending & coming up
+
+- The strip at the top of the home page shows what's coming up and what people are searching for, ranked together. `scripts/trending.mjs` (run by the aggregator) merges three free sources: the Calendar page's `public/events.json` (festivals, world days, elections and summits) plus US federal holidays from Nager.Date and India's national days, each with a countdown, Google Trends daily searches for the US and India (RSS), and Wikipedia's most-viewed articles from yesterday. It writes `public/data/trending.json`.
+- Each topic gets the photos from our own feeds whose headlines mention it. Tapping a topic shows them (`/?t=<id>`); topics with no photos of ours show the articles from the search results instead.
+- An item's optional `window` in `events.json` sets how many days ahead the strip shows it (big dates like Diwali and elections get three weeks). Next year's moving dates are added there once a year for both pages.
+- The header shows today's day, date and time in the reader's own time zone.
+
 ## Run it as an app on your laptop
 
 You need [Node.js](https://nodejs.org) 20 or newer.

@@ -3,6 +3,7 @@ node_modules/
 public/robots.txt
 public/sitemap.xml
 public/data/digests.json
+public/data/trending.json
 public/daily.xml
 public/data/history.json
 public/data/weekly.json
