@@ -34,7 +34,7 @@ const PLACES = {
   "Congo": ["Brazzaville"],
   "Costa Rica": ["Costa Rica", "Costa Rican"],
   "Croatia": ["Croatia", "Croatian", "Zagreb", "Dubrovnik"],
-  "Cuba": ["Cuba", "Cuban", "Havana"],
+  "Cuba": ["Cuba", "Cuban", "Havana", "Santiago de Cuba"],
   "Cyprus": ["Cyprus", "Cypriot", "Nicosia"],
   "Czechia": ["Czech", "Czechia", "Prague"],
   "Dem. Rep. Congo": ["DR Congo", "DRC", "Democratic Republic of Congo", "Democratic Republic of the Congo", "Kinshasa", "Goma"],
@@ -157,6 +157,7 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MATCHERS = Object.entries(PLACES).flatMap(([country, words]) =>
   words.map((w) => ({
     country,
+    word: w,
     weak: isWeak(w, country),
     re: new RegExp(`(?<![\\p{L}\\p{N}])${escape(w)}(?![\\p{L}\\p{N}])`, /^[A-Z.]+$/.test(w) ? "u" : "iu"),
   })),
@@ -175,6 +176,25 @@ export function placeOf(title = "", summary = "") {
     if (best) return best.country;
   }
   return null;
+}
+
+// Every country a piece of text names, in order of first mention. Leaders and
+// institutions ("Trump", "Pentagon") are left out: they say who, not where.
+export function placesIn(text = "") {
+  const hits = [];
+  for (const { country, word, re } of MATCHERS) {
+    if (PEOPLE.has(word)) continue;
+    const m = re.exec(text);
+    if (m) hits.push({ country, at: m.index, end: m.index + m[0].length });
+  }
+  // The longest name wins where two overlap: "Santiago de Cuba" is Cuba, not Chile.
+  const kept = [];
+  for (const h of hits.sort((a, b) => b.end - b.at - (a.end - a.at))) {
+    if (!kept.some((k) => h.at < k.end && k.at < h.end)) kept.push(h);
+  }
+  const first = new Map();
+  for (const h of kept.sort((a, b) => a.at - b.at)) if (!first.has(h.country)) first.set(h.country, h.at);
+  return [...first.keys()];
 }
 
 export const COUNTRIES = Object.keys(PLACES);

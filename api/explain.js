@@ -3,6 +3,8 @@
 // source) and its preview shows the photo when pasted into WhatsApp, X or
 // LinkedIn. Events that have left the briefing fall back to the photo share page.
 
+import { panelsOf, panelHtml, VISUAL_CSS } from "../public/visual-lib.js";
+
 const SITE = "Just Visual News";
 
 const esc = (s) =>
@@ -16,7 +18,16 @@ export function findEvent(briefing, id) {
   return all.find((it) => it.id === id || it.storyIds?.includes(id)) ?? null;
 }
 
-export function explainerPage(origin, item) {
+// Every "Explain visually" panel, one after another, for a page that can't use tabs.
+function visualSection(item, world) {
+  const panels = panelsOf(item.visual)
+    .map(([key, label]) => [label, panelHtml(key, item, { world, timeZone: "UTC" })])
+    .filter(([, html]) => html);
+  if (!panels.length) return "";
+  return `<section class="vx">${panels.map(([label, html]) => `<h2>${esc(label)}</h2>${html}`).join("")}</section>`;
+}
+
+export function explainerPage(origin, item, { world = null } = {}) {
   const url = `${origin}/e/${item.id}`;
   const back = `${origin}/#b-${item.id}`;
   const lead = item.sources?.[0];
@@ -60,6 +71,8 @@ export function explainerPage(origin, item) {
   ul { margin: 0; padding-left: 18px; font-size: 14px; }
   a { color: inherit; }
   .muted { color: var(--muted); font-size: 13px; }
+  .vx h2 { margin-top: 22px; }
+  ${VISUAL_CSS}
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
   .cta a { padding: 9px 16px; border-radius: 999px; background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 14px; }
   .cta a + a { background: rgba(127,127,127,.2); color: var(--fg); }
@@ -75,6 +88,7 @@ export function explainerPage(origin, item) {
     ${item.summary ? `<p>${esc(item.summary)} <a class="muted" href="${esc(item.summarySource?.link)}" rel="noopener">(${esc(item.summarySource?.source)})</a></p>` : ""}
     ${item.why ? `<p class="why"><b>Why it matters</b> ${esc(item.why)}</p>` : ""}
     ${item.background ? `<h2>Background</h2><p>${esc(item.background.text)} <a class="muted" href="${esc(item.background.link)}" rel="noopener">Wikipedia ↗</a></p>` : ""}
+    ${visualSection(item, world)}
     <h2>Reported by ${item.sourceCount ?? item.sources?.length ?? 1} ${(item.sourceCount ?? 1) === 1 ? "outlet" : "outlets"}</h2>
     <ul>${sources}</ul>
     <div class="cta">
@@ -111,5 +125,11 @@ export default async function handler(req, res) {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "public, max-age=0, s-maxage=3600",
   });
-  res.end(explainerPage(origin, item));
+  let world = null;
+  if (item.visual?.map) {
+    try {
+      world = await (await fetch(`${origin}/map/world.json`)).json();
+    } catch {}
+  }
+  res.end(explainerPage(origin, item, { world }));
 }
