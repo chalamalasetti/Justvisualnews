@@ -22,3 +22,8 @@ jobs:
             exit 0
           fi
           curl -fsS -X POST "$HOOK"
+      # Backup for briefing-push.yml: also send any morning notifications that are due.
+      # Sends are deduplicated per reader per day, so running both is harmless.
+      - name: Send due briefing notifications
+        continue-on-error: true
+        run: curl -fsS "https://justvisualnews.vercel.app/api/push?send=1"
