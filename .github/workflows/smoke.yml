@@ -1,0 +1,35 @@
+name: Live site check
+
+# Run by hand (Actions tab, "Run workflow") to confirm the live site answers:
+# the main pages load, the news data is fresh, and the vote database is connected.
+
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Site address
+        default: https://justvisualnews.vercel.app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pages and data
+        env:
+          SITE: ${{ inputs.site }}
+        run: |
+          set -e
+          for p in / play.html globe.html time.html reel.html tv.html widget.html data/news.json data/games.json; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$SITE/$p")
+            echo "$code  /$p"
+            [ "$code" = "200" ] || fail=1
+          done
+          curl -fsS "$SITE/data/news.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const mins=Math.round((Date.now()-Date.parse(j.updated))/60000);console.log(`news.json: ${j.stories.length} stories, updated ${mins} min ago`);})'
+          [ -z "$fail" ]
+      - name: Vote database
+        env:
+          SITE: ${{ inputs.site }}
+        run: |
+          body=$(curl -fsS "$SITE/api/vote")
+          echo "api/vote: $body"
+          echo "$body" | grep -q '"enabled":true' || { echo "::error::Vote database is not connected (or the latest deploy predates it)"; exit 1; }
