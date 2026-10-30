@@ -4,7 +4,7 @@
 // as public/landmarks.json for the Before & after page.
 //   node scripts/compare-check.mjs [--write]
 
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { KINDS, findViews, geocode, wikipediaCoords, LAYERS, dayOf } from "./compare.mjs";
 
@@ -69,6 +69,14 @@ async function main() {
   }
   if (process.argv.includes("--write")) await writeFile(new URL("../public/landmarks.json", import.meta.url), JSON.stringify({ landmarks: out }, null, 1) + "\n");
   console.log("\nLANDMARKS_JSON " + JSON.stringify({ landmarks: out }));
+  // What the live feed check before this step found in today's news.
+  try {
+    const { entries } = JSON.parse(await readFile(new URL("../public/data/compare.json", import.meta.url), "utf8"));
+    console.log(`\ntoday's archive: ${entries.length} comparison(s)`);
+    for (const e of entries) console.log(`  ${e.compare.firstReport.day} ${e.title} · ${e.compare.place.name}, ${e.compare.place.country} · ${e.compare.before.date} ${e.compare.before.sat} / ${e.compare.after.date} ${e.compare.after.sat}`);
+  } catch {
+    console.log("\nno data/compare.json from the feed check");
+  }
   process.exitCode = failed ? 1 : 0;
 }
 

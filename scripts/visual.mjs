@@ -290,7 +290,7 @@ export async function visualize(items, { offline = false, fetchJson, fetchImage,
       if (n) visual.numbers = n;
       const a = actors(members);
       if (a) visual.actors = a;
-      const c = offline ? null : await beforeAfter(item, { fetchJson, fetchImage, now, archive }).catch(() => null);
+      const c = offline ? null : await beforeAfter(item, { fetchJson, fetchImage, now, archive, log: console.log }).catch(() => null);
       if (c) visual.compare = c;
       const kinds = Object.keys(visual).length;
       // A complex story: two kinds of picture, or one when several outlets are covering

@@ -299,7 +299,7 @@ export async function findViews(place, scale, eventDay, today, { fetchImage, kno
 const credits = (views) => [...new Set([views.before.layer, views.after.layer].map((l) => LAYERS[l].credit))];
 
 // Adds a before-and-after to one briefing item, or returns null.
-export async function beforeAfter(item, { fetchJson, fetchImage, now = Date.now(), archive = [] } = {}) {
+export async function beforeAfter(item, { fetchJson, fetchImage, now = Date.now(), archive = [], log = () => {} } = {}) {
   const members = item.members ?? [];
   const kind = kindOf(members);
   if (!kind) return null;
@@ -307,7 +307,10 @@ export async function beforeAfter(item, { fetchJson, fetchImage, now = Date.now(
   const first = reported[0];
   if (!first) return null;
   const place = await locate(item, kind, { fetchJson });
-  if (!place) return null;
+  if (!place) {
+    log(`  before/after: ${kind.kind} in "${item.title}" but no place found in ${item.place ?? "an unknown country"}`);
+    return null;
+  }
   const eventDay = dayOf(first.published);
   const today = dayOf(now);
   const scale = kind.wide ? "storm" : place.wide ? "region" : "fine";
@@ -317,7 +320,10 @@ export async function beforeAfter(item, { fetchJson, fetchImage, now = Date.now(
   if (old && now - Date.parse(old.checked) < 3 * 3600_000) return old;
   const cached = old && { layer: old.before.layer, bboxKey: old.bbox.join(","), view: old.before };
   const views = await findViews(place, scale, eventDay, today, { fetchImage, before: cached });
-  if (!views) return null;
+  if (!views) {
+    log(`  before/after: ${kind.kind} at ${place.name}, ${place.country}: no clear satellite day on both sides yet`);
+    return null;
+  }
   return {
     key,
     kind: kind.kind,
