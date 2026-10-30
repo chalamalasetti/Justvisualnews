@@ -94,8 +94,10 @@ async function load() {
 }
 
 // Same headline setting as the rest of the site (the Aa button).
+let headlines = true;
 try {
-  document.body.classList.toggle("captions", localStorage.getItem("captions") === "1");
+  headlines = localStorage.getItem("headlines") !== "0";
 } catch {}
+document.body.classList.toggle("captions", headlines);
 
 load();

@@ -1,5 +1,5 @@
-// Renders public/data/news.json as a wall of pictures. Headlines stay hidden
-// unless the viewer turns captions on; they're always in alt text for screen readers.
+// Renders public/data/news.json as a wall of pictures with headlines under them.
+// The Aa button hides headlines; they're always in alt text for screen readers.
 
 import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
 import { showVotes, loadVotes } from "./votes.js";
@@ -397,12 +397,16 @@ viewer.addEventListener("touchend", (e) => {
   touch = null;
 });
 
-function setCaptions(on) {
+// Headlines show by default; only a click on Aa is remembered. The old "captions"
+// key was written on every visit, so it can't tell a real choice from the old default.
+function setCaptions(on, save) {
   document.body.classList.toggle("captions", on);
   captionToggle.setAttribute("aria-pressed", String(on));
-  try {
-    localStorage.setItem("captions", on ? "1" : "0");
-  } catch {}
+  if (save) {
+    try {
+      localStorage.setItem("headlines", on ? "1" : "0");
+    } catch {}
+  }
 }
 
 // Light or dark: follows the system until the viewer picks one.
@@ -429,10 +433,12 @@ themeToggle.onclick = () => {
   applyTheme(savedTheme);
 };
 
-captionToggle.onclick = () => setCaptions(!document.body.classList.contains("captions"));
+captionToggle.onclick = () => setCaptions(!document.body.classList.contains("captions"), true);
+let headlines = true;
 try {
-  setCaptions(localStorage.getItem("captions") === "1");
+  headlines = localStorage.getItem("headlines") !== "0";
 } catch {}
+setCaptions(headlines);
 
 async function load() {
   try {

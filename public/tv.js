@@ -111,12 +111,14 @@ function setPaused(on) {
   schedule();
 }
 
-function setCaptions(on) {
+function setCaptions(on, save) {
   document.body.classList.toggle("captions", on);
   $("captionToggle").setAttribute("aria-pressed", String(on));
-  try {
-    localStorage.setItem("tvCaptions", on ? "1" : "0");
-  } catch {}
+  if (save) {
+    try {
+      localStorage.setItem("tvHeadlines", on ? "1" : "0");
+    } catch {}
+  }
 }
 
 function toggleFullscreen() {
@@ -149,7 +151,7 @@ for (const ev of ["mousemove", "pointerdown", "keydown", "touchstart"]) addEvent
 $("prev").onclick = () => advance(-1);
 $("next").onclick = () => advance(1);
 $("pause").onclick = () => setPaused(!paused);
-$("captionToggle").onclick = () => setCaptions(!document.body.classList.contains("captions"));
+$("captionToggle").onclick = () => setCaptions(!document.body.classList.contains("captions"), true);
 $("fullscreen").onclick = toggleFullscreen;
 $("speed").value = String(seconds);
 if ($("speed").value !== String(seconds)) $("speed").append(Object.assign(new Option(`${seconds}s`, seconds), { selected: true }));
@@ -170,12 +172,14 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     setPaused(!paused);
   } else if (e.key === "f" || e.key === "F") toggleFullscreen();
-  else if (e.key === "h" || e.key === "H") setCaptions(!document.body.classList.contains("captions"));
+  else if (e.key === "h" || e.key === "H") setCaptions(!document.body.classList.contains("captions"), true);
 });
 
+let headlines = true;
 try {
-  setCaptions(localStorage.getItem("tvCaptions") === "1");
+  headlines = localStorage.getItem("tvHeadlines") !== "0";
 } catch {}
+setCaptions(headlines);
 clock();
 setInterval(clock, 10000);
 stayAwake();
