@@ -71,14 +71,15 @@ function draw(now) {
   ctx.fill();
 
   const ocean = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.35, radius * 0.1, cx, cy, radius);
-  ocean.addColorStop(0, "#1b2a55");
-  ocean.addColorStop(1, "#070b1d");
+  ocean.addColorStop(0, "#3a8ad6");
+  ocean.addColorStop(0.55, "#0f4c96");
+  ocean.addColorStop(1, "#062452");
   ctx.fillStyle = ocean;
   ctx.beginPath();
   path({ type: "Sphere" });
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(140, 170, 255, 0.08)";
+  ctx.strokeStyle = "rgba(200, 230, 255, 0.10)";
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   path(graticule);
@@ -90,13 +91,14 @@ function draw(now) {
     path(f);
     if (n) {
       const heat = 0.35 + 0.65 * Math.sqrt(n / maxCount);
-      ctx.fillStyle = `rgba(255, ${Math.round(110 - 60 * heat)}, ${Math.round(90 - 50 * heat)}, ${0.45 + 0.5 * heat})`;
+      // More news, warmer: fresh green through to sunlit gold.
+      ctx.fillStyle = `rgb(${Math.round(111 + 144 * heat)}, ${Math.round(191 + 18 * heat)}, ${Math.round(90 + 12 * heat)})`;
     } else {
-      ctx.fillStyle = "#2a3350";
+      ctx.fillStyle = "#3f7a48";
     }
-    if (f.properties.name === selected) ctx.fillStyle = "#ffd166";
+    if (f.properties.name === selected) ctx.fillStyle = "#5ee7ff";
     ctx.fill();
-    ctx.strokeStyle = "rgba(10, 14, 30, 0.8)";
+    ctx.strokeStyle = "rgba(18, 48, 28, 0.7)";
     ctx.lineWidth = 0.5;
     ctx.stroke();
   }
@@ -113,7 +115,7 @@ function draw(now) {
       const t = reduceMotion ? 0.35 : ((now + k * period * 0.5 + name.length * 97) % period) / period;
       ctx.beginPath();
       ctx.arc(x, y, 2 + t * radius * 0.09 * size, 0, 2 * Math.PI);
-      ctx.strokeStyle = `rgba(255, ${fresh > 0.9 ? 80 : 160}, 90, ${(1 - t) * (0.4 + 0.6 * fresh)})`;
+      ctx.strokeStyle = `rgba(${fresh > 0.9 ? 255 : 140}, ${fresh > 0.9 ? 255 : 235}, 255, ${(1 - t) * (0.45 + 0.55 * fresh)})`;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
