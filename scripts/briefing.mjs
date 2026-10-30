@@ -232,6 +232,7 @@ function describe(e) {
     image: lead.image,
     ...(lead.color && { color: lead.color }),
     ...(lead.revised && { revised: lead.revised }),
+    ...(lead.graphic && { graphic: true }),
     category: e.category,
     ...(place && { place }),
     summary: withSummary?.summary ?? "",

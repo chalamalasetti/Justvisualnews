@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { XMLParser } from "fast-xml-parser";
 import { writeDigest } from "./digest.mjs";
 import { placeOf } from "./places.mjs";
+import { tone } from "./tone.mjs";
 import { addLooks, previousNews } from "./colors.mjs";
 import { markRevisions } from "./revisions.mjs";
 import { writeGame } from "./game.mjs";
@@ -209,6 +210,7 @@ export function parseFeed(xml, feed) {
         image: imageFromItem(item, base),
         source: feed.source,
         category: feed.category,
+        ...tone(title, summary, feed.category),
         published: Number.isNaN(date.getTime()) ? null : date.toISOString(),
         // Position in the feed; editors list their biggest stories first. Used to pick the daily top 10.
         rank,
@@ -296,6 +298,9 @@ export async function aggregate({ fixturesDir = null } = {}) {
 
   const present = new Set(stories.map((s) => s.category));
   const categories = [...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c))];
+  // "Good news" is a section of its own once there's enough of it to fill a screen.
+  const good = stories.filter((s) => s.good).length;
+  if (good >= 6) categories.push("good");
   const previous = await previousNews(OUT, Boolean(fixturesDir));
   await addLooks(stories, { outPath: OUT, offline: Boolean(fixturesDir), previous });
   const revised = markRevisions(stories, previous);

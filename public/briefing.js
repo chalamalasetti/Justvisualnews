@@ -4,6 +4,7 @@
 // "You're caught up". What the reader has already seen stays in localStorage.
 
 import { followRow, renderFollowing, keywords } from "./follow.js";
+import { isVeiled, veil } from "./calm.js";
 import { loadEdition, saveEdition, buildEdition, editionPanel, describeEdition, isDefault } from "./edition.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
@@ -172,6 +173,10 @@ function card(item, i, seen) {
     item.sources[0] && el("span", { className: "photo-src", textContent: `📷 ${item.sources[0].source}` }),
   ]);
   if (item.color) photo.style.backgroundColor = item.color;
+  if (isVeiled(item)) {
+    photo.classList.add("veiled");
+    photo.append(veil(item, () => photo.classList.remove("veiled")));
+  }
 
   const lead = item.sources[0];
   const fresh = seen && !isSeen(item, seen);

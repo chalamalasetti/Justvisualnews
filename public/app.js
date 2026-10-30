@@ -1,6 +1,7 @@
 // Renders public/data/news.json as a wall of pictures with headlines under them.
 // The Aa button hides headlines; they're always in alt text for screen readers.
 
+import { isVeiled, veil } from "./calm.js";
 import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
 import { showVotes, loadVotes } from "./votes.js";
 
@@ -15,6 +16,7 @@ const ICONS = {
   culture: "🎭",
   travel: "✈️",
   food: "🍜",
+  good: "🌱",
 };
 
 const wall = document.getElementById("wall");
@@ -115,7 +117,7 @@ function renderCats(categories) {
         },
       }, [
         el("span", { className: "ico", textContent: ICONS[c] ?? "•", ariaHidden: "true" }),
-        el("span", { className: "lbl", textContent: t(c, c) }),
+        el("span", { className: "lbl", textContent: t(c, c === "good" ? "Good news" : c) }),
       ]),
     ),
   );
@@ -157,6 +159,10 @@ function makeTile(s, i, onError) {
     badge,
     ...(fresh && i > 0 ? [el("span", { className: "new", textContent: "NEW" })] : []),
   ]);
+  if (isVeiled(s)) {
+    tile.classList.add("veiled");
+    tile.append(veil(s, () => tile.classList.remove("veiled")));
+  }
   tile.style.animationDelay = `${Math.min(i, 12) * 40}ms`;
   if (s.color) tile.style.backgroundColor = s.color;
   return tile;
@@ -188,7 +194,7 @@ function renderMood() {
 
 function renderWall() {
   const c = new URLSearchParams(location.search).get("c");
-  visible = stories.filter((s) => !broken.has(s.id) && (!c || s.category === c));
+  visible = stories.filter((s) => !broken.has(s.id) && (!c || (c === "good" ? s.good : s.category === c)));
   empty.hidden = visible.length > 0;
   status.textContent = `${visible.length} pictures${c ? ` in ${c}` : ""}`;
   renderMood();
@@ -254,6 +260,10 @@ function open(i) {
   void viewerImg.offsetWidth; // restart the fade for each new picture
   viewerImg.classList.add("swap");
   ambient.style.backgroundImage = cssUrl(s.image);
+  const figure = viewerImg.closest("figure");
+  figure.classList.toggle("veiled", isVeiled(s));
+  figure.querySelector(".veil")?.remove();
+  if (isVeiled(s)) figure.prepend(veil(s, () => figure.classList.remove("veiled")));
   viewerMeta.textContent = `${ICONS[s.category] ?? ""} ${s.source} · ${ago(s.published)}`;
   viewerCount.textContent = `${current + 1} / ${visible.length}`;
   viewerTitle.textContent = s.title;
