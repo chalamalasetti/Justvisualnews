@@ -1,0 +1,185 @@
+// The three-minute briefing at the top of the home page: the day's ten biggest
+// distinct events (public/data/briefing.json, made by scripts/briefing.mjs),
+// each with a photo, a short sourced summary and why it matters, ending with
+// "You're caught up". What the reader has already seen stays in localStorage.
+
+const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
+const SEEN_KEY = "briefingSeen";
+// Finished the briefing this recently? Then open on the short "caught up" bar.
+const COLLAPSE_MS = 6 * 60 * 60 * 1000;
+
+const root = document.getElementById("briefing");
+
+function el(tag, props = {}, children = []) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c != null && c !== false));
+  return node;
+}
+
+function ago(iso) {
+  if (!iso) return "";
+  const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (mins < 60) return `${Math.max(mins, 1)} min ago`;
+  if (mins < 1440) return `${Math.round(mins / 60)} h ago`;
+  return `${Math.round(mins / 1440)} d ago`;
+}
+
+// A drawn tick, since the ✓ character comes out as a grey emoji on some systems.
+function tick(cls) {
+  const span = el("span", { className: cls, ariaHidden: "true" });
+  span.innerHTML = '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  return span;
+}
+
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+function loadSeen() {
+  try {
+    const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "null");
+    return seen && Array.isArray(seen.ids) ? seen : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSeen(items) {
+  try {
+    const old = loadSeen();
+    // Keep a couple of days of ids so a story read this morning still counts as seen tonight.
+    const ids = [...new Set([...items.flatMap((i) => [i.id, ...(i.storyIds ?? [])]), ...(old?.ids ?? [])])].slice(0, 400);
+    localStorage.setItem(SEEN_KEY, JSON.stringify({ at: Date.now(), ids }));
+  } catch {}
+}
+
+const isSeen = (item, seen) => Boolean(seen && [item.id, ...(item.storyIds ?? [])].some((id) => seen.ids.includes(id)));
+
+function sourceLinks(item) {
+  const shown = item.sources.slice(0, 3);
+  const extra = item.sourceCount - shown.length;
+  return el("p", { className: "brief-sources" }, [
+    el("span", { className: "brief-label", textContent: item.sourceCount > 1 ? `Reported by ${item.sourceCount} outlets` : "Source" }),
+    ...shown.flatMap((s, i) => [i ? ", " : " ", el("a", { href: s.link, target: "_blank", rel: "noopener", textContent: s.source, title: s.title })]),
+    extra > 0 ? ` and ${extra} more` : null,
+  ]);
+}
+
+function card(item, i, seen) {
+  const img = el("img", { src: item.image, alt: "", loading: i < 2 ? "eager" : "lazy", decoding: "async" });
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
+  img.addEventListener("error", () => img.closest(".brief-photo")?.classList.add("no-photo"), { once: true });
+  const photo = el("a", { className: "brief-photo", href: item.sources[0]?.link ?? "#", target: "_blank", rel: "noopener", tabIndex: -1, ariaHidden: "true" }, [img]);
+  if (item.color) photo.style.backgroundColor = item.color;
+
+  const lead = item.sources[0];
+  const fresh = seen && !isSeen(item, seen);
+  return el("article", { className: "brief-card", id: `b-${item.id}` }, [
+    photo,
+    el("div", { className: "brief-body" }, [
+      el("p", { className: "brief-kicker" }, [
+        el("span", { className: "brief-num", textContent: String(i + 1) }),
+        el("span", { className: "brief-cat", textContent: `${ICONS[item.category] ?? ""} ${item.category}` }),
+        `${item.place ? ` · ${item.place}` : ""} · ${ago(item.latest)}`,
+        fresh ? el("span", { className: "brief-new", textContent: "NEW" }) : null,
+      ]),
+      el("h3", {}, [el("a", { href: lead?.link ?? "#", target: "_blank", rel: "noopener", textContent: item.title })]),
+      item.summary
+        ? el("p", { className: "brief-summary" }, [
+            item.summary,
+            " ",
+            el("a", { className: "brief-attr", href: item.summarySource.link, target: "_blank", rel: "noopener", textContent: `(${item.summarySource.source})` }),
+          ])
+        : null,
+      el("p", { className: "brief-why" }, [el("span", { className: "brief-label", textContent: "Why it matters" }), " ", item.why]),
+      sourceLinks(item),
+    ]),
+  ]);
+}
+
+function render(data, { collapsed }) {
+  const seen = loadSeen();
+  const items = data.items;
+  const unseen = seen ? items.filter((i) => !isSeen(i, seen)).length : items.length;
+  const date = new Date(data.updated).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+
+  const progress = el("div", { className: "brief-progress", ariaHidden: "true" }, items.map(() => el("span")));
+  const head = el("header", { className: "brief-head" }, [
+    el("div", {}, [
+      el("p", { className: "brief-eyebrow", textContent: date }),
+      el("h2", { id: "briefTitle", textContent: "Your three-minute briefing" }),
+      el("p", { className: "brief-meta", textContent: `${items.length} events · about ${data.minutes} min · updated ${ago(data.updated)}` }),
+    ]),
+    progress,
+  ]);
+
+  const list = el("div", { className: "brief-list" }, items.map((it, i) => card(it, i, seen)));
+  const done = el("div", { className: "brief-done", id: "briefDone" }, [
+    tick("brief-check"),
+    el("h3", { textContent: "You're caught up." }),
+    el("p", { textContent: "Those are the ten biggest stories right now. The briefing refreshes about every 30 minutes." }),
+    el("p", { className: "brief-actions" }, [
+      el("a", { className: "chip on", href: "#hero", textContent: "See every picture ↓" }),
+      el("a", { className: "chip", href: "today.html", textContent: "▶ Today in 10 photos" }),
+    ]),
+  ]);
+
+  const bar = el("button", { type: "button", className: "brief-bar", ariaExpanded: "false", ariaControls: "briefBody" }, [
+    tick("brief-check small"),
+    el("span", {}, [
+      ...(!seen
+        ? [el("b", { textContent: "Your three-minute briefing" }), el("span", { textContent: ` · ${items.length} events, about ${data.minutes} min` })]
+        : unseen
+          ? [el("b", { textContent: `${unseen} new ${unseen === 1 ? "event" : "events"} since ${clock(seen.at)}` }), el("span", { textContent: " · open your briefing" })]
+          : [el("b", { textContent: "You're caught up" }), el("span", { textContent: ` · read at ${clock(seen.at)} · read again` })]),
+    ]),
+    el("span", { className: "brief-thumbs", ariaHidden: "true" }, items.slice(0, 5).map((it) => el("img", { src: it.image, alt: "", loading: "lazy" }))),
+  ]);
+
+  const body = el("div", { id: "briefBody" }, [head, list, done]);
+  body.hidden = collapsed;
+  bar.hidden = !collapsed;
+  bar.onclick = () => {
+    bar.hidden = true;
+    body.hidden = false;
+    root.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  root.replaceChildren(bar, body);
+  root.hidden = false;
+
+  // Fill the progress ticks as cards scroll past, and remember the briefing once it's finished.
+  const cards = [...list.children];
+  const ticks = [...progress.children];
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      if (e.target === done) {
+        saveSeen(items);
+        ticks.forEach((t) => t.classList.add("on"));
+      } else {
+        const n = cards.indexOf(e.target);
+        ticks.slice(0, n + 1).forEach((t) => t.classList.add("on"));
+      }
+    }
+  }, { threshold: 0.6 });
+  cards.forEach((c) => io.observe(c));
+  io.observe(done);
+}
+
+async function load() {
+  try {
+    const res = await fetch("data/briefing.json", { cache: "no-cache" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.items?.length) return;
+    const params = new URLSearchParams(location.search);
+    const seen = loadSeen();
+    const allSeen = seen && data.items.every((i) => isSeen(i, seen));
+    // A shared photo, a chosen section, or a briefing already read: go straight to the pictures.
+    const collapsed = params.has("s") || params.has("c") || Boolean(seen && Date.now() - seen.at < COLLAPSE_MS && allSeen);
+    render(data, { collapsed });
+  } catch {
+    // No briefing yet; the picture wall still works on its own.
+  }
+}
+
+if (root) load();
