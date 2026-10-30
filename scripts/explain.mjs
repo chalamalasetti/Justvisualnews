@@ -2,9 +2,12 @@
 // without paid AI.
 //   reports       what each other outlet says, from its own feed description
 //   uncertain     sentences where the reporting itself hedges ("unclear", "could", "alleged")
-//   background    a short Wikipedia summary of the person, company or place at the centre
+//   background    a short Wikipedia summary of the event itself, or of the person or
+//                 company at its centre. Never just the country: a train crash in Spain
+//                 should explain the crash, not Spain, so with nothing better it's left out.
 
 import { cleanSummary } from "./briefing.mjs";
+import { COUNTRIES } from "./places.mjs";
 
 const UA = "JustVisualNews/0.1 (+https://github.com/chalamalasetti/Justvisualnews)";
 const BACKGROUND_MAX = 340;
@@ -83,7 +86,10 @@ export function namesIn(title) {
   return names;
 }
 
-// The person, company or place the event is about: the name most outlets use, longer names first on a tie.
+const PLACE_NAMES = new Set([...COUNTRIES, "US", "USA", "UK", "Britain", "England", "Scotland", "Wales", "Europe", "Africa", "Asia", "America", "EU", "UN"].map((c) => c.toLowerCase()));
+
+// The person or company the event is about: the name most outlets use, longer names first on a tie.
+// Countries and regions don't count; they say where, not what.
 export function backgroundTopic(members, place) {
   // Case-sensitive, so "Game 7" doesn't count every "game" in the text.
   const text = members.map((m) => `${m.title} ${m.summary ?? ""}`).join(" \n ");
@@ -93,10 +99,10 @@ export function backgroundTopic(members, place) {
   const at = (n) => (lead.includes(n) ? lead.indexOf(n) : Infinity);
   const ranked = [...tally.keys()]
     .map((n) => ({ n, hits: text.split(n).length - 1, words: n.split(" ").length }))
-    .filter((x) => x.hits >= 2 || x.words >= 2)
+    .filter((x) => (x.hits >= 2 || x.words >= 2) && !PLACE_NAMES.has(x.n.toLowerCase()) && x.n !== place)
     // Most used first; on a tie, the one the lead headline names first.
     .sort((a, b) => b.hits - a.hits || at(a.n) - at(b.n) || b.words - a.words);
-  return ranked[0]?.n ?? place ?? null;
+  return ranked[0]?.n ?? null;
 }
 
 async function getJson(url) {
@@ -122,7 +128,47 @@ export async function wikipediaBackground(topic, { fetchJson = getJson } = {}) {
       `https://en.wikipedia.org/w/api.php?action=opensearch&format=json&namespace=0&limit=1&search=${encodeURIComponent(topic)}`,
     );
     const title = found?.[1]?.[0];
-    if (!title) return null;
+    if (!title || PLACE_NAMES.has(title.toLowerCase())) return null;
+    return await pageSummary(title, fetchJson);
+  } catch {
+    return null;
+  }
+}
+
+const strip = (html) => (html ?? "").replace(/<[^>]+>/g, "");
+
+// Does a Wikipedia search hit look like an article about this very event?
+// It must name the place (in the title or the matched text), and either share two
+// of the event's key words in its title, or share one and carry a recent year
+// ("2026 Adamuz train derailment").
+export function isEventArticle(hit, { keywords = [], place, year }) {
+  const title = hit.title.toLowerCase();
+  if (PLACE_NAMES.has(title)) return false;
+  const words = title.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const shared = keywords.filter((k) => k.length >= 3 && !PLACE_NAMES.has(k) && k !== place?.toLowerCase() && words.some((w) => w.startsWith(k.slice(0, 5)) || k.startsWith(w.slice(0, 5)) && w.length >= 4)).length;
+  const recent = [year, year - 1].some((y) => words.includes(String(y)));
+  const where = !place || `${hit.title} ${strip(hit.snippet)}`.toLowerCase().includes(place.toLowerCase());
+  return where && (shared >= 2 || (shared >= 1 && recent));
+}
+
+// Wikipedia's own article on the event, when it has one (big events get one within hours).
+export async function wikipediaEvent({ keywords = [], place }, { fetchJson = getJson, now = Date.now() } = {}) {
+  if (keywords.length < 2) return null;
+  const query = [...keywords.slice(0, 4), place].filter(Boolean).join(" ");
+  try {
+    const found = await fetchJson(
+      `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srnamespace=0&srlimit=5&srprop=snippet&srsearch=${encodeURIComponent(query)}`,
+    );
+    const year = new Date(now).getUTCFullYear();
+    const hit = (found?.query?.search ?? []).find((h) => isEventArticle(h, { keywords, place, year }));
+    return hit ? await pageSummary(hit.title, fetchJson) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function pageSummary(title, fetchJson) {
+  try {
     const page = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
     if (!page?.extract || page.type === "disambiguation") return null;
     return {
@@ -143,7 +189,9 @@ export async function explain(items, eventMembers, { offline = false, fetchJson 
       item.reports = reports(members, item.summarySource?.link);
       item.uncertain = uncertainties(members);
       const topic = backgroundTopic(members, item.place);
-      const background = offline ? null : await wikipediaBackground(topic, { fetchJson });
+      const background = offline
+        ? null
+        : (await wikipediaEvent(item, { fetchJson })) ?? (await wikipediaBackground(topic, { fetchJson }));
       if (background) item.background = background;
     }),
   );
