@@ -109,10 +109,16 @@ export function eventLikeTitle(title, kind) {
   return /\b(19|20)\d\d\b/.test(title) || !!kind?.re.test(title) || /^(Mount|Lake|River|Volcán|Volcan)\b/.test(title);
 }
 
-async function getJson(url) {
-  const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+// One retry, since a single dropped lookup would otherwise mean no comparison.
+async function getJson(url, retry = 1) {
+  try {
+    const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    if (retry > 0) return getJson(url, retry - 1);
+    throw e;
+  }
 }
 
 export async function wikipediaCoords(title, { fetchJson = getJson } = {}) {

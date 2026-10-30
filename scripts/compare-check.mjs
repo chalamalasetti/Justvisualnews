@@ -6,7 +6,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { KINDS, findViews, geocode, wikipediaCoords, LAYERS, dayOf } from "./compare.mjs";
+import { KINDS, kindOf, findViews, geocode, wikipediaCoords, LAYERS, dayOf } from "./compare.mjs";
 
 // Event dates are from each event's Wikipedia article (linked).
 export const LANDMARKS = [
@@ -70,6 +70,12 @@ async function main() {
   if (process.argv.includes("--write")) await writeFile(new URL("../public/landmarks.json", import.meta.url), JSON.stringify({ landmarks: out }, null, 1) + "\n");
   console.log("\nLANDMARKS_JSON " + JSON.stringify({ landmarks: out }));
   // What the live feed check before this step found in today's news.
+  try {
+    const { items = [], extra = [] } = JSON.parse(await readFile(new URL("../public/data/briefing.json", import.meta.url), "utf8"));
+    const disasters = [...items, ...extra].map((it) => [it, kindOf(it.sources ?? [])]).filter(([, k]) => k);
+    console.log(`\ntoday's briefing: ${disasters.length} disaster stor${disasters.length === 1 ? "y" : "ies"}`);
+    for (const [it, k] of disasters) console.log(`  ${k.kind} · ${it.place ?? "no country"} · ${it.title} · ${it.visual?.compare ? "has before/after" : "none"}`);
+  } catch {}
   try {
     const { entries } = JSON.parse(await readFile(new URL("../public/data/compare.json", import.meta.url), "utf8"));
     console.log(`\ntoday's archive: ${entries.length} comparison(s)`);
