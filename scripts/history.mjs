@@ -43,7 +43,7 @@ export function mergeHistory(previous, places, now = Date.now()) {
   return [{ date, places }, ...earlier];
 }
 
-async function loadPrevious(offline) {
+export async function loadPrevious(offline) {
   const site = siteOrigin();
   if (site && !offline) {
     try {

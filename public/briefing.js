@@ -7,6 +7,7 @@ import { followRow, renderFollowing, keywords } from "./follow.js";
 import { isVeiled, veil } from "./calm.js";
 import { feedbackRow } from "./feedback.js";
 import { loadEdition, saveEdition, buildEdition, editionPanel, describeEdition, isDefault } from "./edition.js";
+import { panelsOf, panelHtml, VISUAL_CSS } from "./visual-lib.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
 const SEEN_KEY = "briefingSeen";
@@ -146,6 +147,39 @@ function understand(item) {
   return el("details", { className: "brief-more" }, [el("summary", { textContent: "Understand this story" }), ...sections]);
 }
 
+// "Explain visually": a timeline, annotated map, numbers or who's-involved diagram,
+// drawn from the event's sourced facts (item.visual), one tab each.
+let world = null;
+const loadWorld = () => (world ??= fetch("map/world.json").then((r) => r.json()).catch(() => null));
+
+function explainVisually(item) {
+  const panels = panelsOf(item.visual);
+  if (!panels.length) return [null, null];
+  if (!document.getElementById("vx-css")) document.head.append(el("style", { id: "vx-css", textContent: VISUAL_CSS }));
+  const box = el("div", { className: "vx", id: `vx-${item.id}`, hidden: true });
+  const body = el("div", { role: "tabpanel" });
+  const show = async (key, tabs) => {
+    for (const t of tabs) t.ariaSelected = String(t.dataset.key === key);
+    body.innerHTML = panelHtml(key, item, { world: key === "map" ? await loadWorld() : null }) || '<p class="vx-foot">The map could not load.</p>';
+  };
+  const tabs = panels.map(([key, label]) => {
+    const t = el("button", { type: "button", role: "tab", textContent: label });
+    t.dataset.key = key;
+    t.onclick = () => show(key, tabs);
+    return t;
+  });
+  box.append(el("div", { className: "vx-tabs", role: "tablist", ariaLabel: "Explain visually" }, tabs), body);
+  const btn = el("button", { type: "button", className: "follow-chip brief-vx", ariaExpanded: "false", textContent: "◧ Explain visually" });
+  btn.setAttribute("aria-controls", box.id);
+  btn.onclick = () => {
+    box.hidden = !box.hidden;
+    btn.ariaExpanded = String(!box.hidden);
+    btn.setAttribute("aria-pressed", String(!box.hidden));
+    if (!box.hidden && !body.childNodes.length) show(panels[0][0], tabs);
+  };
+  return [btn, box];
+}
+
 // Share a visual explainer: /e/<id> on the live site is a page with the photo,
 // context, why it matters, date and sources, and a preview card for chat apps.
 async function share(item, btn) {
@@ -181,6 +215,7 @@ function card(item, i, seen) {
 
   const lead = item.sources[0];
   const fresh = seen && !isSeen(item, seen);
+  const [vxButton, vxBox] = explainVisually(item);
   return el("article", { className: "brief-card", id: `b-${item.id}` }, [
     photo,
     el("div", { className: "brief-body" }, [
@@ -209,6 +244,8 @@ function card(item, i, seen) {
         btn.onclick = () => share(item, btn);
         return btn;
       })(),
+      vxButton,
+      vxBox,
       understand(item),
     ]),
   ]);

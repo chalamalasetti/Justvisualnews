@@ -1870,3 +1870,8 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .fb-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .fb-table th, .fb-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
 .fb-table th:not(:first-child), .fb-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* "Explain visually": timeline, map, numbers and who's involved, drawn by visual-lib.js. */
+.brief-vx { margin: 8px 0 0 4px; border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.brief-vx[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.brief-body > .vx { margin-top: 10px; padding: 4px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tile); }

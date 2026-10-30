@@ -10,6 +10,8 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { explain } from "./explain.mjs";
+import { visualize } from "./visual.mjs";
+import { loadPrevious } from "./history.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/briefing.json");
@@ -261,6 +263,7 @@ export async function writeBriefing(stories, { now = Date.now(), offline = false
   if (!items.length) return null;
   const all = [...items, ...extra];
   await explain(all, all.map((i) => i.members), { offline });
+  await visualize(all, { offline, now, history: await loadPrevious(offline) });
   const briefing = { updated: new Date(now).toISOString(), minutes: readingMinutes(items), items, extra };
   await writeFile(OUT, JSON.stringify(briefing, null, 1) + "\n");
   console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min) and ${extra.length} more for personal editions:`);
@@ -269,6 +272,7 @@ export async function writeBriefing(stories, { now = Date.now(), offline = false
     // The grouped headlines, so a wrong merge is easy to spot in the build log.
     for (const s of it.sources.slice(1)) console.log(`       + ${s.source}: ${s.title}`);
     if (it.background) console.log(`       background: ${it.background.topic}`);
+    if (it.visual) console.log(`       explain visually: ${Object.keys(it.visual).join(", ")}`);
     for (const u of it.uncertain ?? []) console.log(`       uncertain (${u.source}): ${u.text}`);
   }
   return briefing;
