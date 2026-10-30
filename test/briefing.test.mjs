@@ -30,6 +30,14 @@ test("same event across outlets, different events kept apart", () => {
   assert.ok(!sameEvent(a, c));
 });
 
+test("two common words are not enough to join stories", () => {
+  const a = withWords(story("Polymarket investigating suspicious bets on Israeli election"));
+  const b = withWords(story("Israeli opposition accuses Netanyahu over election"));
+  const common = (w) => (["israel", "election"].includes(w) ? 20 : 1);
+  assert.ok(!sameEvent(a, b, common));
+  assert.ok(sameEvent(a, b));
+});
+
 test("aliases join different names for the same thing", () => {
   const a = withWords(story("Fed holds interest rates steady as inflation cools"));
   const b = withWords(story("Federal Reserve keeps rates on hold, signals patience"));

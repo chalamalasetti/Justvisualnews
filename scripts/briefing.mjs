@@ -64,13 +64,15 @@ function overlap(a, b) {
   return n;
 }
 
-// Two stories are the same event when their headlines share enough key words
-// (a shared country makes the bar lower).
-export function sameEvent(a, b) {
-  const shared = overlap(a.words, b.wordSet);
-  const small = Math.min(a.words.length, b.words.length) || 1;
-  const placeBonus = a.place && a.place === b.place ? 1 : 0;
-  return shared + placeBonus >= 3 || (shared >= 2 && shared / small >= 0.5);
+// Words in at most this many of the day's headlines are distinctive (a name, a
+// place, a rare noun); words like "Trump", "China" or "election" are not.
+const RARE_DF = 4;
+
+// Two stories are the same event when their headlines share three key words,
+// or two that are both distinctive. A shared country alone is never enough.
+export function sameEvent(a, b, df = () => 1) {
+  const shared = a.words.filter((w) => b.wordSet.has(w));
+  return shared.length >= 3 || (shared.length >= 2 && shared.filter((w) => df(w) <= RARE_DF).length >= 2);
 }
 
 // Feed descriptions come with publisher boilerplate; drop it and keep whole sentences.
@@ -148,9 +150,13 @@ export function groupEvents(stories, now = Date.now()) {
     })
     .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || (b.published ?? "").localeCompare(a.published ?? ""));
 
+  const counts = new Map();
+  for (const s of pool) for (const w of s.words) counts.set(w, (counts.get(w) ?? 0) + 1);
+  const df = (w) => counts.get(w) ?? 0;
+
   const events = [];
   for (const s of pool) {
-    const home = events.find((e) => sameEvent(e.lead, s));
+    const home = events.find((e) => sameEvent(e.lead, s, df));
     if (home) home.members.push(s);
     else events.push({ lead: s, category: s.category, members: [s] });
   }
