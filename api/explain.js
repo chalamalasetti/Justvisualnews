@@ -27,6 +27,14 @@ function visualSection(item, world) {
   return `<section class="vx">${panels.map(([label, html]) => `<h2>${esc(label)}</h2>${html}`).join("")}</section>`;
 }
 
+// One sourced fact and one open question, for talking about the story with friends.
+export function starterSection(item) {
+  const s = item.starter;
+  if (!s?.question) return "";
+  const fact = s.fact ? `<p>${esc(s.fact.text)} <a class="muted" href="${esc(s.fact.link)}" rel="noopener">(${esc(s.fact.source)})</a></p>` : "";
+  return `<section class="starter"><h2>💬 Conversation starter</h2>${fact}<p>${esc(s.question)}</p></section>`;
+}
+
 export function explainerPage(origin, item, { world = null } = {}) {
   const url = `${origin}/e/${item.id}`;
   const back = `${origin}/#b-${item.id}`;
@@ -72,6 +80,10 @@ export function explainerPage(origin, item, { world = null } = {}) {
   a { color: inherit; }
   .muted { color: var(--muted); font-size: 13px; }
   .vx h2 { margin-top: 22px; }
+  .starter { margin: 18px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(127,127,127,.12); }
+  .starter h2 { margin: 0 0 6px; }
+  .starter p { margin: 0 0 6px; font-size: 15px; }
+  .starter p:last-child { margin: 0; font-weight: 700; }
   ${VISUAL_CSS}
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
   .cta a { padding: 9px 16px; border-radius: 999px; background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 14px; }
@@ -88,6 +100,7 @@ export function explainerPage(origin, item, { world = null } = {}) {
     ${item.summary ? `<p>${esc(item.summary)} <a class="muted" href="${esc(item.summarySource?.link)}" rel="noopener">(${esc(item.summarySource?.source)})</a></p>` : ""}
     ${item.why ? `<p class="why"><b>Why it matters</b> ${esc(item.why)}</p>` : ""}
     ${item.background ? `<h2>Background</h2><p>${esc(item.background.text)} <a class="muted" href="${esc(item.background.link)}" rel="noopener">Wikipedia ↗</a></p>` : ""}
+    ${starterSection(item)}
     ${visualSection(item, world)}
     <h2>Reported by ${item.sourceCount ?? item.sources?.length ?? 1} ${(item.sourceCount ?? 1) === 1 ? "outlet" : "outlets"}</h2>
     <ul>${sources}</ul>

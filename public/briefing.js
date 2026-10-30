@@ -198,6 +198,32 @@ async function share(item, btn) {
   setTimeout(() => (btn.textContent = "↗ Share"), 2000);
 }
 
+// "Conversation starter": one sourced fact and one open question, to copy into a
+// group chat or ask the news chat about.
+function starterBox(item) {
+  const s = item.starter;
+  if (!s?.question) return null;
+  const copy = el("button", { type: "button", className: "follow-chip", textContent: "⧉ Copy" });
+  copy.onclick = async () => {
+    const text = [s.fact && `${s.fact.text} (${s.fact.source})`, s.question, `${location.origin}/e/${item.id}`].filter(Boolean).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = "✓ Copied";
+    } catch {
+      copy.textContent = "Copy failed";
+    }
+    setTimeout(() => (copy.textContent = "⧉ Copy"), 2000);
+  };
+  const ask = el("button", { type: "button", className: "follow-chip", textContent: "💬 Ask the chat" });
+  ask.onclick = () => dispatchEvent(new CustomEvent("chat-ask", { detail: { id: item.id, title: item.title } }));
+  return el("aside", { className: "brief-starter", ariaLabel: "Conversation starter" }, [
+    el("p", { className: "brief-label", textContent: "💬 Conversation starter" }),
+    s.fact ? el("p", { className: "brief-starter-fact" }, [el("b", { textContent: "Fact: " }), s.fact.text, " ", link(s.fact.link, `(${s.fact.source})`, "brief-attr")]) : null,
+    el("p", { className: "brief-starter-q" }, [el("b", { textContent: "Ask: " }), s.question]),
+    el("p", { className: "brief-starter-actions" }, [copy, ask]),
+  ]);
+}
+
 function card(item, i, seen) {
   const img = el("img", { src: item.image, alt: "", loading: i < 2 ? "eager" : "lazy", decoding: "async" });
   img.referrerPolicy = "no-referrer";
@@ -238,6 +264,7 @@ function card(item, i, seen) {
         : null,
       el("p", { className: "brief-why" }, [el("span", { className: "brief-label", textContent: "Why it matters" }), " ", item.why]),
       sourceLinks(item),
+      starterBox(item),
       followRow(item),
       (() => {
         const btn = el("button", { type: "button", className: "follow-chip brief-share", textContent: "↗ Share" });

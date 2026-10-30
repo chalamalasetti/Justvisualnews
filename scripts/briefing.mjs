@@ -10,6 +10,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { explain } from "./explain.mjs";
+import { addStarters } from "./starter.mjs";
 import { visualize } from "./visual.mjs";
 import { loadArchive, writeArchive } from "./compare.mjs";
 import { loadPrevious } from "./history.mjs";
@@ -267,6 +268,7 @@ export async function writeBriefing(stories, { now = Date.now(), offline = false
   const archive = await loadArchive(offline);
   await visualize(all, { offline, now, history: await loadPrevious(offline), archive });
   await writeArchive(archive, all, now);
+  addStarters(all);
   const briefing = { updated: new Date(now).toISOString(), minutes: readingMinutes(items), items, extra };
   await writeFile(OUT, JSON.stringify(briefing, null, 1) + "\n");
   console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min) and ${extra.length} more for personal editions:`);
@@ -279,6 +281,7 @@ export async function writeBriefing(stories, { now = Date.now(), offline = false
     const c = it.visual?.compare;
     if (c) console.log(`       before ${c.before.date} (${c.before.sat}) / after ${c.after.date} (${c.after.sat}) at ${c.place.name}, ${c.place.country} via ${c.place.from}`);
     for (const u of it.uncertain ?? []) console.log(`       uncertain (${u.source}): ${u.text}`);
+    if (it.starter?.fact) console.log(`       starter fact (${it.starter.fact.source}): ${it.starter.fact.text}`);
   }
   return briefing;
 }
