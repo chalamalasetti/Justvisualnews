@@ -63,6 +63,38 @@ function sourceLinks(item) {
   ]);
 }
 
+const link = (href, text, cls) => el("a", { href, target: "_blank", rel: "noopener", textContent: text, ...(cls && { className: cls }) });
+
+// "Understand this story": what each outlet reports, background, and what isn't settled yet.
+function understand(item) {
+  const sections = [];
+  if (item.reports?.length) {
+    sections.push(
+      el("section", {}, [
+        el("h4", { textContent: "How each outlet reports it" }),
+        el("ul", {}, item.reports.map((r) => el("li", {}, [el("b", { textContent: `${r.source}: ` }), r.text ?? "", r.text ? " " : "", link(r.link, r.text ? "↗" : `${r.title} ↗`, "brief-attr")]))),
+      ]),
+    );
+  }
+  if (item.background) {
+    sections.push(
+      el("section", {}, [
+        el("h4", { textContent: "Background" }),
+        el("p", {}, [item.background.text, " ", link(item.background.link, `Wikipedia: ${item.background.topic} ↗`, "brief-attr")]),
+      ]),
+    );
+  }
+  sections.push(
+    el("section", {}, [
+      el("h4", { textContent: "What remains uncertain" }),
+      item.uncertain?.length
+        ? el("ul", {}, item.uncertain.map((u) => el("li", {}, [u.text, " ", link(u.link, `(${u.source})`, "brief-attr")])))
+        : el("p", { className: "brief-muted", textContent: "None of the outlets flag open questions yet. Early reports often change, so check the sources for the latest." }),
+    ]),
+  );
+  return el("details", { className: "brief-more" }, [el("summary", { textContent: "Understand this story" }), ...sections]);
+}
+
 function card(item, i, seen) {
   const img = el("img", { src: item.image, alt: "", loading: i < 2 ? "eager" : "lazy", decoding: "async" });
   img.referrerPolicy = "no-referrer";
@@ -92,6 +124,7 @@ function card(item, i, seen) {
         : null,
       el("p", { className: "brief-why" }, [el("span", { className: "brief-label", textContent: "Why it matters" }), " ", item.why]),
       sourceLinks(item),
+      understand(item),
     ]),
   ]);
 }

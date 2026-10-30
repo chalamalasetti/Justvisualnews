@@ -1,0 +1,147 @@
+// "Understand this story": the extra layers behind each briefing card, built
+// without paid AI.
+//   reports       what each other outlet says, from its own feed description
+//   uncertain     sentences where the reporting itself hedges ("unclear", "could", "alleged")
+//   background    a short Wikipedia summary of the person, company or place at the centre
+
+import { cleanSummary } from "./briefing.mjs";
+
+const UA = "JustVisualNews/0.1 (+https://github.com/chalamalasetti/Justvisualnews)";
+const BACKGROUND_MAX = 340;
+
+// Each other outlet's angle on the event, one line each, credited.
+export function reports(members, skipLink) {
+  const out = [];
+  for (const m of members) {
+    if (m.link === skipLink || out.some((r) => r.source === m.source)) continue;
+    const text = cleanSummary(m.summary, m.title);
+    out.push({ source: m.source, link: m.link, title: m.title, ...(text && { text }) });
+  }
+  return out.slice(0, 5);
+}
+
+const HEDGE = /\b(unclear|not (?:yet )?(?:known|clear|confirmed)|unconfirmed|unknown|investigat\w*|inquiry|alleged(?:ly)?|reportedly|suspected|could|may|might|expected to|likely to|are (?:still )?searching|remains? (?:to be seen|missing)|disputed?|denie[sd]|claims?|according to|awaits?|pending|no decision)\b/i;
+
+// Sentences from the outlets' own words that say what isn't settled yet.
+export function uncertainties(members) {
+  const seen = new Set();
+  const out = [];
+  for (const m of members) {
+    const sentences = `${m.title}. ${m.summary ?? ""}`.split(/(?<=[.!?]["'’”)]*)\s+(?=["“‘(]?\p{Lu})/u);
+    for (const raw of sentences) {
+      const text = raw.replace(/\s*(Continue reading|Read more)\b.*$/i, "").trim().replace(/\.?$/, ".");
+      if (text.length < 30 || text.length > 260 || !HEDGE.test(text)) continue;
+      const key = text.toLowerCase().slice(0, 60);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ text, source: m.source, link: m.link });
+      break; // one per outlet keeps it varied
+    }
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
+const NOT_NAMES = new Set(
+  "The A An In On At Of For And But Or To With From By After Before As Is Are Was Were Why How What Who When Where Watch Live Says Said New Old First Last Top More Most Over Under Into Its It This That These Those His Her Their Our Your Sir Dame Mr Mrs Ms Dr President Prime Minister King Queen Pope Chief CEO".split(" "),
+);
+
+// Capitalised names in a headline written in sentence case ("Erin Patterson loses appeal").
+// Title-case headlines capitalise every word, so they can't tell names apart.
+export function namesIn(title) {
+  // Mark where a clause starts (the beginning, or after a colon or dash), since any word is capitalised there.
+  const tokens = title.replace(/['’]s\b/g, "").replace(/\s[:–—-]\s|:\s/g, " | ").split(/[\s,;!?()"“”‘’]+/).filter(Boolean);
+  const words = tokens.filter((w) => w !== "|");
+  const caps = words.filter((w) => /^\p{Lu}/u.test(w)).length;
+  if (words.length > 3 && caps / words.length > 0.75) return [];
+  const names = [];
+  let run = [];
+  let runAtStart = false;
+  const flush = () => {
+    const kept = run.filter((w, i) => i > 0 || !NOT_NAMES.has(w));
+    const name = kept.join(" ");
+    // A lone capitalised word at the start of a clause is just grammar ("Mushroom killer must…").
+    const loneAtStart = runAtStart && run.length === 1;
+    if (name && !loneAtStart && !NOT_NAMES.has(name) && name.length > 2) names.push(name);
+    run = [];
+  };
+  let clauseStart = true;
+  for (const w of tokens) {
+    if (w === "|") {
+      flush();
+      clauseStart = true;
+      continue;
+    }
+    const clean = w.replace(/[.'"]+$/, "");
+    if (/^\p{Lu}[\p{L}\p{N}.&-]*$/u.test(clean)) {
+      if (!run.length) runAtStart = clauseStart;
+      run.push(clean);
+    } else flush();
+    clauseStart = false;
+  }
+  flush();
+  return names;
+}
+
+// The person, company or place the event is about: the name most outlets use, longer names first on a tie.
+export function backgroundTopic(members, place) {
+  const text = members.map((m) => `${m.title} ${m.summary ?? ""}`.toLowerCase()).join(" \n ");
+  const tally = new Map();
+  for (const m of members) for (const n of namesIn(m.title)) tally.set(n, (tally.get(n) ?? 0) + 1);
+  const ranked = [...tally.keys()]
+    .map((n) => ({ n, hits: text.split(n.toLowerCase()).length - 1, words: n.split(" ").length }))
+    .filter((x) => x.hits >= 2 || x.words >= 2)
+    .sort((a, b) => b.hits - a.hits || b.words - a.words);
+  return ranked[0]?.n ?? place ?? null;
+}
+
+async function getJson(url) {
+  const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function firstSentences(text) {
+  let out = "";
+  for (const s of text.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) {
+    if (out && (out + " " + s).length > BACKGROUND_MAX) break;
+    out = out ? `${out} ${s}` : s;
+  }
+  return out.length > BACKGROUND_MAX ? out.slice(0, BACKGROUND_MAX).replace(/\s+\S*$/, "") + "…" : out;
+}
+
+// A two-sentence Wikipedia summary (CC BY-SA, linked back) for the topic, or null.
+export async function wikipediaBackground(topic, { fetchJson = getJson } = {}) {
+  if (!topic) return null;
+  try {
+    const found = await fetchJson(
+      `https://en.wikipedia.org/w/api.php?action=opensearch&format=json&namespace=0&limit=1&search=${encodeURIComponent(topic)}`,
+    );
+    const title = found?.[1]?.[0];
+    if (!title) return null;
+    const page = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
+    if (!page?.extract || page.type === "disambiguation") return null;
+    return {
+      topic: page.title ?? title,
+      text: firstSentences(page.extract.replace(/\s+/g, " ").trim()),
+      link: page.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Adds the "Understand this story" layers to every briefing item.
+export async function explain(items, eventMembers, { offline = false, fetchJson } = {}) {
+  await Promise.all(
+    items.map(async (item, i) => {
+      const members = eventMembers[i] ?? [];
+      item.reports = reports(members, item.summarySource?.link);
+      item.uncertain = uncertainties(members);
+      const topic = backgroundTopic(members, item.place);
+      const background = offline ? null : await wikipediaBackground(topic, { fetchJson });
+      if (background) item.background = background;
+    }),
+  );
+  return items;
+}
