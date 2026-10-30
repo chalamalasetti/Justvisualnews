@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local news & weather by zip code · Just Visual News</title>
+  <meta name="description" content="Enter a US zip code for your town's news in pictures and a visual weather briefing: what to wear, umbrella, fog and roads, alerts, sunrise, UV, air quality, humidity and thermostat tips.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Local news & weather by zip code · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="localpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">📍 Local</h1>
+    <form class="lc-zipform" id="zipForm" role="search">
+      <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="\d{5}" maxlength="5" placeholder="Zip" aria-label="US zip code" required>
+      <button class="caption-toggle" type="submit">Go</button>
+    </form>
+    <button class="caption-toggle" id="captionToggle" aria-pressed="false" aria-label="Show headlines" title="Show headlines">Aa</button>
+    <a class="caption-toggle back-link" href="./">All news</a>
+  </header>
+
+  <section class="lc-setup" id="setup" hidden>
+    <div class="lc-setup-card">
+      <div class="lc-mega" aria-hidden="true">📍☀️📰</div>
+      <h2>Your town, in pictures</h2>
+      <p>Enter a US zip code for local news and a visual weather briefing: what to wear, umbrella, fog and roads, alerts, sunrise, UV, air quality, humidity and thermostat tips.</p>
+      <form id="setupForm" class="lc-zipform big">
+        <input id="setupZip" inputmode="numeric" autocomplete="postal-code" pattern="\d{5}" maxlength="5" placeholder="e.g. 10001" aria-label="US zip code" required>
+        <button class="chip on" type="submit">Show my town</button>
+      </form>
+      <p class="lc-sub">Your zip stays on this device. Nothing to sign up for.</p>
+    </div>
+  </section>
+
+  <main id="report" class="lc-report" aria-live="polite"></main>
+
+  <script src="local.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

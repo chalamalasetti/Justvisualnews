@@ -19,3 +19,7 @@ jobs:
       - name: Live feed check
         continue-on-error: true
         run: npm run aggregate
+      # Same idea for the Local page: real weather, air, alerts and news for a few zips.
+      - name: Live local check
+        continue-on-error: true
+        run: node scripts/local-check.mjs 10001 60601 94103 33101

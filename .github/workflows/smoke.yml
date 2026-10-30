@@ -19,13 +19,18 @@ jobs:
           SITE: ${{ inputs.site }}
         run: |
           set -e
-          for p in "" play.html globe.html time.html reel.html tv.html widget.html data/news.json data/games.json; do
+          for p in "" play.html globe.html time.html reel.html tv.html widget.html local.html data/news.json data/games.json; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "$SITE/$p")
             echo "$code  /$p"
             [ "$code" = "200" ] || fail=1
           done
           curl -fsS "$SITE/data/news.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const mins=Math.round((Date.now()-Date.parse(j.updated))/60000);console.log(`news.json: ${j.stories.length} stories, updated ${mins} min ago`);})'
           [ -z "$fail" ]
+      - name: Local news and weather
+        env:
+          SITE: ${{ inputs.site }}
+        run: |
+          curl -fsS "$SITE/api/local?zip=10001" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(`api/local: ${j.place.city}, ${j.weather?.current?.temperature_2m}°F, AQI ${j.air?.aqi}, ${j.alerts?.length ?? "?"} alerts, ${j.news.length} stories`, j.errors ?? "");if(!j.weather)process.exit(1);})'
       - name: Vote database
         env:
           SITE: ${{ inputs.site }}
