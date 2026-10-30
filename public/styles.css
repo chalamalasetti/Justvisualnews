@@ -1763,3 +1763,5 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .edition-panel select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
 .edition-panel .link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 0; cursor: pointer; text-decoration: underline; }
 .edition-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.brief-share { margin-top: 8px; }
+.brief-card { scroll-margin-top: 80px; }

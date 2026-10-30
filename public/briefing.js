@@ -144,6 +144,24 @@ function understand(item) {
   return el("details", { className: "brief-more" }, [el("summary", { textContent: "Understand this story" }), ...sections]);
 }
 
+// Share a visual explainer: /e/<id> on the live site is a page with the photo,
+// context, why it matters, date and sources, and a preview card for chat apps.
+async function share(item, btn) {
+  const url = `${location.origin}/e/${item.id}`;
+  const text = item.why ? `${item.title}. Why it matters: ${item.why}` : item.title;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: item.title, text, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    btn.textContent = "✓ Link copied";
+  } catch {
+    btn.textContent = "Copy failed";
+  }
+  setTimeout(() => (btn.textContent = "↗ Share"), 2000);
+}
+
 function card(item, i, seen) {
   const img = el("img", { src: item.image, alt: "", loading: i < 2 ? "eager" : "lazy", decoding: "async" });
   img.referrerPolicy = "no-referrer";
@@ -174,6 +192,11 @@ function card(item, i, seen) {
       el("p", { className: "brief-why" }, [el("span", { className: "brief-label", textContent: "Why it matters" }), " ", item.why]),
       sourceLinks(item),
       followRow(item),
+      (() => {
+        const btn = el("button", { type: "button", className: "follow-chip brief-share", textContent: "↗ Share" });
+        btn.onclick = () => share(item, btn);
+        return btn;
+      })(),
       understand(item),
     ]),
   ]);
@@ -282,8 +305,15 @@ async function load() {
     const seen = loadSeen();
     const allSeen = seen && buildEdition(data, loadEdition()).every((i) => isSeen(i, seen));
     // A shared photo, a chosen section, or a briefing already read: go straight to the pictures.
-    const collapsed = params.has("s") || params.has("c") || Boolean(seen && Date.now() - seen.at < COLLAPSE_MS && allSeen);
+    // A shared explainer link (#b-<id>) opens the briefing on that card.
+    const target = location.hash.startsWith("#b-") ? location.hash.slice(1) : null;
+    const collapsed = !target && (params.has("s") || params.has("c") || Boolean(seen && Date.now() - seen.at < COLLAPSE_MS && allSeen));
     render(data, { collapsed });
+    const card = target && document.getElementById(target);
+    if (card) {
+      card.querySelector(".brief-more")?.setAttribute("open", "");
+      card.scrollIntoView({ block: "start" });
+    }
   } catch {
     // No briefing yet; the picture wall still works on its own.
   }

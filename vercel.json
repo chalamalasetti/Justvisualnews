@@ -81,6 +81,10 @@
     {
       "source": "/s/:id",
       "destination": "/api/share?id=:id"
+    },
+    {
+      "source": "/e/:id",
+      "destination": "/api/explain?id=:id"
     }
   ]
 }
