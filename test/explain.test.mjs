@@ -18,6 +18,13 @@ test("names come from sentence-case headlines only", () => {
 test("background topic is the name the outlets share", () => {
   assert.equal(backgroundTopic(members, "Australia"), "Erin Patterson");
   assert.equal(backgroundTopic([{ title: "Floods hit the south", summary: "" }], "Brazil"), "Brazil");
+  const stewart = [
+    { title: "Sir Patrick Stewart: Actor who moved between Star Trek and Shakespeare" },
+    { title: "Patrick Stewart, Star Trek actor and thespian, dies aged 86" },
+  ];
+  assert.equal(backgroundTopic(stewart), "Patrick Stewart");
+  const wnba = [{ title: "Dream force historic WNBA finals Game 7", summary: "The game was played at lunchtime." }, { title: "Dream win to set up WNBA finals decider" }];
+  assert.notEqual(backgroundTopic(wnba), "Game");
 });
 
 test("reports skip the outlet already summarised and credit each other one", () => {

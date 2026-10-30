@@ -85,13 +85,17 @@ export function namesIn(title) {
 
 // The person, company or place the event is about: the name most outlets use, longer names first on a tie.
 export function backgroundTopic(members, place) {
-  const text = members.map((m) => `${m.title} ${m.summary ?? ""}`.toLowerCase()).join(" \n ");
+  // Case-sensitive, so "Game 7" doesn't count every "game" in the text.
+  const text = members.map((m) => `${m.title} ${m.summary ?? ""}`).join(" \n ");
+  const lead = members[0]?.title ?? "";
   const tally = new Map();
   for (const m of members) for (const n of namesIn(m.title)) tally.set(n, (tally.get(n) ?? 0) + 1);
+  const at = (n) => (lead.includes(n) ? lead.indexOf(n) : Infinity);
   const ranked = [...tally.keys()]
-    .map((n) => ({ n, hits: text.split(n.toLowerCase()).length - 1, words: n.split(" ").length }))
+    .map((n) => ({ n, hits: text.split(n).length - 1, words: n.split(" ").length }))
     .filter((x) => x.hits >= 2 || x.words >= 2)
-    .sort((a, b) => b.hits - a.hits || b.words - a.words);
+    // Most used first; on a tie, the one the lead headline names first.
+    .sort((a, b) => b.hits - a.hits || at(a.n) - at(b.n) || b.words - a.words);
   return ranked[0]?.n ?? place ?? null;
 }
 
