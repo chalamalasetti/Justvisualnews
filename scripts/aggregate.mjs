@@ -296,7 +296,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const present = new Set(stories.map((s) => s.category));
   const categories = [...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c))];
   await addLooks(stories, { outPath: OUT, offline: Boolean(fixturesDir) });
-  await writeBriefing(stories);
+  await writeBriefing(stories, { offline: Boolean(fixturesDir) });
   for (const s of stories) delete s.summary;
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)} (${stories.filter((s) => s.place).length} placed on the map)`);

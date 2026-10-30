@@ -15,6 +15,7 @@ The home page opens on the day's ten biggest distinct events, each with a photo,
 
 - `scripts/briefing.mjs` runs during the build. It groups stories from different outlets that share key headline words into one event, ranks events by how many outlets cover them and how high each outlet places them, and keeps breadth (at most five world events, two per other section, travel and food only as filler). It writes `public/data/briefing.json`.
 - The summary is the publisher's own feed description, cut to whole sentences (at most about 260 characters) and credited with a link. "Why it matters" comes from plain topic rules (elections, conflict, disasters, rates, AI and so on), then the section, then how widely the story is covered.
+- **Understand this story** (under each card): how each other outlet reports it (their own feed descriptions, credited), a two-sentence Wikipedia background on the person, company or place most outlets name (`scripts/explain.mjs`, linked back to Wikipedia), and what remains uncertain: sentences where the outlets themselves hedge ("not yet clear", "alleged", "could").
 - `public/briefing.js` renders it. Once a reader reaches the end, the stories they saw are remembered in their browser (`localStorage`), so the next visit opens on a short "You're caught up" bar, or marks only the new events.
 
 ## Today in 10 photos

@@ -9,6 +9,7 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { explain } from "./explain.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/briefing.json");
@@ -208,7 +209,7 @@ function describe(e) {
   const place = members.find((m) => m.place)?.place;
   const published = members.map((m) => m.published).filter(Boolean).sort();
   const event = { title: lead.title, members, category: e.category, place, sources };
-  return {
+  const item = {
     id: lead.id,
     title: lead.title,
     image: lead.image,
@@ -224,6 +225,9 @@ function describe(e) {
     latest: published.at(-1) ?? null,
     storyIds: members.map((m) => m.id).filter(Boolean),
   };
+  // Kept for explain.mjs but left out of the JSON.
+  Object.defineProperty(item, "members", { value: members, enumerable: false });
+  return item;
 }
 
 // Reading time in whole minutes: words at 230 a minute plus a few seconds per photo.
@@ -232,9 +236,10 @@ export function readingMinutes(items) {
   return Math.max(1, Math.round(words / 230 + (items.length * 4) / 60));
 }
 
-export async function writeBriefing(stories, { now = Date.now() } = {}) {
+export async function writeBriefing(stories, { now = Date.now(), offline = false } = {}) {
   const items = pickBriefing(stories, now);
   if (!items.length) return null;
+  await explain(items, items.map((i) => i.members), { offline });
   const briefing = { updated: new Date(now).toISOString(), minutes: readingMinutes(items), items };
   await writeFile(OUT, JSON.stringify(briefing, null, 1) + "\n");
   console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min):`);
@@ -242,6 +247,8 @@ export async function writeBriefing(stories, { now = Date.now() } = {}) {
     console.log(`  ${i + 1}. [${it.category}] ${it.title} · ${it.sourceCount} source(s)${it.summary ? "" : " · no summary"}`);
     // The grouped headlines, so a wrong merge is easy to spot in the build log.
     for (const s of it.sources.slice(1)) console.log(`       + ${s.source}: ${s.title}`);
+    if (it.background) console.log(`       background: ${it.background.topic}`);
+    for (const u of it.uncertain ?? []) console.log(`       uncertain (${u.source}): ${u.text}`);
   }
   return briefing;
 }

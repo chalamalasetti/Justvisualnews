@@ -1719,3 +1719,13 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
   .brief-progress { display: none; }
   .brief-thumbs img:nth-child(n + 4) { display: none; }
 }
+.brief-more { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.brief-more summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent); list-style: none; padding: 4px 0; }
+.brief-more summary::-webkit-details-marker { display: none; }
+.brief-more summary::after { content: " ▾"; }
+.brief-more[open] summary::after { content: " ▴"; }
+.brief-more h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.brief-more p, .brief-more ul { margin: 0; font-size: 14px; line-height: 1.45; }
+.brief-more ul { padding-left: 18px; }
+.brief-more li + li { margin-top: 4px; }
+.brief-muted { color: var(--muted); }
