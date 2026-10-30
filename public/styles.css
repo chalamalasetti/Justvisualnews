@@ -1752,3 +1752,6 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .follow-list a { color: var(--fg); text-decoration: none; font-weight: 600; font-size: 14px; }
 .follow-list a:hover { text-decoration: underline; }
 .follow-list small { color: var(--muted); }
+.brief-compare a { color: var(--fg); text-decoration: none; }
+.brief-compare a:hover { text-decoration: underline; }
+.brief-compare mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }

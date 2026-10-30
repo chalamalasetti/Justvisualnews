@@ -3,7 +3,7 @@
 // each with a photo, a short sourced summary and why it matters, ending with
 // "You're caught up". What the reader has already seen stays in localStorage.
 
-import { followRow, renderFollowing } from "./follow.js";
+import { followRow, renderFollowing, keywords } from "./follow.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
 const SEEN_KEY = "briefingSeen";
@@ -67,14 +67,60 @@ function sourceLinks(item) {
 
 const link = (href, text, cls) => el("a", { href, target: "_blank", rel: "noopener", textContent: text, ...(cls && { className: cls }) });
 
+// Numbers in a headline ("14", "$500bn", "6.8"), for spotting outlets that report different figures.
+const figures = (title) => title.match(/[$£€]?\d[\d,.]*\s?(?:bn|m|k|%|billion|million)?/gi)?.map((f) => f.trim().replace(/[.,]$/, "")) ?? [];
+
+// One event, several outlets: each headline with the words only that outlet uses
+// highlighted, and a careful note when they report different figures.
+export function compareHeadlines(sources) {
+  const words = sources.map((s) => new Set(keywords(s.title)));
+  const count = new Map();
+  for (const set of words) for (const w of set) count.set(w, (count.get(w) ?? 0) + 1);
+  const rows = sources.map((s, i) => ({
+    ...s,
+    parts: s.title.split(/(\s+)/).map((tok) => {
+      const k = keywords(tok)[0];
+      return { tok, unique: Boolean(k && words[i].has(k) && count.get(k) === 1) };
+    }),
+    figures: figures(s.title),
+  }));
+  const withFigures = rows.filter((r) => r.figures.length);
+  const differ = withFigures.length >= 2 && new Set(withFigures.map((r) => r.figures.join("/"))).size > 1;
+  return { rows, figures: differ ? withFigures.map((r) => ({ source: r.source, figures: r.figures })) : [] };
+}
+
+function compareSection(item) {
+  if ((item.sources?.length ?? 0) < 2) return null;
+  const { rows, figures } = compareHeadlines(item.sources);
+  return el("section", {}, [
+    el("h4", { textContent: `Compare ${rows.length} headlines` }),
+    el(
+      "ul",
+      { className: "brief-compare" },
+      rows.map((r) =>
+        el("li", {}, [
+          el("b", { textContent: `${r.source}: ` }),
+          el("a", { href: r.link, target: "_blank", rel: "noopener" }, r.parts.map((p) => (p.unique ? el("mark", { textContent: p.tok }) : p.tok))),
+        ]),
+      ),
+    ),
+    figures.length
+      ? el("p", { className: "brief-muted" }, [`Figures differ: ${figures.map((f) => `${f.source} says ${f.figures.join(", ")}`).join("; ")}. Reports may have been written at different times; check each source.`])
+      : null,
+    el("p", { className: "brief-muted", textContent: "Highlighted words appear in only that outlet's headline. Different wording is not necessarily disagreement." }),
+  ]);
+}
+
 // "Understand this story": what each outlet reports, background, and what isn't settled yet.
 function understand(item) {
-  const sections = [];
-  if (item.reports?.length) {
+  const sections = [compareSection(item)].filter(Boolean);
+  // Headlines are already in the comparison above, so only outlets with a description add anything here.
+  const added = (item.reports ?? []).filter((r) => r.text || (item.sources?.length ?? 0) < 2);
+  if (added.length) {
     sections.push(
       el("section", {}, [
-        el("h4", { textContent: "How each outlet reports it" }),
-        el("ul", {}, item.reports.map((r) => el("li", {}, [el("b", { textContent: `${r.source}: ` }), r.text ?? "", r.text ? " " : "", link(r.link, r.text ? "↗" : `${r.title} ↗`, "brief-attr")]))),
+        el("h4", { textContent: "What the other outlets add" }),
+        el("ul", {}, added.map((r) => el("li", {}, [el("b", { textContent: `${r.source}: ` }), r.text ?? "", r.text ? " " : "", link(r.link, r.text ? "↗" : `${r.title} ↗`, "brief-attr")]))),
       ]),
     );
   }
