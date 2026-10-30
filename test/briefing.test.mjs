@@ -94,3 +94,12 @@ test("briefing picks distinct events, ranks wide coverage first and keeps breadt
 test("groupEvents ignores stories with no picture", () => {
   assert.equal(groupEvents([story("No photo here at all", { image: null })], NOW).length, 0);
 });
+
+test("event keywords prefer words several outlets use", async () => {
+  const { eventKeywords } = await import("../scripts/briefing.mjs");
+  const k = eventKeywords([
+    { title: "Erin Patterson loses appeal in mushroom murders case" },
+    { title: "Court rejects Erin Patterson appeal" },
+  ]);
+  assert.deepEqual(k.slice(0, 3), ["erin", "patterson", "appeal"]);
+});

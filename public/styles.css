@@ -1729,3 +1729,26 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .brief-more ul { padding-left: 18px; }
 .brief-more li + li { margin-top: 4px; }
 .brief-muted { color: var(--muted); }
+
+/* Following: stories, places, names and sections the reader follows, with what's new since the last visit. */
+.follow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.follow-chip {
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--chip);
+  color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; text-transform: none;
+}
+.follow-chip:hover { background: var(--chip-hover); }
+.follow-chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.follow { margin-bottom: 18px; }
+.follow-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
+.follow-top h2 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.follow-item { background: var(--tile); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.follow-head { display: flex; align-items: baseline; gap: 4px; font-size: 14px; }
+.follow-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.follow-head .brief-muted { flex: 1; }
+.follow-x { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
+.follow-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.follow-list li { display: flex; gap: 10px; align-items: center; }
+.follow-list img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; background: var(--tile-shine); }
+.follow-list a { color: var(--fg); text-decoration: none; font-weight: 600; font-size: 14px; }
+.follow-list a:hover { text-decoration: underline; }
+.follow-list small { color: var(--muted); }

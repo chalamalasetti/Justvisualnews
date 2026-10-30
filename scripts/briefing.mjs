@@ -197,6 +197,15 @@ export function pickBriefing(stories, now = Date.now(), count = COUNT) {
   return picked.map((e) => describe(e));
 }
 
+// Words that identify the event for "Follow this story": the ones several outlets
+// use, else the lead headline's own.
+export function eventKeywords(members) {
+  const counts = new Map();
+  for (const m of members) for (const w of m.words ?? keywords(m.title)) counts.set(w, (counts.get(w) ?? 0) + 1);
+  const shared = [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([w]) => w);
+  return (shared.length >= 2 ? shared : members[0]?.words ?? keywords(members[0]?.title)).slice(0, 6);
+}
+
 function describe(e) {
   const members = e.members;
   const lead = e.lead;
@@ -224,6 +233,7 @@ function describe(e) {
     first: published[0] ?? null,
     latest: published.at(-1) ?? null,
     storyIds: members.map((m) => m.id).filter(Boolean),
+    keywords: eventKeywords(members),
   };
   // Kept for explain.mjs but left out of the JSON.
   Object.defineProperty(item, "members", { value: members, enumerable: false });
