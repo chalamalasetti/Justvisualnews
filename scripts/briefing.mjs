@@ -14,6 +14,7 @@ import { explain } from "./explain.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/briefing.json");
 const COUNT = 10;
+const EXTRA = 20;
 const WINDOW_MS = 36 * 60 * 60 * 1000;
 const SUMMARY_MAX = 260;
 
@@ -179,6 +180,12 @@ function scoreEvent(e, now) {
 
 // Ten events, most important first, with caps per section so the briefing keeps its breadth.
 export function pickBriefing(stories, now = Date.now(), count = COUNT) {
+  return pickEdition(stories, now, count).items;
+}
+
+// The default ten plus the next most important events, so a reader's own edition
+// ("My daily edition") can swap in their interests and countries.
+export function pickEdition(stories, now = Date.now(), count = COUNT, extraCount = EXTRA) {
   const events = groupEvents(stories, now)
     .map((e) => ({ ...e, score: scoreEvent(e, now) }))
     .sort((a, b) => b.score - a.score);
@@ -194,7 +201,8 @@ export function pickBriefing(stories, now = Date.now(), count = COUNT) {
     }
   }
   picked.sort((a, b) => b.score - a.score);
-  return picked.map((e) => describe(e));
+  const extra = events.filter((e) => !picked.includes(e)).slice(0, extraCount);
+  return { items: picked.map((e) => describe(e)), extra: extra.map((e) => describe(e)) };
 }
 
 // Words that identify the event for "Follow this story": the ones several outlets
@@ -247,12 +255,13 @@ export function readingMinutes(items) {
 }
 
 export async function writeBriefing(stories, { now = Date.now(), offline = false } = {}) {
-  const items = pickBriefing(stories, now);
+  const { items, extra } = pickEdition(stories, now);
   if (!items.length) return null;
-  await explain(items, items.map((i) => i.members), { offline });
-  const briefing = { updated: new Date(now).toISOString(), minutes: readingMinutes(items), items };
+  const all = [...items, ...extra];
+  await explain(all, all.map((i) => i.members), { offline });
+  const briefing = { updated: new Date(now).toISOString(), minutes: readingMinutes(items), items, extra };
   await writeFile(OUT, JSON.stringify(briefing, null, 1) + "\n");
-  console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min):`);
+  console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min) and ${extra.length} more for personal editions:`);
   for (const [i, it] of items.entries()) {
     console.log(`  ${i + 1}. [${it.category}] ${it.title} · ${it.sourceCount} source(s)${it.summary ? "" : " · no summary"}`);
     // The grouped headlines, so a wrong merge is easy to spot in the build log.

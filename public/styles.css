@@ -1755,3 +1755,11 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .brief-compare a { color: var(--fg); text-decoration: none; }
 .brief-compare a:hover { text-decoration: underline; }
 .brief-compare mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+.brief-edition { color: var(--fg); font-weight: 600; }
+.brief-meta .follow-chip { margin-left: 4px; vertical-align: 1px; }
+.edition-panel { background: var(--tile); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 14px 12px; margin-bottom: 14px; }
+.edition-panel h4 { margin: 10px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.edition-panel p { margin: 10px 0 0; font-size: 13px; }
+.edition-panel select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
+.edition-panel .link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 0; cursor: pointer; text-decoration: underline; }
+.edition-chips { display: flex; flex-wrap: wrap; gap: 6px; }

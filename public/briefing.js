@@ -4,6 +4,7 @@
 // "You're caught up". What the reader has already seen stays in localStorage.
 
 import { followRow, renderFollowing, keywords } from "./follow.js";
+import { loadEdition, saveEdition, buildEdition, editionPanel, describeEdition, isDefault } from "./edition.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
 const SEEN_KEY = "briefingSeen";
@@ -178,18 +179,42 @@ function card(item, i, seen) {
   ]);
 }
 
-function render(data, { collapsed }) {
+// Reading time in whole minutes, the same way the build counts it.
+function readingMinutes(items) {
+  const words = items.reduce((n, i) => n + `${i.title} ${i.summary} ${i.why}`.split(/\s+/).length, 0);
+  return Math.max(1, Math.round(words / 230 + (items.length * 4) / 60));
+}
+
+function render(data, { collapsed, editing = false }) {
   const seen = loadSeen();
-  const items = data.items;
+  const prefs = loadEdition();
+  const items = buildEdition(data, prefs);
+  const minutes = readingMinutes(items);
   const unseen = seen ? items.filter((i) => !isSeen(i, seen)).length : items.length;
   const date = new Date(data.updated).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const WORDS = { 1: "one", 3: "three", 5: "five", 10: "ten" };
 
   const progress = el("div", { className: "brief-progress", ariaHidden: "true" }, items.map(() => el("span")));
+  const panel = editionPanel(data, prefs, (next) => {
+    saveEdition(next);
+    render(data, { collapsed: false, editing: true });
+  });
+  panel.hidden = !editing;
+  const personalise = el("button", { type: "button", className: "follow-chip", ariaExpanded: String(editing), textContent: isDefault(prefs) ? "⚙ Make it mine" : "⚙ Edit my edition" });
+  personalise.onclick = () => {
+    panel.hidden = !panel.hidden;
+    personalise.ariaExpanded = String(!panel.hidden);
+  };
   const head = el("header", { className: "brief-head" }, [
     el("div", {}, [
       el("p", { className: "brief-eyebrow", textContent: date }),
-      el("h2", { id: "briefTitle", textContent: "Your three-minute briefing" }),
-      el("p", { className: "brief-meta", textContent: `${items.length} events · about ${data.minutes} min · updated ${ago(data.updated)}` }),
+      el("h2", { id: "briefTitle", textContent: `Your ${WORDS[prefs.minutes] ?? prefs.minutes}-minute briefing` }),
+      el("p", { className: "brief-meta" }, [
+        `${items.length} events · about ${minutes} min · updated ${ago(data.updated)}`,
+        describeEdition(prefs) ? el("span", { className: "brief-edition", textContent: ` · ${describeEdition(prefs)}` }) : null,
+        " ",
+        personalise,
+      ]),
     ]),
     progress,
   ]);
@@ -198,7 +223,7 @@ function render(data, { collapsed }) {
   const done = el("div", { className: "brief-done", id: "briefDone" }, [
     tick("brief-check"),
     el("h3", { textContent: "You're caught up." }),
-    el("p", { textContent: "Those are the ten biggest stories right now. The briefing refreshes about every 30 minutes." }),
+    el("p", { textContent: `${isDefault(prefs) ? "Those are the ten biggest stories right now." : `That's your edition: the day's top stories plus the sections and countries you chose.`} The briefing refreshes about every 30 minutes.` }),
     el("p", { className: "brief-actions" }, [
       el("a", { className: "chip on", href: "#hero", textContent: "See every picture ↓" }),
       el("a", { className: "chip", href: "today.html", textContent: "▶ Today in 10 photos" }),
@@ -209,7 +234,7 @@ function render(data, { collapsed }) {
     tick("brief-check small"),
     el("span", {}, [
       ...(!seen
-        ? [el("b", { textContent: "Your three-minute briefing" }), el("span", { textContent: ` · ${items.length} events, about ${data.minutes} min` })]
+        ? [el("b", { textContent: "Your three-minute briefing" }), el("span", { textContent: ` · ${items.length} events, about ${minutes} min` })]
         : unseen
           ? [el("b", { textContent: `${unseen} new ${unseen === 1 ? "event" : "events"} since ${clock(seen.at)}` }), el("span", { textContent: " · open your briefing" })]
           : [el("b", { textContent: "You're caught up" }), el("span", { textContent: ` · read at ${clock(seen.at)} · read again` })]),
@@ -217,7 +242,7 @@ function render(data, { collapsed }) {
     el("span", { className: "brief-thumbs", ariaHidden: "true" }, items.slice(0, 5).map((it) => el("img", { src: it.image, alt: "", loading: "lazy" }))),
   ]);
 
-  const body = el("div", { id: "briefBody" }, [head, list, done]);
+  const body = el("div", { id: "briefBody" }, [head, panel, list, done]);
   body.hidden = collapsed;
   bar.hidden = !collapsed;
   bar.onclick = () => {
@@ -255,7 +280,7 @@ async function load() {
     if (!data.items?.length) return;
     const params = new URLSearchParams(location.search);
     const seen = loadSeen();
-    const allSeen = seen && data.items.every((i) => isSeen(i, seen));
+    const allSeen = seen && buildEdition(data, loadEdition()).every((i) => isSeen(i, seen));
     // A shared photo, a chosen section, or a briefing already read: go straight to the pictures.
     const collapsed = params.has("s") || params.has("c") || Boolean(seen && Date.now() - seen.at < COLLAPSE_MS && allSeen);
     render(data, { collapsed });
