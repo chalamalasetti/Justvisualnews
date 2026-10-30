@@ -1863,3 +1863,10 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .viewer figure.veiled figcaption { position: relative; z-index: 3; }
 .about-toggle { display: inline-flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
 .about-toggle input { width: 20px; height: 20px; }
+
+/* "Was this useful?" under the finished briefing (public/feedback.js). */
+.brief-feedback { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.brief-feedback > p:first-child { margin: 0 0 4px; font-weight: 600; }
+.fb-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.fb-table th, .fb-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.fb-table th:not(:first-child), .fb-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }

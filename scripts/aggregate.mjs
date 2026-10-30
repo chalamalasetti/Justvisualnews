@@ -301,6 +301,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   // "Good news" is a section of its own once there's enough of it to fill a screen.
   const good = stories.filter((s) => s.good).length;
   if (good >= 6) categories.push("good");
+  console.log(`tone: ${good} good-news stories, ${stories.filter((s) => s.graphic).length} sensitive photos blurred`);
   const previous = await previousNews(OUT, Boolean(fixturesDir));
   await addLooks(stories, { outPath: OUT, offline: Boolean(fixturesDir), previous });
   const revised = markRevisions(stories, previous);

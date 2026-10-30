@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Briefing feedback · Just Visual News</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">Was the briefing useful?</h1>
+    <a class="caption-toggle back-link" href="./">All photos</a>
+  </header>
+  <main class="about">
+    <p class="about-lead">Readers' one-tap answers under "You're caught up", for the last 14 days.</p>
+    <table class="fb-table" id="table"><tbody><tr><td>Loading…</td></tr></tbody></table>
+    <h2>Why it wasn't useful</h2>
+    <ul id="reasons"></ul>
+  </main>
+  <script type="module">
+    const LABELS = { "too-long": "Too long", "missed-story": "Missed a big story", "not-my-topics": "Not my topics", "hard-to-follow": "Hard to follow", "too-gloomy": "Too gloomy", "more-pictures": "Want more pictures" };
+    const table = document.getElementById("table");
+    const cell = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+    try {
+      const data = await fetch("api/feedback").then((r) => r.json());
+      if (!data.enabled) throw new Error("off");
+      const head = document.createElement("tr");
+      head.append(cell("th", "Day"), cell("th", "👍 Yes"), cell("th", "👎 Not really"), cell("th", "Useful"));
+      const rows = data.days.map((d) => {
+        const tr = document.createElement("tr");
+        const total = d.yes + d.no;
+        tr.append(cell("td", d.date), cell("td", d.yes), cell("td", d.no), cell("td", total ? `${Math.round((d.yes / total) * 100)}%` : "–"));
+        return tr;
+      });
+      table.replaceChildren(head, ...rows);
+      const sums = {};
+      for (const d of data.days) for (const [k, n] of Object.entries(d.reasons)) sums[k] = (sums[k] ?? 0) + n;
+      const list = Object.entries(sums).sort((a, b) => b[1] - a[1]);
+      document.getElementById("reasons").replaceChildren(...(list.length ? list.map(([k, n]) => cell("li", `${LABELS[k] ?? k}: ${n}`)) : [cell("li", "No reasons given yet.")]));
+    } catch {
+      table.replaceChildren(cell("caption", "Feedback isn't available right now."));
+    }
+  </script>
+</body>
+</html>

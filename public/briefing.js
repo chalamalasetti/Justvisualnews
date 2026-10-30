@@ -5,6 +5,7 @@
 
 import { followRow, renderFollowing, keywords } from "./follow.js";
 import { isVeiled, veil } from "./calm.js";
+import { feedbackRow } from "./feedback.js";
 import { loadEdition, saveEdition, buildEdition, editionPanel, describeEdition, isDefault } from "./edition.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
@@ -262,6 +263,7 @@ function render(data, { collapsed, editing = false }) {
       el("a", { className: "chip on", href: "#hero", textContent: "See every picture ↓" }),
       el("a", { className: "chip", href: "today.html", textContent: "▶ Today in 10 photos" }),
     ]),
+    feedbackRow(),
   ]);
 
   const bar = el("button", { type: "button", className: "brief-bar", ariaExpanded: "false", ariaControls: "briefBody" }, [
