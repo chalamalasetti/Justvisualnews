@@ -58,6 +58,10 @@
     <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b data-i18n="widgetT">Get the widget</b><span data-i18n="widgetS">Put us on your site, free</span></span></a>
     <label class="feature f-lang"><span class="f-ico" aria-hidden="true">🌐</span><span class="f-txt"><b data-i18n="lang">Language</b><select id="langPick" aria-label="Language"></select></span></label>
   </nav>
+  <section class="potd" id="potd" hidden aria-label="Photo of the day">
+    <span class="mood-label">🏆 Photo of the day · tap ♡ on any photo to vote</span>
+    <div class="potd-row" id="potdRow"></div>
+  </section>
   <section id="hero" class="hero"><div class="skeleton"></div></section>
   <main id="wall" class="wall" aria-label="News pictures"></main>
   <p id="status" class="sr-only" role="status"></p>
@@ -77,6 +81,7 @@
           <span class="more-row" id="moreLikeRow"></span>
         </span>
         <span class="actions">
+          <button id="heart" class="read heart" type="button" aria-label="Love this photo" aria-pressed="false" hidden>♡</button>
           <button id="share" class="read" type="button" aria-label="Share this photo" data-i18n="share">Share</button>
           <a id="viewerLink" class="read" target="_blank" rel="noopener" data-i18n="open">Open story ↗</a>
           <a id="viewerTranslate" class="read" target="_blank" rel="noopener" hidden data-i18n="readIn">Translate ↗</a>
