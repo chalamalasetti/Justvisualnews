@@ -3,6 +3,8 @@
 // each with a photo, a short sourced summary and why it matters, ending with
 // "You're caught up". What the reader has already seen stays in localStorage.
 
+import { followRow, renderFollowing } from "./follow.js";
+
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
 const SEEN_KEY = "briefingSeen";
 // Finished the briefing this recently? Then open on the short "caught up" bar.
@@ -124,6 +126,7 @@ function card(item, i, seen) {
         : null,
       el("p", { className: "brief-why" }, [el("span", { className: "brief-label", textContent: "Why it matters" }), " ", item.why]),
       sourceLinks(item),
+      followRow(item),
       understand(item),
     ]),
   ]);
@@ -216,3 +219,8 @@ async function load() {
 }
 
 if (root) load();
+const following = document.getElementById("following");
+if (following) {
+  renderFollowing(following);
+  addEventListener("follows-changed", () => renderFollowing(following));
+}
