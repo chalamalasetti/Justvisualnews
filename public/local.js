@@ -3,6 +3,8 @@
 // Everything comes from /api/local; the advice is worked out in local-advice.js.
 
 import { sky, clock, windows, clothing, umbrella, driving, thermostat, dosAndDonts, versusYesterday, peakUv, aqiLevel, comfort } from "./local-advice.js";
+import { newsCard } from "./news-card.js";
+import { loadPlaces, savePlaces, addPlace, placeId, suggestTag } from "./places-lib.js";
 
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => {
@@ -26,13 +28,6 @@ const svgEl = (markup) => {
 };
 const deg = (v) => (v == null ? "—" : `${Math.round(v)}°`);
 const minutes = (iso) => (iso ? Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) : null);
-const ago = (iso) => {
-  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  if (!Number.isFinite(m)) return "";
-  if (m < 60) return `${Math.max(1, m)}m`;
-  if (m < 48 * 60) return `${Math.round(m / 60)}h`;
-  return `${Math.round(m / 1440)}d`;
-};
 
 function tile(cls, title, children) {
   return el("section", { className: `lc-tile ${cls}` }, [el("h2", { className: "lc-h", textContent: title }), ...children]);
@@ -83,6 +78,7 @@ function hero(r) {
       el("div", { className: "lc-big" }, [el("span", { className: "lc-big-ico", textContent: s.icon }), el("span", { textContent: deg(c.temperature_2m) })]),
       el("div", { className: "lc-sky", textContent: `${s.label} · feels like ${deg(c.apparent_temperature)}` }),
       r.nws?.periods?.[0] ? el("p", { className: "lc-nws", textContent: `${r.nws.periods[0].name}: ${r.nws.periods[0].detail}` }) : null,
+      placeButton(r.place),
     ]),
     el("div", { className: "lc-vs" }, [
       delta != null
@@ -97,6 +93,27 @@ function hero(r) {
       vs.rainNote ? el("p", { className: "lc-note", textContent: vs.rainNote }) : null,
     ]),
   ]);
+}
+
+// Follow this town alongside places anywhere else, on the My places page.
+function placeButton(pl) {
+  const p = { name: pl.city, region: pl.stateName, country: "United States", cc: "US", lat: +pl.lat, lon: +pl.lon, kind: "city", zip: pl.zip };
+  const btn = el("button", { type: "button", className: "chip lc-add" });
+  const paint = () => {
+    const on = loadPlaces().some((x) => placeId(x) === placeId(p));
+    btn.textContent = on ? "✓ In My places" : "+ Add to My places";
+    btn.onclick = on
+      ? () => (location.href = "places.html")
+      : () => {
+          const list = loadPlaces();
+          const next = addPlace(list, p, suggestTag(p, list));
+          if (next) savePlaces(next);
+          else location.href = "places.html";
+          paint();
+        };
+  };
+  paint();
+  return btn;
 }
 
 function alertsBlock(alerts) {
@@ -288,34 +305,12 @@ function dosBlock(r) {
 
 // --- News ------------------------------------------------------------------
 
-const hue = (s) => [...(s ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
-
-function newsCard(s, i) {
-  const badge = el("span", { className: "badge", textContent: `${s.source ?? s.site ?? ""} · ${ago(s.published)}` });
-  const card = el("a", { className: `tile lc-news${s.image ? "" : " lc-noimg"}`, href: s.link, target: "_blank", rel: "noopener" });
-  card.style.animationDelay = `${Math.min(i, 12) * 40}ms`;
-  if (s.image) {
-    const img = el("img", { alt: s.title, loading: i < 6 ? "eager" : "lazy", decoding: "async" });
-    img.referrerPolicy = "no-referrer";
-    img.onload = () => img.classList.add("loaded");
-    img.onerror = () => card.replaceWith(newsCard({ ...s, image: null }, i));
-    img.src = s.image;
-    card.append(img, el("span", { className: "cap", textContent: s.title }), badge);
-  } else {
-    // No photo: the outlet's icon on its own colour, with the headline, since there's nothing else to show.
-    card.style.setProperty("--h", hue(s.source ?? s.site));
-    const icon = s.site ? el("img", { className: "lc-fav loaded", alt: "", src: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.site)}&sz=64` }) : null;
-    card.append(el("span", { className: "lc-noimg-body" }, [icon, el("b", { textContent: s.title })]), badge);
-  }
-  return card;
-}
-
 function newsBlock(r) {
   const stories = r.news ?? [];
   return el("section", { className: "lc-newswrap" }, [
     el("h2", { className: "lc-section", textContent: `📰 News around ${r.place.city}` }),
     stories.length
-      ? el("div", { className: "wall lc-wall" }, stories.map(newsCard))
+      ? el("div", { className: "wall lc-wall" }, stories.map((s, i) => newsCard(s, i)))
       : el("p", { className: "empty", textContent: "No local stories found in the last week. Try a nearby bigger town's zip." }),
   ]);
 }

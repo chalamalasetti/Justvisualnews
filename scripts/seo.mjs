@@ -43,6 +43,8 @@ export const TV_DESCRIPTION = "Put the world on your wall. Today's news photos, 
 
 export const WIDGET_TITLE = "Free news photo widget for your site";
 export const LOCAL_TITLE = "Local news & weather by zip code";
+export const PLACES_TITLE = "My places: news from your hometown, anywhere";
+export const PLACES_DESCRIPTION = "Follow your hometown, home country, college town or next trip, anywhere in the world, and see what's new there in pictures each time you come back. Free, no sign-up.";
 export const LOCAL_DESCRIPTION = "Enter a US zip code for your town's news in pictures and a visual weather briefing: what to wear, umbrella, fog and roads, alerts, sunrise, UV, air quality and thermostat tips.";
 export const WIDGET_DESCRIPTION = "Put today's news photos on your website or blog for free. One line of code, updates every 30 minutes, no sign-up.";
 
@@ -140,6 +142,10 @@ export function sitemap(origin, updated) {
     <changefreq>hourly</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/places.html</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/about.html</loc>
     <changefreq>monthly</changefreq>
   </url>
@@ -189,6 +195,7 @@ export async function stamp(env = process.env) {
     ["tv.html", { page: "tv.html", title: TV_TITLE, description: TV_DESCRIPTION }],
     ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
     ["local.html", { page: "local.html", title: LOCAL_TITLE, description: LOCAL_DESCRIPTION }],
+    ["places.html", { page: "places.html", title: PLACES_TITLE, description: PLACES_DESCRIPTION }],
     ["about.html", { page: "about.html", title: "How we pick stories · Just Visual News", description: ABOUT_DESCRIPTION }],
   ];
   for (const [file, opts] of pages) {

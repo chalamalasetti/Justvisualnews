@@ -26,7 +26,7 @@ const stripHtml = (s) =>
 
 export const validZip = (zip) => /^\d{5}$/.test(String(zip ?? ""));
 
-async function get(url, { json = true, headers = {} } = {}) {
+export async function get(url, { json = true, headers = {} } = {}) {
   const res = await fetch(url, {
     headers: { "user-agent": UA, accept: json ? "application/json" : "*/*", ...headers },
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -37,7 +37,7 @@ async function get(url, { json = true, headers = {} } = {}) {
 }
 
 // Open-Meteo now and then takes a few seconds too long; one more try usually lands.
-const retry = (fn) => fn().catch(fn);
+export const retry = (fn) => fn().catch(fn);
 
 // --- Place ---------------------------------------------------------------
 
@@ -270,7 +270,7 @@ export function mergeNews(lists, now = Date.now()) {
 }
 
 // For stories with a real publisher link but no picture, read og:image from the page.
-async function fillImages(stories) {
+export async function fillImages(stories) {
   const todo = stories.filter((s) => !s.image && s.link && !/news\.google\.com/.test(s.link)).slice(0, OG_LOOKUPS);
   await Promise.all(
     todo.map(async (s) => {
@@ -285,17 +285,20 @@ async function fillImages(stories) {
   );
 }
 
-async function localNews(place) {
-  const q = `"${place.city}" ${place.state}`;
-  const bingSearch = (query) => get(`https://www.bing.com/news/search?${new URLSearchParams({ q: query, format: "rss", setlang: "en-us", cc: "us" })}`, { json: false }).then(parseBing);
-  // Bing brings the photos but finds few stories for some phrasings, so ask it two ways.
+// Bing and Google News searches for a place, merged. `bing` is one or more phrasings
+// (Bing finds few stories for some), `google` one query, `cc` the country whose
+// edition to search (Google only has English editions for some countries).
+const GOOGLE_EN = new Set("US GB IN AU CA NZ IE ZA SG PH PK NG KE MY GH UG TZ ZW NA BW ET".split(" "));
+export async function searchNews({ bing: queries, google: googleQuery, cc = "US" }) {
+  const gl = GOOGLE_EN.has(cc) ? cc : "US";
+  const bingSearch = (query) => get(`https://www.bing.com/news/search?${new URLSearchParams({ q: query, format: "rss", setlang: "en-us", cc: cc.toLowerCase() })}`, { json: false }).then(parseBing);
   const [bing, google] = await Promise.allSettled([
-    Promise.allSettled([bingSearch(q), bingSearch(`${place.city} ${place.stateName}`)]).then((rs) => {
+    Promise.allSettled(queries.map(bingSearch)).then((rs) => {
       const ok = rs.filter((r) => r.status === "fulfilled").flatMap((r) => r.value);
       if (!ok.length && rs.every((r) => r.status === "rejected")) throw rs[0].reason;
       return ok;
     }),
-    get(`https://news.google.com/rss/search?${new URLSearchParams({ q: `${q} when:7d`, hl: "en-US", gl: "US", ceid: "US:en" })}`, { json: false }).then(parseGoogle),
+    get(`https://news.google.com/rss/search?${new URLSearchParams({ q: `${googleQuery} when:7d`, hl: `en-${gl}`, gl, ceid: `${gl}:en` })}`, { json: false }).then(parseGoogle),
   ]);
   const lists = [bing, google].map((r) => (r.status === "fulfilled" ? r.value : []));
   await fillImages(lists[0]);
@@ -303,6 +306,11 @@ async function localNews(place) {
     stories: mergeNews(lists),
     sources: { bing: bing.status === "fulfilled" ? lists[0].length : String(bing.reason?.message ?? "failed"), google: google.status === "fulfilled" ? lists[1].length : String(google.reason?.message ?? "failed") },
   };
+}
+
+function localNews(place) {
+  const q = `"${place.city}" ${place.state}`;
+  return searchNews({ bing: [q, `${place.city} ${place.stateName}`], google: q });
 }
 
 // --- Handler ---------------------------------------------------------------

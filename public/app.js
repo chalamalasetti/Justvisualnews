@@ -4,6 +4,7 @@
 import { isVeiled, veil } from "./calm.js";
 import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
 import { showVotes, loadVotes } from "./votes.js";
+import { loadPlaces, tagOf } from "./places-lib.js";
 
 const ICONS = {
   all: "✦",
@@ -63,6 +64,17 @@ try {
     card.querySelector(".f-new")?.remove();
   }
 } catch {}
+
+// The My places card names the reader's places once they've added some.
+{
+  const mine = loadPlaces();
+  if (mine.length) {
+    const card = document.getElementById("placesCard");
+    card.querySelector(".f-ico").textContent = tagOf(mine[0].tag)[1];
+    card.querySelector(".f-txt span").textContent = mine.map((p) => p.name).join(" · ");
+    card.querySelector(".f-new")?.remove();
+  }
+}
 
 let stories = [];
 let visible = [];
