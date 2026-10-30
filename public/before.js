@@ -3,7 +3,7 @@
 // whose dates are on record (landmarks.json). Each one is the same slider the
 // briefing's "Explain visually" panel uses.
 
-import { compareHtml, placeLabel, VISUAL_CSS } from "./visual-lib.js";
+import { compareHtml, placeLabel, whenLabel, VISUAL_CSS } from "./visual-lib.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -12,8 +12,8 @@ document.head.append(Object.assign(document.createElement("style"), { textConten
 
 const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
-function card({ title, link, sub, compare, known }) {
-  const head = `<h3 class="ba-title">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</h3><p class="ba-muted">${esc(sub)}</p>`;
+function card({ title, link, sub, note, compare, known }) {
+  const head = `<h3 class="ba-title">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}</h3><p class="ba-muted">${esc(sub)}</p>${note ? `<p class="ba-note">${esc(note)}</p>` : ""}`;
   return `<article class="ba-card vx">${head}${compareHtml(compare, { known })}</article>`;
 }
 
@@ -34,5 +34,5 @@ $("news").innerHTML = news.length
   : `<p class="ba-muted">No flood, fire, quake or storm in the news has a clear satellite view yet. New ones appear here as soon as the skies clear.</p>`;
 
 $("landmarks").innerHTML = (landmarks?.landmarks ?? [])
-  .map((l) => card({ title: l.title, link: l.link, sub: placeLabel(l.compare.place), compare: l.compare, known: true }))
+  .map((l) => card({ title: l.title, link: l.link, sub: `${placeLabel(l.compare.place)} · ${whenLabel(l.compare.firstReport.day)}`, note: l.note, compare: l.compare, known: true }))
   .join("");

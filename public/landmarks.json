@@ -1,1 +1,321 @@
-{ "landmarks": [] }
+{
+ "checked": "2026-10-30",
+ "landmarks": [
+  {
+   "title": "Kakhovka Dam destroyed",
+   "link": "https://en.wikipedia.org/wiki/Destruction_of_the_Kakhovka_Dam",
+   "compare": {
+    "key": "landmark|Kakhovka Dam destroyed",
+    "kind": "flood",
+    "look": "Look for brown floodwater, swollen rivers and fields under water.",
+    "place": {
+     "name": "Kakhovka Dam",
+     "region": null,
+     "country": "Ukraine",
+     "lat": 46.77611111,
+     "lon": 33.37166667,
+     "from": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/Kakhovka_Hydroelectric_Power_Plant"
+    },
+    "firstReport": {
+     "day": "2023-06-06",
+     "title": "Kakhovka Dam destroyed",
+     "source": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/Destruction_of_the_Kakhovka_Dam"
+    },
+    "family": "fine",
+    "bbox": [
+     33.177,
+     46.6761,
+     33.5664,
+     46.8761
+    ],
+    "km": 22,
+    "before": {
+     "date": "2023-06-05",
+     "layer": "S30",
+     "sat": "Sentinel-2",
+     "res": 30,
+     "cloud": 0,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_S30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=33.177%2C46.6761%2C33.5664%2C46.8761&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2023-06-05"
+    },
+    "after": {
+     "date": "2023-06-09",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=33.177%2C46.6761%2C33.5664%2C46.8761&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2023-06-09"
+    },
+    "worldview": "https://worldview.earthdata.nasa.gov/?v=33.177,46.6761,33.5664,46.8761&l=HLS_L30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m&t=2023-06-09-T12:00:00Z",
+    "credits": [
+     "NASA HLS · contains modified Copernicus Sentinel data",
+     "NASA HLS · USGS Landsat"
+    ]
+   }
+  },
+  {
+   "title": "Dams burst above Derna",
+   "link": "https://en.wikipedia.org/wiki/2023_Derna_dam_collapses",
+   "compare": {
+    "key": "landmark|Dams burst above Derna",
+    "kind": "flood",
+    "look": "Look for brown floodwater, swollen rivers and fields under water.",
+    "place": {
+     "name": "Darnah",
+     "region": null,
+     "country": "Libya",
+     "lat": 32.76704,
+     "lon": 22.63669,
+     "from": "GeoNames",
+     "link": "https://www.geonames.org/87205"
+    },
+    "firstReport": {
+     "day": "2023-09-11",
+     "title": "Dams burst above Derna",
+     "source": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/2023_Derna_dam_collapses"
+    },
+    "family": "fine",
+    "bbox": [
+     22.4781,
+     32.667,
+     22.7953,
+     32.867
+    ],
+    "km": 22,
+    "before": {
+     "date": "2023-08-24",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0.0006,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=22.4781%2C32.667%2C22.7953%2C32.867&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2023-08-24"
+    },
+    "after": {
+     "date": "2023-09-25",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=22.4781%2C32.667%2C22.7953%2C32.867&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2023-09-25"
+    },
+    "worldview": "https://worldview.earthdata.nasa.gov/?v=22.4781,32.667,22.7953,32.867&l=HLS_L30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m&t=2023-09-25-T12:00:00Z",
+    "credits": [
+     "NASA HLS · USGS Landsat"
+    ]
+   }
+  },
+  {
+   "title": "Lahaina wildfire",
+   "link": "https://en.wikipedia.org/wiki/2023_Lahaina_wildfire",
+   "compare": {
+    "key": "landmark|Lahaina wildfire",
+    "kind": "fire",
+    "look": "Look for dark burn scars and smoke.",
+    "place": {
+     "name": "Lahaina",
+     "region": "Hawaii",
+     "country": "United States",
+     "lat": 20.87526,
+     "lon": -156.67982,
+     "from": "GeoNames",
+     "link": "https://www.geonames.org/5849996"
+    },
+    "firstReport": {
+     "day": "2023-08-08",
+     "title": "Lahaina wildfire",
+     "source": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/2023_Lahaina_wildfire"
+    },
+    "family": "fine",
+    "bbox": [
+     -156.8225,
+     20.7753,
+     -156.5371,
+     20.9753
+    ],
+    "km": 22,
+    "before": {
+     "date": "2023-08-06",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0.1182,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-156.8225%2C20.7753%2C-156.5371%2C20.9753&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2023-08-06"
+    },
+    "after": {
+     "date": "2023-08-22",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0.0844,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-156.8225%2C20.7753%2C-156.5371%2C20.9753&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2023-08-22"
+    },
+    "worldview": "https://worldview.earthdata.nasa.gov/?v=-156.8225,20.7753,-156.5371,20.9753&l=HLS_L30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m&t=2023-08-22-T12:00:00Z",
+    "credits": [
+     "NASA HLS · USGS Landsat"
+    ]
+   }
+  },
+  {
+   "title": "Valencia floods",
+   "link": "https://en.wikipedia.org/wiki/2024_Spanish_floods",
+   "compare": {
+    "key": "landmark|Valencia floods",
+    "kind": "flood",
+    "look": "Look for brown floodwater, swollen rivers and fields under water.",
+    "place": {
+     "name": "Paiporta",
+     "region": "Valencia",
+     "country": "Spain",
+     "lat": 39.42814,
+     "lon": -0.41765,
+     "from": "GeoNames",
+     "link": "https://www.geonames.org/2513029"
+    },
+    "firstReport": {
+     "day": "2024-10-29",
+     "title": "Valencia floods",
+     "source": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/2024_Spanish_floods"
+    },
+    "family": "fine",
+    "bbox": [
+     -0.5903,
+     39.3281,
+     -0.245,
+     39.5281
+    ],
+    "km": 22,
+    "before": {
+     "date": "2024-10-26",
+     "layer": "S30",
+     "sat": "Sentinel-2",
+     "res": 30,
+     "cloud": 0.0027,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_S30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-0.5903%2C39.3281%2C-0.245%2C39.5281&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2024-10-26"
+    },
+    "after": {
+     "date": "2024-11-05",
+     "layer": "S30",
+     "sat": "Sentinel-2",
+     "res": 30,
+     "cloud": 0.0561,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_S30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-0.5903%2C39.3281%2C-0.245%2C39.5281&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2024-11-05"
+    },
+    "worldview": "https://worldview.earthdata.nasa.gov/?v=-0.5903,39.3281,-0.245,39.5281&l=HLS_S30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m&t=2024-11-05-T12:00:00Z",
+    "credits": [
+     "NASA HLS · contains modified Copernicus Sentinel data"
+    ]
+   }
+  },
+  {
+   "title": "Eaton fire",
+   "link": "https://en.wikipedia.org/wiki/Eaton_Fire",
+   "compare": {
+    "key": "landmark|Eaton fire",
+    "kind": "fire",
+    "look": "Look for dark burn scars and smoke.",
+    "place": {
+     "name": "Altadena",
+     "region": "California",
+     "country": "United States",
+     "lat": 34.18973,
+     "lon": -118.13118,
+     "from": "GeoNames",
+     "link": "https://www.geonames.org/5323525"
+    },
+    "firstReport": {
+     "day": "2025-01-07",
+     "title": "Eaton fire",
+     "source": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/Eaton_Fire"
+    },
+    "family": "fine",
+    "bbox": [
+     -118.2924,
+     34.0897,
+     -117.97,
+     34.2897
+    ],
+    "km": 22,
+    "before": {
+     "date": "2025-01-06",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0.0003,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-118.2924%2C34.0897%2C-117.97%2C34.2897&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2025-01-06"
+    },
+    "after": {
+     "date": "2025-01-12",
+     "layer": "S30",
+     "sat": "Sentinel-2",
+     "res": 30,
+     "cloud": 0.0003,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_S30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-118.2924%2C34.0897%2C-117.97%2C34.2897&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2025-01-12"
+    },
+    "worldview": "https://worldview.earthdata.nasa.gov/?v=-118.2924,34.0897,-117.97,34.2897&l=HLS_S30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m&t=2025-01-12-T12:00:00Z",
+    "credits": [
+     "NASA HLS · USGS Landsat",
+     "NASA HLS · contains modified Copernicus Sentinel data"
+    ]
+   }
+  },
+  {
+   "title": "Hunga Tonga eruption",
+   "link": "https://en.wikipedia.org/wiki/2022_Hunga_Tonga%E2%80%93Hunga_Ha%CA%BBapai_eruption_and_tsunami",
+   "compare": {
+    "key": "landmark|Hunga Tonga eruption",
+    "kind": "volcano",
+    "look": "Look for ash, lava flows and changes to the coast.",
+    "place": {
+     "name": "Hunga Tonga–Hunga Haʻapai",
+     "region": null,
+     "country": "Tonga",
+     "lat": -20.545,
+     "lon": -175.3925,
+     "from": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/Hunga_Tonga%E2%80%93Hunga_Ha%CA%BBapai"
+    },
+    "firstReport": {
+     "day": "2022-01-15",
+     "title": "Hunga Tonga eruption",
+     "source": "Wikipedia",
+     "link": "https://en.wikipedia.org/wiki/2022_Hunga_Tonga%E2%80%93Hunga_Ha%CA%BBapai_eruption_and_tsunami"
+    },
+    "family": "fine",
+    "bbox": [
+     -175.5349,
+     -20.645,
+     -175.2501,
+     -20.445
+    ],
+    "km": 22,
+    "before": {
+     "date": "2021-12-23",
+     "layer": "S30",
+     "sat": "Sentinel-2",
+     "res": 30,
+     "cloud": 0.1102,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_S30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-175.5349%2C-20.645%2C-175.2501%2C-20.445&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2021-12-23"
+    },
+    "after": {
+     "date": "2022-01-17",
+     "layer": "L30",
+     "sat": "Landsat 8/9",
+     "res": 30,
+     "cloud": 0.0801,
+     "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=HLS_L30_Nadir_BRDF_Adjusted_Reflectance&STYLES=&SRS=EPSG%3A4326&BBOX=-175.5349%2C-20.645%2C-175.2501%2C-20.445&WIDTH=800&HEIGHT=600&FORMAT=image%2Fjpeg&TRANSPARENT=FALSE&TIME=2022-01-17"
+    },
+    "worldview": "https://worldview.earthdata.nasa.gov/?v=-175.5349,-20.645,-175.2501,-20.445&l=HLS_L30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m&t=2022-01-17-T12:00:00Z",
+    "credits": [
+     "NASA HLS · contains modified Copernicus Sentinel data",
+     "NASA HLS · USGS Landsat"
+    ]
+   },
+   "note": "The volcano had been erupting on and off since 20 December 2021; the huge blast that destroyed most of the island was on 15 January 2022."
+  }
+ ]
+}

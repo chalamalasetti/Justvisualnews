@@ -318,7 +318,7 @@ export function compareHtml(c, { known = false, heading = "" } = {}) {
     `</div>` +
     `<figcaption>` +
     `<p class="vx-ba-where"><b>${esc(where)}</b>, about ${esc(c.km)} km from top to bottom. ` +
-    `Location from ${credit(c.place.from === "Wikipedia" ? `Wikipedia: ${c.place.name}` : "GeoNames", c.place.link)}</p>` +
+    `Location from <a href="${esc(c.place.link)}" target="_blank" rel="noopener">${esc(c.place.from === "Wikipedia" ? `Wikipedia: ${c.place.name}` : "GeoNames")}</a>.</p>` +
     `<ul class="vx-ba-dates">` +
     `<li><b>Before</b> ${esc(dayLabel(b.date))} · ${esc(relation(b.date, c, known))} · ${esc(b.sat)}, ${esc(b.res)} m</li>` +
     `<li><b>After</b> ${esc(dayLabel(a.date))} · ${esc(relation(a.date, c, known))} · ${esc(a.sat)}, ${esc(a.res)} m</li>` +
