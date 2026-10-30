@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My places: news from your hometown, anywhere · Just Visual News</title>
+  <meta name="description" content="Follow your hometown, home country, college town or next trip, anywhere in the world, and see what's new there in pictures each time you come back. Free, no sign-up.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="My places: news from your hometown, anywhere · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="localpage placespage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">🏡 My places</h1>
+    <button class="caption-toggle" id="addBtn" type="button">+ Add</button>
+    <button class="caption-toggle" id="captionToggle" aria-pressed="true" aria-label="Show headlines" title="Show headlines">Aa</button>
+    <a class="caption-toggle back-link" href="./">All news</a>
+  </header>
+
+  <section class="pl-adder" id="adder" hidden>
+    <div class="lc-setup-card pl-card">
+      <div class="lc-mega" aria-hidden="true" id="adderArt">🏡🎓✈️</div>
+      <h2 id="adderTitle">Your places, in pictures</h2>
+      <p id="adderLead">Follow a hometown, home country, college town or next trip, anywhere in the world. Each time you come back you'll see what's new there.</p>
+      <form id="findForm" class="lc-zipform big pl-find" role="search">
+        <input id="findInput" type="search" autocomplete="off" placeholder="Town, city or country" aria-label="Find a town, city or country" minlength="2" required>
+        <button class="chip on" type="submit">Find</button>
+      </form>
+      <p class="pl-tags" id="tagRow" role="radiogroup" aria-label="This place is my"></p>
+      <ul class="pl-results" id="results" aria-live="polite"></ul>
+      <p class="lc-sub">Your places stay on this device. Nothing to sign up for.</p>
+      <button type="button" class="chip pl-close" id="adderClose" hidden>Done</button>
+    </div>
+  </section>
+
+  <nav class="pl-cards" id="cards" aria-label="Your places" hidden></nav>
+  <main id="report" class="lc-report pl-report" aria-live="polite"></main>
+
+  <script src="places.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
