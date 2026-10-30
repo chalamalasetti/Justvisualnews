@@ -19,7 +19,7 @@ jobs:
           SITE: ${{ inputs.site }}
         run: |
           set -e
-          for p in / play.html globe.html time.html reel.html tv.html widget.html data/news.json data/games.json; do
+          for p in "" play.html globe.html time.html reel.html tv.html widget.html data/news.json data/games.json; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "$SITE/$p")
             echo "$code  /$p"
             [ "$code" = "200" ] || fail=1
