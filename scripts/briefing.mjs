@@ -234,6 +234,8 @@ export async function writeBriefing(stories, { now = Date.now() } = {}) {
   console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min):`);
   for (const [i, it] of items.entries()) {
     console.log(`  ${i + 1}. [${it.category}] ${it.title} · ${it.sourceCount} source(s)${it.summary ? "" : " · no summary"}`);
+    // The grouped headlines, so a wrong merge is easy to spot in the build log.
+    for (const s of it.sources.slice(1)) console.log(`       + ${s.source}: ${s.title}`);
   }
   return briefing;
 }
