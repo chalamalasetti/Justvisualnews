@@ -1372,6 +1372,34 @@ body.today {
   .feature { flex: 0 0 72%; }
 }
 
+/* Arranging the feature cards (card-order.js). */
+.features-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin: 6px var(--gap) 0; }
+.ft-hint { flex: 1 1 220px; color: var(--muted); font-size: 13px; }
+.ft-btn { border: 0; border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ft-btn:hover { background: var(--chip-hover); color: var(--fg); }
+.ft-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); padding: 6px 16px; font-size: 13px; }
+.ft-btn:disabled { opacity: 0.4; cursor: default; background: transparent; }
+.f-move { display: none; }
+.features.arranging { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
+.features.arranging .feature { flex: 1 1 230px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: 2px dashed rgba(255, 255, 255, 0.45); outline-offset: -4px; }
+.features.arranging .feature:hover { transform: none; }
+.features.arranging .feature.dragging { cursor: grabbing; opacity: 0.75; transform: scale(1.03); box-shadow: var(--shadow-hover); z-index: 2; }
+.features.arranging .f-new { display: none; }
+.features.arranging .f-txt { flex: 1; }
+.features.arranging .f-move { display: flex; gap: 4px; margin-left: auto; flex-shrink: 0; }
+.f-mv { width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.3); color: #fff; font-size: 14px; cursor: pointer; }
+.f-mv:hover { background: rgba(0, 0, 0, 0.5); }
+.f-mv[data-d="-1"]::before { content: "◀"; }
+.f-mv[data-d="1"]::before { content: "▶"; }
+.features.arranging .feature:first-child .f-mv[data-d="-1"], .features.arranging .feature:last-child .f-mv[data-d="1"] { visibility: hidden; }
+@media (max-width: 600px) {
+  .features.arranging { flex-direction: column; }
+  .features.arranging .feature { flex: 0 0 auto; }
+  .f-mv { width: 40px; height: 40px; }
+  .f-mv[data-d="-1"]::before { content: "▲"; }
+  .f-mv[data-d="1"]::before { content: "▼"; }
+}
+
 /* Time machine */
 .time-dial { max-width: 1100px; margin: 0 auto; padding: 22px 16px 8px; display: grid; grid-template-columns: 1fr auto; gap: 14px 20px; align-items: end; }
 .time-date b { display: block; font-size: clamp(26px, 5vw, 40px); letter-spacing: -0.02em; line-height: 1.1; }
