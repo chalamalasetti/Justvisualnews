@@ -1277,7 +1277,7 @@ body.today {
     radial-gradient(1px 1px at 88% 70%, rgba(255, 255, 255, 0.6), transparent),
     radial-gradient(1px 1px at 55% 35%, rgba(255, 255, 255, 0.4), transparent),
     radial-gradient(1px 1px at 8% 60%, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(900px 600px at 50% 50%, #0d1330, #03040a 70%);
+    radial-gradient(900px 600px at 50% 50%, #0b1f3a, #02060d 70%);
 }
 .globe-canvas { position: fixed; inset: 0; touch-action: none; cursor: grab; }
 .globe-canvas:active { cursor: grabbing; }
