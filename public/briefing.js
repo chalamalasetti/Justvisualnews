@@ -167,7 +167,10 @@ function card(item, i, seen) {
   img.referrerPolicy = "no-referrer";
   img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
   img.addEventListener("error", () => img.closest(".brief-photo")?.classList.add("no-photo"), { once: true });
-  const photo = el("a", { className: "brief-photo", href: item.sources[0]?.link ?? "#", target: "_blank", rel: "noopener", tabIndex: -1, ariaHidden: "true" }, [img]);
+  const photo = el("a", { className: "brief-photo", href: item.sources[0]?.link ?? "#", target: "_blank", rel: "noopener", tabIndex: -1, ariaHidden: "true" }, [
+    img,
+    item.sources[0] && el("span", { className: "photo-src", textContent: `📷 ${item.sources[0].source}` }),
+  ]);
   if (item.color) photo.style.backgroundColor = item.color;
 
   const lead = item.sources[0];
@@ -182,6 +185,9 @@ function card(item, i, seen) {
         fresh ? el("span", { className: "brief-new", textContent: "NEW" }) : null,
       ]),
       el("h3", {}, [el("a", { href: lead?.link ?? "#", target: "_blank", rel: "noopener", textContent: item.title })]),
+      item.revised
+        ? el("p", { className: "brief-revised", textContent: `Headline updated by ${lead?.source ?? "the publisher"} ${ago(item.revised.at)}. It was: “${item.revised.was}”` })
+        : null,
       item.summary
         ? el("p", { className: "brief-summary" }, [
             item.summary,

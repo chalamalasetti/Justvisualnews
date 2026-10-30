@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How we pick stories · Just Visual News</title>
+  <meta name="description" content="How Just Visual News chooses the photos and the three-minute briefing: where pictures come from, how stories are ranked, what we never do, and how corrections work.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How we pick stories · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="alternate" type="application/rss+xml" title="Just Visual News · Today in 10 photos" href="daily.xml">
+  <link rel="alternate" type="application/rss+xml" title="Just Visual News · This week in 10 photos" href="weekly.xml">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+<body class="aboutpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">How we pick stories</h1>
+    <a class="caption-toggle back-link" href="./">All photos</a>
+  </header>
+
+  <main class="about">
+    <p class="about-lead">Just Visual News shows the day's news through the photos that newsrooms publish. We don't write the news, we don't take the pictures, and no one pays us to place a story. Here is exactly how it works.</p>
+
+    <section>
+      <h2>Where the pictures come from</h2>
+      <p>Every 30 minutes a small program reads the public news feeds of the outlets below and keeps each story that comes with a photo. The photo stays on the outlet's own servers and belongs to them: the outlet's name is on every picture, and every picture links to the full story on their site.</p>
+      <p>We keep stories from the last three days, at most 25 per feed, and drop exact repeats (same link, same picture or same headline).</p>
+    </section>
+
+    <section id="sources">
+      <h2>Our sources</h2>
+      <p id="sourceNote">Outlets in today's pictures, with how many photos each one has on the site right now.</p>
+      <ul class="about-sources" id="sourceList"><li class="brief-muted">Loading…</li></ul>
+      <p class="brief-muted">Missing an outlet you trust? We add sources that publish a free, public feed with photos.</p>
+    </section>
+
+    <section>
+      <h2>How the three-minute briefing is ranked</h2>
+      <ol>
+        <li><b>Group:</b> headlines from different outlets that share the same names and key words are treated as one event.</li>
+        <li><b>Score:</b> an event ranks higher when more outlets cover it and when they put it near the top of their own feeds. Newer events get a boost that fades over about a day.</li>
+        <li><b>Balance:</b> no single section can fill the briefing (at most five world stories, two business, two tech, two science, one sport, one culture), so you see the breadth of the day.</li>
+      </ol>
+      <p>Nothing is ranked by clicks, ads or sponsors, and the same ten events are shown to everyone unless you make your own edition.</p>
+    </section>
+
+    <section>
+      <h2>Who writes the words</h2>
+      <p>The short summaries are the outlets' own descriptions, credited and linked. "Why it matters" lines come from fixed rules about the topic, not from an AI writing model. Background notes come from Wikipedia and link back to it. When reports disagree or something isn't confirmed yet, we show the outlets' own cautious wording under "Understand this story".</p>
+    </section>
+
+    <section id="corrections">
+      <h2>Corrections and changes</h2>
+      <p>Newsrooms often update a headline as a story develops. When an outlet changes the headline of a story we're already showing, we keep the old wording for a day and show it under the photo: "Headline updated by &lt;outlet&gt;. It was: …".</p>
+      <p>If a photo or a summary on our site is wrong, misattributed or shouldn't be here, please <a href="https://github.com/chalamalasetti/Justvisualnews/issues/new?title=Correction:%20" target="_blank" rel="noopener">tell us on GitHub</a> and we'll fix it.</p>
+    </section>
+
+    <section>
+      <h2>What we never do</h2>
+      <ul>
+        <li>Edit, crop for effect, or generate news photos.</li>
+        <li>Sell placement, or rank by what keeps you scrolling.</li>
+        <li>Ask you to sign in. Your follows, edition and progress stay in your own browser.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module">
+    const list = document.getElementById("sourceList");
+    try {
+      const { stories, updated } = await fetch("data/news.json", { cache: "no-cache" }).then((r) => r.json());
+      const counts = new Map();
+      for (const s of stories) counts.set(s.source, (counts.get(s.source) ?? 0) + 1);
+      list.replaceChildren(
+        ...[...counts].sort((a, b) => b[1] - a[1]).map(([name, n]) => {
+          const li = document.createElement("li");
+          li.append(Object.assign(document.createElement("b"), { textContent: name }), ` · ${n} photo${n === 1 ? "" : "s"}`);
+          return li;
+        }),
+      );
+      if (updated) document.getElementById("sourceNote").append(` Updated ${new Date(updated).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.`);
+    } catch {
+      list.replaceChildren(Object.assign(document.createElement("li"), { textContent: "The source list couldn't load just now." }));
+    }
+  </script>
+</body>
+</html>

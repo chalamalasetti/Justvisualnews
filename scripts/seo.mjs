@@ -27,6 +27,8 @@ export function siteOrigin(env = process.env) {
   return (raw.startsWith("http") ? raw : `https://${raw}`).replace(/\/+$/, "");
 }
 
+export const ABOUT_DESCRIPTION =
+  "How Just Visual News chooses the photos and the three-minute briefing: where pictures come from, how stories are ranked, what we never do, and how corrections work.";
 export const WEEK_TITLE = "This week in 10 photos · Just Visual News";
 export const WEEK_DESCRIPTION = "The week's biggest news stories in ten photos, picked from each day's top pictures.";
 
@@ -138,6 +140,10 @@ export function sitemap(origin, updated) {
     <changefreq>hourly</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/about.html</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/widget.html</loc>
     <changefreq>monthly</changefreq>
   </url>
@@ -183,6 +189,7 @@ export async function stamp(env = process.env) {
     ["tv.html", { page: "tv.html", title: TV_TITLE, description: TV_DESCRIPTION }],
     ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
     ["local.html", { page: "local.html", title: LOCAL_TITLE, description: LOCAL_DESCRIPTION }],
+    ["about.html", { page: "about.html", title: "How we pick stories · Just Visual News", description: ABOUT_DESCRIPTION }],
   ];
   for (const [file, opts] of pages) {
     const htmlPath = path.join(ROOT, file);
