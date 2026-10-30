@@ -388,13 +388,13 @@ for (const form of [$("zipForm"), $("setupForm")]) {
 }
 
 // Same headline (Aa) and theme settings as the rest of the site.
-function setCaptions(on) {
+function setCaptions(on, save) {
   document.body.classList.toggle("captions", on);
   $("captionToggle").setAttribute("aria-pressed", on);
-  store("captions", on ? "1" : "0");
+  if (save) store("headlines", on ? "1" : "0");
 }
-$("captionToggle").onclick = () => setCaptions(!document.body.classList.contains("captions"));
-setCaptions(store("captions") === "1");
+$("captionToggle").onclick = () => setCaptions(!document.body.classList.contains("captions"), true);
+setCaptions(store("headlines") !== "0");
 
 const start = new URLSearchParams(location.search).get("zip") || store("zip");
 if (start && /^\d{5}$/.test(start)) load(start);

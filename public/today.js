@@ -174,17 +174,23 @@ $("share").onclick = () => {
 };
 $("shareDay").onclick = () => share(dayUrl(), "The day's news in 10 photos");
 
-function setCaptions(on) {
+// Headlines show by default; only a click on Aa is remembered. The old "captions"
+// key was written on every visit, so it can't tell a real choice from the old default.
+function setCaptions(on, save) {
   document.body.classList.toggle("captions", on);
   captionToggle.setAttribute("aria-pressed", String(on));
-  try {
-    localStorage.setItem("captions", on ? "1" : "0");
-  } catch {}
+  if (save) {
+    try {
+      localStorage.setItem("headlines", on ? "1" : "0");
+    } catch {}
+  }
 }
-captionToggle.onclick = () => setCaptions(!document.body.classList.contains("captions"));
+captionToggle.onclick = () => setCaptions(!document.body.classList.contains("captions"), true);
+let headlines = true;
 try {
-  setCaptions(localStorage.getItem("captions") === "1");
+  headlines = localStorage.getItem("headlines") !== "0";
 } catch {}
+setCaptions(headlines);
 
 function renderPast(digests) {
   const others = digests.filter((d) => d !== day);
