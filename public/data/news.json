@@ -1,1 +1,68 @@
-{ "updated": null, "categories": [], "stories": [] }
+{
+ "updated": "2026-10-30T05:44:50.121Z",
+ "categories": [
+  "world"
+ ],
+ "stories": [
+  {
+   "id": "c4ed1c218d",
+   "title": "Media content & width",
+   "link": "https://example.com/a",
+   "image": "https://img.example.com/a-big.jpg",
+   "source": "rss",
+   "category": "world",
+   "published": "2026-10-29T08:00:00.000Z",
+   "rank": 0
+  },
+  {
+   "id": "69a42cc268",
+   "title": "Thumbnail only",
+   "link": "https://example.com/b",
+   "image": "https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/x.jpg",
+   "source": "rss",
+   "category": "world",
+   "published": "2026-10-29T07:00:00.000Z",
+   "rank": 1
+  },
+  {
+   "id": "5598864f48",
+   "title": "Atom story",
+   "link": "https://example.org/1",
+   "image": "https://cdn.example.org/1.jpg",
+   "source": "atom",
+   "category": "world",
+   "published": "2026-10-29T06:00:00.000Z",
+   "rank": 0
+  },
+  {
+   "id": "e03a325243",
+   "title": "Single link",
+   "link": "https://example.org/2",
+   "image": "https://cdn.example.org/2.jpg",
+   "source": "atom",
+   "category": "world",
+   "published": null,
+   "rank": 1
+  },
+  {
+   "id": "a66bb2b030",
+   "title": "Enclosure",
+   "link": "https://example.com/c",
+   "image": "https://img.example.com/c.png",
+   "source": "rss",
+   "category": "world",
+   "published": null,
+   "rank": 2
+  },
+  {
+   "id": "5e8bdc9450",
+   "title": "Inline img",
+   "link": "https://example.com/d",
+   "image": "https://example.com/rel/d.webp",
+   "source": "rss",
+   "category": "world",
+   "published": null,
+   "rank": 3
+  }
+ ]
+}

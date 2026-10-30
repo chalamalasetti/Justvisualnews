@@ -61,8 +61,9 @@
 body {
   margin: 0;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(255, 77, 77, 0.08), transparent 60%),
-    radial-gradient(1000px 500px at 100% 0%, rgba(99, 102, 241, 0.08), transparent 60%),
+    radial-gradient(1200px 600px at 10% -10%, var(--sky-a, rgba(255, 77, 77, 0.08)), transparent 60%),
+    radial-gradient(1000px 500px at 100% 0%, var(--sky-b, rgba(99, 102, 241, 0.08)), transparent 60%),
+    radial-gradient(900px 500px at 50% 110%, var(--sky-c, transparent), transparent 70%),
     var(--bg);
   background-attachment: fixed;
   color: var(--fg);
@@ -1765,3 +1766,44 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .edition-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .brief-share { margin-top: 8px; }
 .brief-card { scroll-margin-top: 80px; }
+
+/* Sky moods (public/lift.js): the background glows take the reader's weather,
+   always in a hopeful palette, kept faint so the photos stay the star. */
+:root[data-sky="sunny"]  { --sky-a: rgba(255, 179, 71, 0.22); --sky-b: rgba(255, 214, 102, 0.16); --sky-c: rgba(255, 138, 101, 0.11); --sky-dot: #ffb347; }
+:root[data-sky="starry"] { --sky-a: rgba(129, 140, 248, 0.22); --sky-b: rgba(192, 132, 252, 0.16); --sky-c: rgba(56, 189, 248, 0.08); --sky-dot: #a5b4fc; }
+:root[data-sky="cloudy"] { --sky-a: rgba(167, 139, 250, 0.18); --sky-b: rgba(125, 211, 252, 0.16); --sky-c: rgba(251, 207, 232, 0.09); --sky-dot: #c4b5fd; }
+:root[data-sky="mist"]   { --sky-a: rgba(253, 186, 186, 0.16); --sky-b: rgba(167, 243, 208, 0.16); --sky-c: rgba(224, 231, 255, 0.09); --sky-dot: #a7f3d0; }
+:root[data-sky="rain"]   { --sky-a: rgba(45, 212, 191, 0.19); --sky-b: rgba(96, 165, 250, 0.18); --sky-c: rgba(163, 230, 53, 0.08); --sky-dot: #5eead4; }
+:root[data-sky="snow"]   { --sky-a: rgba(186, 230, 253, 0.22); --sky-b: rgba(244, 194, 255, 0.16); --sky-c: rgba(255, 255, 255, 0.08); --sky-dot: #bae6fd; }
+:root[data-sky="storm"]  { --sky-a: rgba(168, 85, 247, 0.2); --sky-b: rgba(56, 189, 248, 0.18); --sky-c: rgba(244, 114, 182, 0.08); --sky-dot: #c084fc; }
+:root[data-theme="light"][data-sky] { --sky-c: transparent; }
+
+/* "A lighter moment": quote, picture of the day, on this day. */
+.lift { max-width: 920px; margin: 22px auto 10px; padding: 0 16px; }
+.lift-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; }
+.lift-head h2 { margin: 0; font-size: clamp(20px, 2.6vw, 26px); letter-spacing: -0.02em; }
+.lift-sky { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
+.lift-sky-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--sky-dot, var(--live)); box-shadow: 0 0 10px var(--sky-dot, var(--live)); }
+.lift-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+.lift-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lift-card { margin: 0; padding: 16px 18px; border-radius: var(--radius); background: var(--tile); box-shadow: var(--shadow); min-width: 0; }
+.lift-kicker { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.lift-quote { background: linear-gradient(135deg, color-mix(in srgb, var(--sky-dot, var(--accent)) 22%, var(--tile)), var(--tile)); }
+.lift-quote blockquote { margin: 0 0 8px; font: italic 500 clamp(17px, 2vw, 20px)/1.4 Georgia, "Times New Roman", serif; }
+.lift-quote figcaption { color: var(--muted); font-size: 14px; }
+.lift-picture { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.lift-photo { position: relative; display: block; flex: 1; min-height: 240px; background: var(--tile-shine); }
+.lift-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lift-picture figcaption { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 4px; }
+.lift-caption { font-size: 14px; line-height: 1.4; }
+.lift-credit { color: var(--muted); font-size: 12px; }
+.lift-credit a, .lift-history a { color: inherit; }
+.lift-history ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lift-history li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.lift-history li img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none; }
+.lift-history li a { text-decoration: none; }
+.lift-history li a:hover { text-decoration: underline; }
+@media (max-width: 700px) {
+  .lift-grid { grid-template-columns: 1fr; }
+  .lift-photo { min-height: 200px; }
+}

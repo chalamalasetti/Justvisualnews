@@ -16,6 +16,7 @@ import { writeGame } from "./game.mjs";
 import { writeHistory } from "./history.mjs";
 import { writeWeekly } from "./weekly.mjs";
 import { writeBriefing } from "./briefing.mjs";
+import { writeLift } from "./lift.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -304,6 +305,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   await writeWeekly(digests, { offline: Boolean(fixturesDir) });
   await writeHistory(stories, { offline: Boolean(fixturesDir) });
   await writeGame(stories, { offline: Boolean(fixturesDir) });
+  await writeLift({ offline: Boolean(fixturesDir) });
   return stories.length;
 }
 
