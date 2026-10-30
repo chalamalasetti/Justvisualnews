@@ -15,6 +15,7 @@ import { addLooks } from "./colors.mjs";
 import { writeGame } from "./game.mjs";
 import { writeHistory } from "./history.mjs";
 import { writeWeekly } from "./weekly.mjs";
+import { writeBriefing } from "./briefing.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -202,6 +203,8 @@ export function parseFeed(xml, feed) {
         id: link,
         title,
         link,
+        // The feed's own short description; only the briefing uses it, and it isn't kept in news.json.
+        ...(summary && { summary }),
         image: imageFromItem(item, base),
         source: feed.source,
         category: feed.category,
@@ -293,6 +296,8 @@ export async function aggregate({ fixturesDir = null } = {}) {
   const present = new Set(stories.map((s) => s.category));
   const categories = [...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c))];
   await addLooks(stories, { outPath: OUT, offline: Boolean(fixturesDir) });
+  await writeBriefing(stories);
+  for (const s of stories) delete s.summary;
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), categories, stories }, null, 1) + "\n");
   console.log(`wrote ${stories.length} visual stories to ${path.relative(ROOT, OUT)} (${stories.filter((s) => s.place).length} placed on the map)`);
   const digests = await writeDigest(stories, { offline: Boolean(fixturesDir) });

@@ -9,6 +9,14 @@ Today's news, told in pictures. The site gathers stories from public news feeds 
 - `public/` is a static site (no framework) that renders that file as a picture wall with category filters and a swipeable full-screen viewer.
 - The live site is hosted on Vercel. `vercel.json` tells Vercel to run the aggregator as the build and serve `public/`. Vercel rebuilds on every push to `main`, and `.github/workflows/vercel-refresh.yml` asks it to rebuild every 30 minutes so the news stays fresh. Nothing is committed back to the repo.
 
+## Three-minute briefing (the home page)
+
+The home page opens on the day's ten biggest distinct events, each with a photo, a short summary, why it matters and links to every outlet covering it, and ends with "You're caught up." No paid AI is involved:
+
+- `scripts/briefing.mjs` runs during the build. It groups stories from different outlets that share key headline words into one event, ranks events by how many outlets cover them and how high each outlet places them, and keeps breadth (at most five world events, two per other section, travel and food only as filler). It writes `public/data/briefing.json`.
+- The summary is the publisher's own feed description, cut to whole sentences (at most about 260 characters) and credited with a link. "Why it matters" comes from plain topic rules (elections, conflict, disasters, rates, AI and so on), then the section, then how widely the story is covered.
+- `public/briefing.js` renders it. Once a reader reaches the end, the stories they saw are remembered in their browser (`localStorage`), so the next visit opens on a short "You're caught up" bar, or marks only the new events.
+
 ## Today in 10 photos
 
 Every build also picks the day's ten biggest pictures: the top of each feed (what its editors lead with), at most two per source and three per category so the set stays varied. They're at `/today.html`, which plays them full screen like stories (tap or ←/→ to move, hold or space to pause). The **▶ 10** button in the header opens it.
