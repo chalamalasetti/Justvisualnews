@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { explain } from "./explain.mjs";
 import { visualize } from "./visual.mjs";
+import { loadArchive, writeArchive } from "./compare.mjs";
 import { loadPrevious } from "./history.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -263,7 +264,9 @@ export async function writeBriefing(stories, { now = Date.now(), offline = false
   if (!items.length) return null;
   const all = [...items, ...extra];
   await explain(all, all.map((i) => i.members), { offline });
-  await visualize(all, { offline, now, history: await loadPrevious(offline) });
+  const archive = await loadArchive(offline);
+  await visualize(all, { offline, now, history: await loadPrevious(offline), archive });
+  await writeArchive(archive, all, now);
   const briefing = { updated: new Date(now).toISOString(), minutes: readingMinutes(items), items, extra };
   await writeFile(OUT, JSON.stringify(briefing, null, 1) + "\n");
   console.log(`wrote the ${items.length}-event briefing (${briefing.minutes} min) and ${extra.length} more for personal editions:`);
@@ -273,6 +276,8 @@ export async function writeBriefing(stories, { now = Date.now(), offline = false
     for (const s of it.sources.slice(1)) console.log(`       + ${s.source}: ${s.title}`);
     if (it.background) console.log(`       background: ${it.background.topic}`);
     if (it.visual) console.log(`       explain visually: ${Object.keys(it.visual).join(", ")}`);
+    const c = it.visual?.compare;
+    if (c) console.log(`       before ${c.before.date} (${c.before.sat}) / after ${c.after.date} (${c.after.sat}) at ${c.place.name}, ${c.place.country} via ${c.place.from}`);
     for (const u of it.uncertain ?? []) console.log(`       uncertain (${u.source}): ${u.text}`);
   }
   return briefing;

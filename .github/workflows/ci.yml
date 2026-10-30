@@ -23,3 +23,8 @@ jobs:
       - name: Live local check
         continue-on-error: true
         run: node scripts/local-check.mjs 10001 60601 94103 33101
+      # And for Before & after: real Wikipedia, GeoNames and NASA GIBS lookups for a
+      # few events whose dates are on record.
+      - name: Live before-and-after check
+        continue-on-error: true
+        run: node scripts/compare-check.mjs

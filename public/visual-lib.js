@@ -1,10 +1,11 @@
 // "Explain visually": draws a briefing event's timeline, annotated map, numbers
 // and who's-involved diagram (item.visual, made by scripts/visual.mjs) as HTML
-// and SVG strings. The briefing and the /e/<id> explainer page both use it, so a
+// and SVG strings, plus the before-and-after satellite slider. The briefing and the /e/<id> explainer page both use it, so a
 // shared explainer looks the same as the card it came from. Every mark is
 // credited to the outlet or Wikipedia article it came from.
 
 export const PANELS = [
+  ["compare", "Before & after"],
   ["timeline", "Timeline"],
   ["map", "Map"],
   ["numbers", "Numbers"],
@@ -277,10 +278,64 @@ export function actorsHtml({ people, links = [] }, hubLabel = "The story") {
   return svg + legend + tieNotes + foot("Names as the outlets used them. A curved line joins two people or groups named in the same sentence.");
 }
 
+// ---------- Before and after ----------
+
+const dayLabel = (d) => whenLabel(d);
+const daysWord = (n) => `${n} ${n === 1 ? "day" : "days"}`;
+const between = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+// How each date relates to the event, in words: "12 days before the first report".
+export function relation(date, c, known = false) {
+  const n = between(c.firstReport.day, date);
+  const what = known ? "the event" : "the first report";
+  if (n < 0) return `${daysWord(-n)} before ${what}`;
+  if (n === 0) return `the day of ${what}`;
+  return `${daysWord(n)} after ${what}`;
+}
+
+export const placeLabel = (p) => [p.name, p.region, p.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", ");
+
+// Two satellite views of the same box, the before one clipped by a slider. Dates are
+// the satellite's own pass dates; the caption says where, when and who to credit.
+export function compareHtml(c, { known = false, heading = "" } = {}) {
+  const where = placeLabel(c.place);
+  const b = c.before;
+  const a = c.after;
+  const alt = (v, word) => `Satellite view of ${where} on ${dayLabel(v.date)}, ${word}`;
+  const report = known
+    ? ""
+    : `<p class="vx-ba-ctx"><span class="vx-kind">First report we saw</span> ${esc(dayLabel(c.firstReport.day))}: “${esc(c.firstReport.title)}” ${credit(c.firstReport.source, c.firstReport.link)}</p>`;
+  return (
+    heading +
+    `<figure class="vx-ba" style="--pos:50%">` +
+    `<div class="vx-ba-frame">` +
+    `<img class="vx-ba-after" src="${esc(a.url)}" alt="${esc(alt(a, "after"))}" loading="lazy" decoding="async" width="800" height="600">` +
+    `<img class="vx-ba-before" src="${esc(b.url)}" alt="${esc(alt(b, "before"))}" loading="lazy" decoding="async" width="800" height="600">` +
+    `<span class="vx-ba-line" aria-hidden="true"><span>⟷</span></span>` +
+    `<span class="vx-ba-tag vx-ba-tb">Before · ${esc(dayLabel(b.date))}</span>` +
+    `<span class="vx-ba-tag vx-ba-ta">After · ${esc(dayLabel(a.date))}</span>` +
+    `<input class="vx-ba-range" type="range" min="0" max="100" value="50" aria-label="Slide to compare before (${esc(dayLabel(b.date))}) and after (${esc(dayLabel(a.date))})" oninput="this.closest('.vx-ba').style.setProperty('--pos',this.value+'%')">` +
+    `</div>` +
+    `<figcaption>` +
+    `<p class="vx-ba-where"><b>${esc(where)}</b>, about ${esc(c.km)} km from top to bottom. ` +
+    `Location from <a href="${esc(c.place.link)}" target="_blank" rel="noopener">${esc(c.place.from === "Wikipedia" ? `Wikipedia: ${c.place.name}` : "GeoNames")}</a>.</p>` +
+    `<ul class="vx-ba-dates">` +
+    `<li><b>Before</b> ${esc(dayLabel(b.date))} · ${esc(relation(b.date, c, known))} · ${esc(b.sat)}, ${esc(b.res)} m</li>` +
+    `<li><b>After</b> ${esc(dayLabel(a.date))} · ${esc(relation(a.date, c, known))} · ${esc(a.sat)}, ${esc(a.res)} m</li>` +
+    `</ul>` +
+    report +
+    `<p class="vx-note">${esc(c.look)}</p>` +
+    `</figcaption></figure>` +
+    `<p class="vx-foot">Imagery: ${c.credits.map(esc).join("; ")}, via NASA GIBS. Dates are when the satellite passed: we pick the clearest day in the weeks before and the clearest since, from the same satellite family and the same patch of ground. ` +
+    `<a href="${esc(c.worldview)}" target="_blank" rel="noopener">Open in NASA Worldview ↗</a></p>`
+  );
+}
+
 // ---------- One panel, by key ----------
 
 export function panelHtml(key, item, { world, timeZone } = {}) {
   const v = item.visual ?? {};
+  if (key === "compare" && v.compare) return compareHtml(v.compare);
   if (key === "timeline" && v.timeline) return timelineHtml(v.timeline, { timeZone });
   if (key === "map" && v.map) return world ? mapHtml(v.map, world) : "";
   if (key === "numbers" && v.numbers) return numbersHtml(v.numbers);
@@ -340,4 +395,23 @@ export const VISUAL_CSS = `
 .vx-node rect { fill: var(--vx-bg); stroke: var(--vx-muted); stroke-width: 1.2; }
 .vx-hub rect { fill: var(--vx-accent); }
 .vx-hub text { fill: #fff; font-weight: 800; }
+.vx-ba { margin: 0; --pos: 50%; }
+.vx-ba-frame { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #1c1c20; user-select: none; -webkit-user-select: none; }
+.vx-ba-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.vx-ba-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.vx-ba-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); pointer-events: none; }
+.vx-ba-line span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 18px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.vx-ba-tag { position: absolute; top: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.66); color: #fff; font-size: 12px; font-weight: 700; pointer-events: none; }
+.vx-ba-tb { left: 8px; }
+.vx-ba-ta { right: 8px; }
+.vx-ba-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; -webkit-appearance: none; appearance: none; background: transparent; }
+.vx-ba-range::-webkit-slider-thumb { -webkit-appearance: none; width: 56px; height: 600px; }
+.vx-ba-range::-moz-range-thumb { width: 56px; height: 600px; border: 0; }
+.vx-ba-range:focus-visible { opacity: 1; outline: 3px solid var(--vx-accent); outline-offset: -3px; }
+.vx-ba figcaption { margin-top: 8px; }
+.vx-ba-where { margin: 0; }
+.vx-ba-dates { list-style: none; margin: 6px 0; padding: 0; font-variant-numeric: tabular-nums; }
+.vx-ba-dates li + li { margin-top: 2px; }
+.vx-ba-ctx { margin: 6px 0; }
+.vx-ba .vx-note { margin: 6px 0 0; }
 `;
