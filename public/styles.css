@@ -1,3 +1,6 @@
+/* The hidden attribute always wins, even over components that set their own display. */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #0b0b0c;
   --fg: #f4f4f5;
@@ -1449,3 +1452,67 @@ html:not([lang="en"]) body * { letter-spacing: normal; }
 .potd-card.first { box-shadow: 0 0 0 3px #f5c542; }
 .potd-n { position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 13px; font-weight: 700; }
 @media (max-width: 600px) { .potd-row { grid-template-columns: 1fr 1fr; } .potd-card.first { grid-column: 1 / -1; } }
+
+/* Get the app: step-by-step install guide for each browser. */
+.install-sheet {
+  width: min(440px, calc(100vw - 24px));
+  padding: 24px 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.install-sheet::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); }
+.install-sheet img { border-radius: 16px; }
+.install-sheet h2 { margin: 12px 0 6px; font-size: 20px; }
+.install-lead, .install-note { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.install-note:empty { display: none; }
+
+.install-sheet ol {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+
+.install-sheet li {
+  counter-increment: step;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.install-sheet li::before {
+  content: counter(step);
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.install-sheet .key {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--chip-hover);
+  font-weight: 700;
+}
+
+.install-sheet .chip { border: 0; border-radius: 999px; padding: 9px 22px; font: inherit; font-weight: 600; cursor: pointer; background: var(--chip-on); color: var(--bg); }
+.install-tip .link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 0; cursor: pointer; width: auto; height: auto; text-decoration: underline; }
