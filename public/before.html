@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before &amp; after: places seen from space around the news · Just Visual News</title>
+  <meta name="description" content="Satellite views of the same place before and after a flood, wildfire, quake or storm in the news, on the real dates the satellite passed. Drag to compare.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Before &amp; after: places seen from space around the news · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="localpage bapage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">🛰 Before &amp; after</h1>
+    <a class="caption-toggle back-link" href="./">All news</a>
+  </header>
+
+  <main class="ba-page">
+    <p class="ba-lead">The same patch of ground from space, before and after the floods, fires, quakes and storms in the news. Drag the slider to compare. Every date is the day the satellite passed, and every view is credited.</p>
+    <section aria-labelledby="newsHead">
+      <h2 id="newsHead" class="ba-h">In the news</h2>
+      <div id="news" class="ba-list" aria-live="polite"><p class="ba-muted">Loading…</p></div>
+    </section>
+    <section aria-labelledby="landHead">
+      <h2 id="landHead" class="ba-h">Landmark events</h2>
+      <div id="landmarks" class="ba-list"></div>
+    </section>
+    <p class="ba-muted">How it works: we find the place from Wikipedia or GeoNames, then pick the clearest satellite pass in the weeks before the first report and the clearest one since, from NASA's Harmonized Landsat Sentinel-2 (30 m) or VIIRS (250 m) imagery. Single damaged buildings are too small to see; floodwater, burn scars, landslides and ash usually aren't. <a href="about.html">How we pick stories</a></p>
+  </main>
+
+  <script src="before.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
