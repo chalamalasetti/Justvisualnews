@@ -25,6 +25,10 @@
   </script>
   <link rel="alternate" type="application/rss+xml" title="Just Visual News · Today in 10 photos" href="daily.xml">
   <link rel="alternate" type="application/rss+xml" title="Just Visual News · This week in 10 photos" href="weekly.xml">
+  <script>
+    // Chrome and Edge can offer the install prompt before app.js has loaded; keep it for the Install button.
+    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.installEvent = e; });
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -38,7 +42,7 @@
     <a class="caption-toggle map-link" href="map.html" aria-label="News map" title="News map">🗺<span class="lbl">Map</span></a>
     <a class="caption-toggle map-link" href="week.html" aria-label="This week in 10 photos" title="This week in 10 photos">★<span class="lbl">Week</span></a>
     <a class="today-link" href="today.html" title="Today in 10 photos"><span class="play" aria-hidden="true">▶</span>10<span class="lbl">photos today</span></a>
-    <button class="caption-toggle install-chip" id="installBtn" type="button" hidden>Install</button>
+    <button class="caption-toggle install-chip" id="installBtn" type="button" hidden>Get the app</button>
     <button class="caption-toggle" id="captionToggle" aria-pressed="false" aria-label="Show headlines" title="Show headlines">Aa</button>
     <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>
@@ -93,10 +97,19 @@
     <p id="toast" class="toast" role="status" hidden></p>
   </dialog>
 
-  <div class="install-tip" id="installTip" hidden role="dialog" aria-label="Install Just Visual News">
-    <p>Add Just Visual News to your Home Screen: tap <b>Share</b> <span aria-hidden="true">⎋</span>, then <b>Add to Home Screen</b>.</p>
+  <div class="install-tip" id="installTip" hidden role="dialog" aria-label="Get the app">
+    <p>Get Just Visual News on your Home Screen. <button type="button" class="link" id="installTipHow">Show me how</button></p>
     <button type="button" id="installTipClose" aria-label="Dismiss">×</button>
   </div>
+
+  <dialog class="install-sheet" id="installSheet" aria-labelledby="installTitle">
+    <img src="icon-192.png" alt="" width="64" height="64">
+    <h2 id="installTitle">Get Just Visual News as an app</h2>
+    <p class="install-lead">It opens full screen from your Home Screen or Start menu, like any other app. Free, no app store, no account.</p>
+    <ol id="installSteps"></ol>
+    <p class="install-note" id="installNote"></p>
+    <button type="button" class="chip on" id="installDone">Got it</button>
+  </dialog>
 
   <script src="app.js" type="module"></script>
   <!-- Vercel Web Analytics and Speed Insights; these only resolve on Vercel and are harmless 404s locally. -->

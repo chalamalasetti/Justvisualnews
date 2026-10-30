@@ -473,13 +473,14 @@ setInterval(renderUpdated, 60 * 1000);
 // Pick up fresh stories while the app stays open.
 setInterval(load, 10 * 60 * 1000);
 
-// Offer to install the app: Chrome, Edge and Android hand us a prompt to show
-// from a header button; on iPhone and iPad we show a one-time tip from the
-// third visit on, since Safari has no prompt of its own.
+// Get the app. Chrome and Edge (Windows, Mac, Android) hand us an install prompt,
+// which the Install button opens; everywhere else, and whenever the prompt isn't
+// on offer, the button opens step-by-step instructions for this browser.
+// On iPhone and iPad a one-time tip offers the same from the third visit.
 const installBtn = document.getElementById("installBtn");
 const installTip = document.getElementById("installTip");
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-let installEvent = null;
+const installSheet = document.getElementById("installSheet");
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const store = (k, v) => {
   try {
     return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v);
@@ -490,25 +491,97 @@ store("visits", String(visits));
 
 addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
-  installEvent = e;
-  installBtn.hidden = false;
+  window.installEvent = e;
 });
-installBtn.onclick = async () => {
-  if (!installEvent) return;
-  installEvent.prompt();
-  await installEvent.userChoice.catch(() => {});
-  installEvent = null;
+addEventListener("appinstalled", () => {
+  window.installEvent = null;
   installBtn.hidden = true;
-};
-addEventListener("appinstalled", () => (installBtn.hidden = true));
+  installSheet.close();
+});
 
-const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ua = navigator.userAgent;
+const iOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// Install steps for the browser in hand, as [steps, note].
+export function installSteps(agent = ua, ios = iOS) {
+  const k = (t) => `<span class="key">${t}</span>`;
+  if (ios) {
+    const safari = !/crios|fxios|edgios|opios/i.test(agent);
+    return [
+      [
+        safari
+          ? `Tap the Share button ${k("⬆︎")}. On newer iPhones it's inside the ${k("⋯")} button next to the address bar.`
+          : `Tap the Share button ${k("⬆︎")} in the address bar or menu.`,
+        `Scroll down and tap ${k("Add to Home Screen")}.`,
+        `Tap ${k("Add")}. The app appears on your Home Screen.`,
+      ],
+      safari ? "" : "Don't see Add to Home Screen? Open this page in Safari and try again.",
+    ];
+  }
+  if (/android/i.test(agent)) {
+    if (/samsungbrowser/i.test(agent)) {
+      return [[`Tap the menu ${k("≡")} at the bottom.`, `Tap ${k("Add page to")}, then ${k("Home screen")}.`, `Tap ${k("Add")}.`], ""];
+    }
+    if (/firefox/i.test(agent)) {
+      return [[`Tap the menu ${k("⋮")}.`, `Tap ${k("Install")} (or ${k("Add to Home screen")}).`, `Tap ${k("Add")}.`], ""];
+    }
+    return [
+      [`Tap the menu ${k("⋮")} at the top right of Chrome.`, `Tap ${k("Install app")} (or ${k("Add to Home screen")}).`, `Tap ${k("Install")}. It shows up in your app drawer.`],
+      "",
+    ];
+  }
+  if (/edg\//i.test(agent)) {
+    return [[`Click the menu ${k("…")} at the top right of Edge.`, `Choose ${k("Apps")}, then ${k("Install this site as an app")}.`, `Click ${k("Install")}. It opens from your Start menu or Dock.`], ""];
+  }
+  if (/firefox/i.test(agent)) {
+    return [[`Open this page in Chrome or Edge.`, `Click ${k("Get the app")} there.`], "Firefox on computers can't install websites as apps."];
+  }
+  if (/safari/i.test(agent) && !/chrome|chromium/i.test(agent)) {
+    return [[`In Safari's menu bar, choose ${k("File")}.`, `Choose ${k("Add to Dock")}.`, `Click ${k("Add")}.`], "Needs macOS Sonoma or later."];
+  }
+  return [
+    [`Click the install icon ${k("⊕")} at the right end of Chrome's address bar.`, `Or open the menu ${k("⋮")} → ${k("Cast, save and share")} → ${k("Install page as app")}.`, `Click ${k("Install")}. It opens from your Start menu or Dock.`],
+    "",
+  ];
+}
+
+function showInstallSheet() {
+  const [steps, note] = installSteps();
+  document.getElementById("installSteps").innerHTML = steps.map((t) => `<li><span>${t}</span></li>`).join("");
+  document.getElementById("installNote").textContent = note;
+  if (!installSheet.open) installSheet.showModal();
+}
+
+installBtn.hidden = standalone;
+installBtn.onclick = async () => {
+  const e = window.installEvent;
+  if (!e) return showInstallSheet();
+  window.installEvent = null;
+  try {
+    e.prompt();
+    const { outcome } = await e.userChoice;
+    if (outcome === "accepted") installBtn.hidden = true;
+  } catch {
+    showInstallSheet();
+  }
+};
+document.getElementById("installDone").onclick = () => installSheet.close();
+installSheet.addEventListener("click", (e) => e.target === installSheet && installSheet.close());
+
+// ?install opens the guide straight away, for "get the app" links.
+if (!standalone && new URLSearchParams(location.search).has("install")) showInstallSheet();
+
 if (iOS && !standalone && visits >= 3 && !store("installTipSeen")) {
   setTimeout(() => (installTip.hidden = false), 8000);
 }
-document.getElementById("installTipClose").onclick = () => {
+const dismissTip = () => {
   installTip.hidden = true;
   store("installTipSeen", "1");
+};
+document.getElementById("installTipClose").onclick = dismissTip;
+document.getElementById("installTipHow").onclick = () => {
+  dismissTip();
+  showInstallSheet();
 };
 
 if ("serviceWorker" in navigator) {
