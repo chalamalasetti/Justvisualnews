@@ -335,7 +335,7 @@ function render(r) {
       dosBlock(r),
     );
     const c = w.current ?? {};
-    store("localCard", JSON.stringify({ zip: r.place.zip, city: r.place.city, temp: Math.round(c.temperature_2m), icon: sky(c.weather_code, c.is_day).icon }));
+    store("localCard", JSON.stringify({ zip: r.place.zip, city: r.place.city, lat: +r.place.lat, lon: +r.place.lon, temp: Math.round(c.temperature_2m), icon: sky(c.weather_code, c.is_day).icon }));
   } else {
     parts.push(el("p", { className: "empty", textContent: `Weather for ${r.place.city} isn't loading right now. News is below.` }));
   }
