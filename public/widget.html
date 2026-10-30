@@ -79,7 +79,7 @@
     fetch("data/news.json")
       .then((r) => r.json())
       .then((d) => {
-        for (const c of d.categories ?? []) document.getElementById("cat").append(new Option(c[0].toUpperCase() + c.slice(1), c));
+        for (const c of (d.categories ?? []).filter((c) => c !== "good")) document.getElementById("cat").append(new Option(c[0].toUpperCase() + c.slice(1), c));
       })
       .catch(() => {});
 

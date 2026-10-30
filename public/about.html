@@ -72,6 +72,12 @@
       <p>If a photo or a summary on our site is wrong, misattributed or shouldn't be here, please <a href="https://github.com/chalamalasetti/Justvisualnews/issues/new?title=Correction:%20" target="_blank" rel="noopener">tell us on GitHub</a> and we'll fix it.</p>
     </section>
 
+    <section id="calm">
+      <h2>Calm by design</h2>
+      <p>The news can be hard to look at. When a story's own words suggest its photo may show injury or violence, the photo starts blurred and you tap to see it. The "Good news" section collects stories about discoveries, rescues, records and things going right.</p>
+      <label class="about-toggle"><input type="checkbox" id="blurPref" checked> Blur sensitive photos until I tap them</label>
+    </section>
+
     <section>
       <h2>What we never do</h2>
       <ul>
@@ -83,6 +89,10 @@
   </main>
 
   <script type="module">
+    import { blurOn, setBlur } from "./calm.js";
+    const pref = document.getElementById("blurPref");
+    pref.checked = blurOn();
+    pref.onchange = () => setBlur(pref.checked);
     const list = document.getElementById("sourceList");
     try {
       const { stories, updated } = await fetch("data/news.json", { cache: "no-cache" }).then((r) => r.json());
