@@ -47,6 +47,14 @@
     <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>
 
+  <section id="moment" class="moment" aria-label="Today" hidden>
+    <div class="mo-head">
+      <p class="mo-sky" aria-live="polite"></p>
+      <button type="button" class="mo-hide" aria-label="Show or hide today's moment" title="Show or hide">⌃</button>
+    </div>
+    <div class="mo-row"></div>
+    <p class="mo-credit-line" hidden>Picture and history from <a href="https://en.wikipedia.org/wiki/Main_Page" target="_blank" rel="noopener">Wikipedia</a> and <a href="https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day" target="_blank" rel="noopener">Wikimedia Commons</a> · weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+  </section>
   <section id="following" class="brief follow" aria-label="Stories you follow" hidden></section>
   <section id="briefing" class="brief" aria-labelledby="briefTitle" hidden></section>
 
@@ -115,6 +123,7 @@
     <button type="button" class="chip on" id="installDone">Got it</button>
   </dialog>
 
+  <script src="moment.js" type="module"></script>
   <script src="briefing.js" type="module"></script>
   <script src="app.js" type="module"></script>
   <!-- Vercel Web Analytics and Speed Insights; these only resolve on Vercel and are harmless 404s locally. -->
