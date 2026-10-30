@@ -27,7 +27,8 @@ export async function describeImage(buf) {
   return { color: hex(dominant), ratio: width && height ? Math.round((height / width) * 1000) / 1000 : null };
 }
 
-async function previousLooks(outPath, offline) {
+// The last published news.json: from the live site, or locally the last file written.
+export async function previousNews(outPath, offline) {
   const site = siteOrigin();
   let data = null;
   if (site && !offline) {
@@ -41,6 +42,10 @@ async function previousLooks(outPath, offline) {
       data = JSON.parse(await readFile(outPath, "utf8"));
     } catch {}
   }
+  return data;
+}
+
+function previousLooks(data) {
   const looks = new Map();
   for (const s of data?.stories ?? []) if (s.color) looks.set(s.image, { color: s.color, ratio: s.ratio ?? null });
   return looks;
@@ -54,8 +59,8 @@ async function fetchImage(url) {
 }
 
 // Adds `color` (and `ratio` when known) to stories in place. Never throws.
-export async function addLooks(stories, { outPath, offline = false } = {}) {
-  const known = await previousLooks(outPath, offline);
+export async function addLooks(stories, { outPath, offline = false, previous } = {}) {
+  const known = previousLooks(previous === undefined ? await previousNews(outPath, offline) : previous);
   let reused = 0;
   for (const s of stories) {
     const look = known.get(s.image);

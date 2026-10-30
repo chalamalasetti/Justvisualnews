@@ -231,6 +231,7 @@ function describe(e) {
     title: lead.title,
     image: lead.image,
     ...(lead.color && { color: lead.color }),
+    ...(lead.revised && { revised: lead.revised }),
     category: e.category,
     ...(place && { place }),
     summary: withSummary?.summary ?? "",

@@ -26,6 +26,7 @@ const viewer = document.getElementById("viewer");
 const viewerImg = document.getElementById("viewerImg");
 const viewerMeta = document.getElementById("viewerMeta");
 const viewerTitle = document.getElementById("viewerTitle");
+const viewerRevised = document.getElementById("viewerRevised");
 const viewerLink = document.getElementById("viewerLink");
 const viewerCount = document.getElementById("viewerCount");
 const ambient = document.getElementById("ambient");
@@ -256,6 +257,9 @@ function open(i) {
   viewerMeta.textContent = `${ICONS[s.category] ?? ""} ${s.source} · ${ago(s.published)}`;
   viewerCount.textContent = `${current + 1} / ${visible.length}`;
   viewerTitle.textContent = s.title;
+  // A corrections note when the publisher changed the headline after we first showed it.
+  viewerRevised.hidden = !s.revised;
+  if (s.revised) viewerRevised.textContent = `Headline updated by ${s.source} ${ago(s.revised.at)} ago. It was: “${s.revised.was}”`;
   viewerLink.href = s.link;
   const translated = translatedLink(s.link);
   viewerTranslate.hidden = !translated;
