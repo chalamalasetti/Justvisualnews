@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reports, uncertainties, namesIn, backgroundTopic, wikipediaBackground, explain } from "../scripts/explain.mjs";
+import { reports, uncertainties, namesIn, backgroundTopic, wikipediaBackground, wikipediaEvent, isEventArticle, explain } from "../scripts/explain.mjs";
 
 const members = [
   { source: "The Guardian", link: "https://g/1", title: "Erin Patterson to die in prison after losing appeal against mushroom murder convictions", summary: "The court of appeal in Victoria upheld all three murder convictions on Thursday." },
@@ -17,7 +17,9 @@ test("names come from sentence-case headlines only", () => {
 
 test("background topic is the name the outlets share", () => {
   assert.equal(backgroundTopic(members, "Australia"), "Erin Patterson");
-  assert.equal(backgroundTopic([{ title: "Floods hit the south", summary: "" }], "Brazil"), "Brazil");
+  // A country alone is never the background: it says where, not what happened.
+  assert.equal(backgroundTopic([{ title: "Floods hit the south", summary: "" }], "Brazil"), null);
+  assert.equal(backgroundTopic([{ title: "Train crash in Spain kills 21" }, { title: "Spain mourns after high-speed train crash" }], "Spain"), null);
   const stewart = [
     { title: "Sir Patrick Stewart: Actor who moved between Star Trek and Shakespeare" },
     { title: "Patrick Stewart, Star Trek actor and thespian, dies aged 86" },
@@ -61,4 +63,24 @@ test("explain fills every layer and stays offline when asked", async () => {
   assert.equal(items[0].reports.length, 2);
   assert.equal(items[0].uncertain.length, 1);
   assert.equal(items[0].background, undefined);
+});
+
+test("event articles need the place and matching words, not just the country", () => {
+  const ctx = { keywords: ["train", "crash", "spain", "kill"], place: "Spain", year: 2026 };
+  assert.ok(isEventArticle({ title: "2026 Adamuz train derailment", snippet: "high-speed train derailed near Adamuz, <span>Spain</span>" }, ctx));
+  assert.ok(!isEventArticle({ title: "Spain", snippet: "Spain is a country" }, ctx));
+  assert.ok(!isEventArticle({ title: "Rail transport in Spain", snippet: "Spain has a train network" }, ctx));
+  assert.ok(!isEventArticle({ title: "2026 Lisbon train crash", snippet: "Portugal" }, ctx), "wrong place");
+  assert.ok(isEventArticle({ title: "Santiago de Compostela train crash", snippet: "Spain, 2013" }, ctx), "two shared words is enough");
+});
+
+test("event background prefers Wikipedia's article on the event", async () => {
+  const fake = async (url) =>
+    url.includes("list=search")
+      ? { query: { search: [{ title: "Spain", snippet: "" }, { title: "2026 Adamuz train derailment", snippet: "in Spain" }] } }
+      : { title: "2026 Adamuz train derailment", type: "standard", extract: "On 18 January 2026 a high-speed train derailed near Adamuz, Spain.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/2026_Adamuz_train_derailment" } } };
+  const bg = await wikipediaEvent({ keywords: ["train", "crash", "spain"], place: "Spain" }, { fetchJson: fake, now: Date.parse("2026-10-30") });
+  assert.equal(bg.topic, "2026 Adamuz train derailment");
+  const none = async () => ({ query: { search: [{ title: "Spain", snippet: "" }] } });
+  assert.equal(await wikipediaEvent({ keywords: ["train", "crash"], place: "Spain" }, { fetchJson: none }), null);
 });
