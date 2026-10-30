@@ -1,0 +1,37 @@
+name: Weekly page check
+
+# Every Monday morning, opens every page of the live site on a phone-sized and
+# a desktop-sized screen and fails if a page has a script error, a broken
+# request to our own site, sideways scrolling, or comes up empty. Screenshots
+# of every page are attached to the run. Also runnable by hand.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Site address
+        default: https://justvisualnews.vercel.app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Check every page
+        run: node scripts/page-check.mjs "${{ inputs.site || 'https://justvisualnews.vercel.app' }}" page-check
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-check-screenshots
+          path: page-check/
+          retention-days: 30
