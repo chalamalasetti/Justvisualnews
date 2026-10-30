@@ -71,6 +71,7 @@
     <a class="feature f-reel" href="reel.html"><span class="f-ico" aria-hidden="true">🎬</span><span class="f-txt"><b data-i18n="reelT">World in 60s</b><span data-i18n="reelS">Today as a vertical reel</span></span><span class="f-new">NEW</span></a>
     <a class="feature f-today" href="today.html"><span class="f-ico" aria-hidden="true">▶</span><span class="f-txt"><b data-i18n="todayT">Today in 10</b><span data-i18n="todayS">The day in ten photos</span></span></a>
     <a class="feature f-map" href="map.html"><span class="f-ico" aria-hidden="true">🗺</span><span class="f-txt"><b data-i18n="mapT">News map</b><span data-i18n="mapS">Where today's photos are from</span></span></a>
+    <button class="feature f-remind" id="remindCard" type="button" hidden><span class="f-ico" aria-hidden="true">🔔</span><span class="f-txt"><b>Morning briefing</b><span id="remindState">A nudge at the time you pick</span></span></button>
     <a class="feature f-about" href="about.html"><span class="f-ico" aria-hidden="true">🧭</span><span class="f-txt"><b data-i18n="aboutT">How we pick stories</b><span data-i18n="aboutS">Sources, ranking, corrections</span></span></a>
     <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b data-i18n="widgetT">Get the widget</b><span data-i18n="widgetS">Put us on your site, free</span></span></a>
     <label class="feature f-lang"><span class="f-ico" aria-hidden="true">🌐</span><span class="f-txt"><b data-i18n="lang">Language</b><select id="langPick" aria-label="Language"></select></span></label>
@@ -119,6 +120,21 @@
     <button type="button" id="installTipClose" aria-label="Dismiss">×</button>
   </div>
 
+  <dialog class="install-sheet remind-sheet" id="remindSheet" aria-labelledby="remindTitle">
+    <form method="dialog" id="remindForm">
+      <p class="remind-bell" aria-hidden="true">🔔</p>
+      <h2 id="remindTitle">Your 3-minute briefing, every morning</h2>
+      <p class="install-lead">Pick a time and we'll send one quiet notification a day: "Your 3-minute briefing is ready". No account, no email. Turn it off here any time.</p>
+      <label class="remind-time">Remind me at <input type="time" id="remindTime" value="07:30" required></label>
+      <p class="install-note" id="remindNote"></p>
+      <div class="remind-actions">
+        <button type="button" class="chip" id="remindOff" hidden>Turn off</button>
+        <button type="button" class="chip" id="remindCancel">Not now</button>
+        <button type="submit" class="chip on" id="remindOn">Turn on</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="install-sheet" id="installSheet" aria-labelledby="installTitle">
     <img src="icon-192.png" alt="" width="64" height="64">
     <h2 id="installTitle">Get Just Visual News as an app</h2>
@@ -129,6 +145,7 @@
   </dialog>
 
   <script src="moment.js" type="module"></script>
+  <script src="remind.js" type="module"></script>
   <script src="briefing.js" type="module"></script>
   <script src="app.js" type="module"></script>
   <!-- Vercel Web Analytics and Speed Insights; these only resolve on Vercel and are harmless 404s locally. -->

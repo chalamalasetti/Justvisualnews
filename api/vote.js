@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 
 const DAY_S = 24 * 60 * 60;
 
-function redis(env = process.env) {
+export function redis(env = process.env) {
   const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
   const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;

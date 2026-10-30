@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "fast-xml-parser": "4.5.0",
-    "sharp": "0.33.5"
+    "sharp": "0.33.5",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "d3-geo": "3.1.1",

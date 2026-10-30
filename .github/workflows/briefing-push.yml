@@ -1,0 +1,17 @@
+name: Morning briefing notifications
+
+# Every 15 minutes, asks the site to send the "Your 3-minute briefing is ready"
+# notifications that are due (each reader picks their own time). The site keeps
+# track of who already got today's, so extra or late runs are harmless.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send due notifications
+        run: curl -fsS "https://justvisualnews.vercel.app/api/push?send=1"
