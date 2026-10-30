@@ -32,3 +32,16 @@ test("developments: only new ones, same update from several outlets folded", () 
   assert.equal(d.length, 2);
   assert.deepEqual(d[0].also, ["The Guardian"]);
 });
+
+test("compare headlines: highlight words unique to one outlet, flag different figures", async () => {
+  globalThis.document ??= { getElementById: () => null };
+  const { compareHeadlines } = await import("../public/briefing.js");
+  const { rows, figures } = compareHeadlines([
+    { source: "BBC", title: "Russian drone attack on Ukrainian train station kills at least 14" },
+    { source: "NYTimes", title: "Russian Strike on Ukrainian Train Station Kills 15" },
+  ]);
+  const unique = (r) => r.parts.filter((p) => p.unique).map((p) => p.tok);
+  assert.deepEqual(unique(rows[0]), ["drone", "attack", "least"]);
+  assert.deepEqual(unique(rows[1]), ["Strike"]);
+  assert.deepEqual(figures, [{ source: "BBC", figures: ["14"] }, { source: "NYTimes", figures: ["15"] }]);
+});
