@@ -5,11 +5,14 @@
 //   map       every country the outlets mention, pinned with the sentence that names it
 //   numbers   the figures outlets report, as bars when several count the same thing
 //   actors    the people and organisations named, joined when one sentence names both
+//   compare   satellite views of the place before and after a flood, fire, quake or
+//             storm, on the real dates the satellite passed (scripts/compare.mjs)
 // A story only offers "Explain visually" when it has enough of these to be worth it.
 
 import { cleanSummary, keywords } from "./briefing.mjs";
 import { namesIn } from "./explain.mjs";
 import { placesIn, COUNTRIES } from "./places.mjs";
+import { beforeAfter } from "./compare.mjs";
 
 const UA = "JustVisualNews/0.1 (+https://github.com/chalamalasetti/Justvisualnews)";
 const NOTE_MAX = 170;
@@ -272,7 +275,7 @@ export async function wikipediaText(title, { fetchJson = getJson } = {}) {
 }
 
 // Adds item.visual to each briefing item that has enough to show.
-export async function visualize(items, { offline = false, fetchJson, history = [], now = Date.now() } = {}) {
+export async function visualize(items, { offline = false, fetchJson, fetchImage, history = [], archive = [], now = Date.now() } = {}) {
   await Promise.all(
     items.map(async (item) => {
       const members = item.members ?? [];
@@ -287,9 +290,12 @@ export async function visualize(items, { offline = false, fetchJson, history = [
       if (n) visual.numbers = n;
       const a = actors(members);
       if (a) visual.actors = a;
+      const c = offline ? null : await beforeAfter(item, { fetchJson, fetchImage, now, archive }).catch(() => null);
+      if (c) visual.compare = c;
       const kinds = Object.keys(visual).length;
-      // A complex story: two kinds of picture, or one when several outlets are covering it.
-      if (kinds >= 2 || (kinds === 1 && (item.sourceCount ?? 1) >= 3)) item.visual = visual;
+      // A complex story: two kinds of picture, or one when several outlets are covering
+      // it. A before-and-after is worth showing on its own.
+      if (kinds >= 2 || (kinds === 1 && ((item.sourceCount ?? 1) >= 3 || c))) item.visual = visual;
     }),
   );
   return items;
