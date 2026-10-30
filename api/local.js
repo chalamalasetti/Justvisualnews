@@ -36,6 +36,9 @@ async function get(url, { json = true, headers = {} } = {}) {
   return json ? res.json() : res.text();
 }
 
+// Open-Meteo now and then takes a few seconds too long; one more try usually lands.
+const retry = (fn) => fn().catch(fn);
+
 // --- Place ---------------------------------------------------------------
 
 export function parsePlace(zip, body) {
@@ -284,8 +287,14 @@ async function fillImages(stories) {
 
 async function localNews(place) {
   const q = `"${place.city}" ${place.state}`;
+  const bingSearch = (query) => get(`https://www.bing.com/news/search?${new URLSearchParams({ q: query, format: "rss", setlang: "en-us", cc: "us" })}`, { json: false }).then(parseBing);
+  // Bing brings the photos but finds few stories for some phrasings, so ask it two ways.
   const [bing, google] = await Promise.allSettled([
-    get(`https://www.bing.com/news/search?${new URLSearchParams({ q, format: "rss", setlang: "en-us", cc: "us" })}`, { json: false }).then(parseBing),
+    Promise.allSettled([bingSearch(q), bingSearch(`${place.city} ${place.stateName}`)]).then((rs) => {
+      const ok = rs.filter((r) => r.status === "fulfilled").flatMap((r) => r.value);
+      if (!ok.length && rs.every((r) => r.status === "rejected")) throw rs[0].reason;
+      return ok;
+    }),
     get(`https://news.google.com/rss/search?${new URLSearchParams({ q: `${q} when:7d`, hl: "en-US", gl: "US", ceid: "US:en" })}`, { json: false }).then(parseGoogle),
   ]);
   const lists = [bing, google].map((r) => (r.status === "fulfilled" ? r.value : []));
@@ -302,8 +311,8 @@ export async function localReport(zip) {
   const place = parsePlace(zip, await get(`https://api.zippopotam.us/us/${zip}`).catch((e) => (e.status === 404 ? null : Promise.reject(e))));
   if (!place) return null;
   const [weather, air, alerts, nws, news] = await Promise.allSettled([
-    get(forecastUrl(place)).then(parseForecast),
-    get(airUrl(place)).then(parseAir),
+    retry(() => get(forecastUrl(place))).then(parseForecast),
+    retry(() => get(airUrl(place))).then(parseAir),
     get(`https://api.weather.gov/alerts/active?point=${place.lat.toFixed(4)},${place.lon.toFixed(4)}`, { headers: NWS }).then(parseAlerts),
     nwsForecast(place),
     localNews(place),

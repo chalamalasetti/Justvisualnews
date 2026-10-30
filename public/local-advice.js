@@ -199,7 +199,8 @@ export function dosAndDonts(w, air, alerts = []) {
   if ((t.uv_index_max ?? 0) >= 6) (dos.push(`Wear SPF 30+ and reapply every 2 hours (UV peaks at ${Math.round(t.uv_index_max)})`), donts.push("Don't sunbathe in the middle of the day"));
   if ((air?.aqiMaxToday ?? air?.aqi ?? 0) > 100) (dos.push("Keep windows shut and run an air purifier if you have one"), donts.push("Don't go for a long run or do hard work outside"));
   if (dew >= 68) donts.push("Don't over-exert yourself: sweat won't cool you well in this humidity");
-  if (!wet.need || wet.need === "no") {
+  // Outdoor suggestions only while there's daylight left.
+  if (wet.need === "no" && rest.some((h) => h.is_day)) {
     const hi = t.temperature_2m_max ?? 0;
     if (hi >= 60 && hi <= 82 && (air?.aqi ?? 0) <= 100) dos.push("Good day to be outside: walk, cycle or air out the house");
     if (hi >= 50) dos.push("Dry day: a good time for laundry on the line or yard work");
