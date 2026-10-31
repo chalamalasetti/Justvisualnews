@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import handler, { isDue, localNow, validTime, validZone, sendDue } from "../api/push.js";
+import handler, { isDue, localNow, validTime, validZone, sendDue, isQuiet, alertsLeft, cleanFollows, followMatches, pickBreaking, followNews } from "../api/push.js";
 
 // 2026-10-30 12:10 UTC = 07:10 in Chicago (CDT), 12:10 in London (GMT).
 const NOW = Date.parse("2026-10-30T12:10:00Z");
@@ -40,8 +40,8 @@ test("sendDue sends what's due, marks it, and drops dead subscriptions", async (
     if (sub.endpoint.endsWith("/b")) throw Object.assign(new Error("gone"), { statusCode: 410 });
     sent.push([sub.endpoint, JSON.parse(payload)]);
   };
-  const out = await sendDue(db, { origin: "http://127.0.0.1:9", now: NOW, send });
-  assert.deepEqual(out, { checked: 3, sent: 1, removed: 1 });
+  const out = await sendDue(db, { origin: "http://127.0.0.1:9", now: NOW, send, data: async () => null });
+  assert.deepEqual(out, { checked: 3, sent: 1, removed: 1, breaking: null });
   assert.equal(sent[0][1].title, "Your 3-minute briefing is ready");
   assert.equal(JSON.parse(subs.get("a")).last, "2026-10-30");
   assert.ok(!subs.has("b"));
@@ -54,4 +54,124 @@ test("push API says disabled when no database is connected", async () => {
   const res = { writeHead: () => res, end: (b) => (body = JSON.parse(b)) };
   await handler({ method: "GET", url: "/api/push", headers: {} }, res);
   assert.deepEqual(body, { enabled: false });
+});
+
+// A fake Redis with one hash of subscriptions and plain keys.
+function fakeDb(subs, store = new Map()) {
+  store.set("push:vapid", JSON.stringify({ publicKey: "pub", privateKey: "priv" }));
+  return async (...cmds) =>
+    cmds.map(([op, key, ...rest]) => {
+      if (op === "GET") return store.get(key) ?? null;
+      if (op === "SET") return store.set(key, rest[0]) && "OK";
+      if (op === "HGETALL") return [...subs].flat();
+      if (op === "HSET") return subs.set(rest[0], rest[1]) && 1;
+      if (op === "HDEL") return subs.delete(rest[0]) ? 1 : 0;
+      return null;
+    });
+}
+
+test("alerts stay quiet overnight and respect the daily cap", () => {
+  assert.equal(isQuiet("America/Chicago", NOW), false, "07:10 is after 7am");
+  assert.equal(isQuiet("Australia/Sydney", NOW), true, "23:10 in Sydney");
+  assert.equal(alertsLeft({ tz: "America/Chicago", max: 3 }, NOW), 3);
+  assert.equal(alertsLeft({ tz: "America/Chicago", max: 3, sent: { date: "2026-10-30", n: 3 } }, NOW), 0);
+  assert.equal(alertsLeft({ tz: "America/Chicago", max: 1, sent: { date: "2026-10-29", n: 1 } }, NOW), 1, "yesterday's count doesn't carry over");
+});
+
+test("follows are cleaned and matched", () => {
+  const clean = cleanFollows([
+    { type: "story", words: ["erin", "patterson", "appeal"], value: "Erin Patterson appeal", since: 1 },
+    { type: "story", words: ["one"] },
+    { type: "evil", value: "x" },
+    { type: "name", value: "Rome", label: "Rome, Italy" },
+    { type: "place", value: "Japan" },
+  ]);
+  assert.equal(clean.length, 3);
+  assert.deepEqual(Object.keys(clean[0]).sort(), ["label", "type", "value", "words"]);
+  const rome = clean[1];
+  assert.ok(followMatches(rome, { title: "Floods close Rome's metro" }));
+  assert.ok(!followMatches(rome, { title: "Romeo and Juliet returns" }));
+  assert.ok(followMatches(clean[2], { title: "Anything", place: "Japan" }));
+  assert.ok(followMatches(clean[0], { title: "Erin Patterson loses appeal" }));
+});
+
+const LATER = Date.parse("2026-10-30T14:00:00Z");
+const bigEvent = (extra = {}) => ({ id: "ev1", title: "Strong quake hits Turkey", image: "https://img/q.jpg", sourceCount: 7, first: "2026-10-30T12:30:00Z", storyIds: ["ev1", "ev2"], ...extra });
+
+test("breaking news needs many outlets, a fresh start, and is sent once", () => {
+  const b = { items: [bigEvent({ id: "old", storyIds: ["old"], first: "2026-10-29T12:00:00Z" }), bigEvent({ id: "small", storyIds: ["small"], sourceCount: 2 }), bigEvent()] };
+  assert.equal(pickBreaking(b, [], LATER).id, "ev1");
+  assert.equal(pickBreaking(b, ["ev2"], LATER), null, "already sent under another lead story");
+  assert.equal(pickBreaking({ items: [bigEvent({ graphic: true })] }, [], LATER), null);
+});
+
+test("follow alerts fold several new stories into one", () => {
+  const follows = [{ type: "place", value: "Japan", label: "Japan" }];
+  const stories = [
+    { id: "a1", title: "Tokyo marathon", place: "Japan", published: "2026-10-30T13:00:00Z", image: "https://img/a" },
+    { id: "a2", title: "Osaka expo", place: "Japan", published: "2026-10-30T13:30:00Z", image: "https://img/b" },
+    { id: "a3", title: "Old Japan story", place: "Japan", published: "2026-10-29T13:30:00Z" },
+    { id: "a4", title: "Paris rain", place: "France", published: "2026-10-30T13:40:00Z" },
+  ];
+  const alert = followNews(follows, stories, Date.parse("2026-10-30T12:00:00Z"));
+  assert.equal(alert.title, "New on Japan");
+  assert.equal(alert.body, "Osaka expo (and 1 more)");
+  assert.equal(alert.url, "/?s=a2&from=push");
+  assert.equal(followNews(follows, stories, LATER), null);
+});
+
+test("sendDue sends breaking news and follow alerts, once, within limits", async () => {
+  const sub = (extra) => JSON.stringify({ subscription: { endpoint: "https://push/x" }, time: null, tz: "America/Chicago", max: 3, fsince: Date.parse("2026-10-30T12:00:00Z"), ...extra });
+  const subs = new Map([
+    ["breaker", sub({ breaking: true })],
+    ["follower", sub({ follows: [{ type: "place", value: "Turkey", label: "Turkey" }] })],
+    ["capped", sub({ breaking: true, max: 1, sent: { date: "2026-10-30", n: 1 } })],
+    ["night", sub({ breaking: true, tz: "Asia/Tokyo" })],
+  ]);
+  const db = fakeDb(subs);
+  const data = async (_, file) =>
+    file === "briefing.json" ? { items: [bigEvent()] } : { stories: [{ id: "t1", title: "Rescuers search rubble", place: "Turkey", published: "2026-10-30T13:00:00Z", image: "https://img/t" }] };
+  const got = [];
+  const send = async (s, payload) => got.push(JSON.parse(payload));
+  const out = await sendDue(db, { origin: "http://x", now: LATER, send, data });
+  assert.equal(out.breaking, "Strong quake hits Turkey");
+  assert.equal(out.sent, 2);
+  assert.deepEqual(got.map((p) => p.tag).sort(), ["breaking-ev1", "follow"]);
+  assert.equal(got.find((p) => p.tag === "follow").title, "New on Turkey");
+  assert.equal(JSON.parse(subs.get("breaker")).sent.n, 1);
+  assert.equal(JSON.parse(subs.get("follower")).fsince, LATER);
+
+  got.length = 0;
+  const again = await sendDue(db, { origin: "http://x", now: LATER + 15 * 60_000, send, data });
+  assert.equal(again.sent, 0, "nothing new on the next run");
+});
+
+test("saving settings: everything off removes the reader", async () => {
+  process.env.KV_REST_API_URL = "http://redis.test";
+  process.env.KV_REST_API_TOKEN = "t";
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const cmds = JSON.parse(init.body);
+    calls.push(...cmds);
+    return new Response(JSON.stringify(cmds.map(() => ({ result: null }))));
+  };
+  const run = async (body) => {
+    let out;
+    const res = { writeHead: () => res, end: (b) => (out = JSON.parse(b)) };
+    await handler({ method: "POST", url: "/api/push", headers: { host: "x" }, body }, res);
+    return out;
+  };
+  try {
+    const subscription = { endpoint: "https://push/z", keys: { p256dh: "p", auth: "a" } };
+    const on = await run({ subscription, tz: "America/Chicago", time: null, breaking: true, follows: [{ type: "topic", value: "science" }], max: 5 });
+    assert.deepEqual(on, { ok: true, time: null, breaking: true, follows: 1, max: 5 });
+    const off = await run({ subscription, tz: "America/Chicago", time: null, breaking: false, follows: [] });
+    assert.deepEqual(off, { ok: true, off: true });
+    assert.ok(calls.some((c) => c[0] === "HDEL"));
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+  }
 });

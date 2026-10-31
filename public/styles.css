@@ -1865,13 +1865,21 @@ body.topic-on .moment { display: none; }
 .about-sources { columns: 2; padding-left: 18px; }
 @media (max-width: 520px) { .about-sources { columns: 1; } }
 
-/* Morning briefing notification (public/remind.js). */
+/* Notifications: morning briefing, breaking news, follows (public/remind.js). */
 button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .f-remind { background: linear-gradient(135deg, #f59e0b, #ec4899); }
 .f-about { background: linear-gradient(135deg, #475569, #0f766e); }
 .remind-bell { margin: 0; font-size: 40px; }
 .remind-time { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 14px; }
 .remind-time input { font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
+.remind-kinds { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.remind-kind { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--chip); cursor: pointer; }
+.remind-kind > input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.remind-kind b { display: block; }
+.remind-kind small { display: block; opacity: 0.75; font-size: 13px; line-height: 1.4; }
+.remind-kind small input { font: inherit; padding: 1px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg, transparent); color: var(--fg); }
+.remind-max { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 8px; }
+.remind-max select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
 .remind-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 
 /* Calm by design (public/calm.js): sensitive photos start blurred, tap to reveal. */

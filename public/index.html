@@ -73,7 +73,7 @@
     <a class="feature f-reel" href="reel.html"><span class="f-ico" aria-hidden="true">🎬</span><span class="f-txt"><b data-i18n="reelT">World in 60s</b><span data-i18n="reelS">Today as a vertical reel</span></span><span class="f-new">NEW</span></a>
     <a class="feature f-today" href="today.html"><span class="f-ico" aria-hidden="true">▶</span><span class="f-txt"><b data-i18n="todayT">Today in 10</b><span data-i18n="todayS">The day in ten photos</span></span></a>
     <a class="feature f-map" href="map.html"><span class="f-ico" aria-hidden="true">🗺</span><span class="f-txt"><b data-i18n="mapT">News map</b><span data-i18n="mapS">Where today's photos are from</span></span></a>
-    <button class="feature f-remind" id="remindCard" type="button" hidden><span class="f-ico" aria-hidden="true">🔔</span><span class="f-txt"><b>Morning briefing</b><span id="remindState">A nudge at the time you pick</span></span></button>
+    <button class="feature f-remind" id="remindCard" type="button" hidden><span class="f-ico" aria-hidden="true">🔔</span><span class="f-txt"><b>Notifications</b><span id="remindState">Briefing, breaking news, follows</span></span></button>
     <a class="feature f-about" href="about.html"><span class="f-ico" aria-hidden="true">🧭</span><span class="f-txt"><b data-i18n="aboutT">How we pick stories</b><span data-i18n="aboutS">Sources, ranking, corrections</span></span></a>
     <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b data-i18n="widgetT">Get the widget</b><span data-i18n="widgetS">Put us on your site, free</span></span></a>
     <label class="feature f-lang"><span class="f-ico" aria-hidden="true">🌐</span><span class="f-txt"><b data-i18n="lang">Language</b><select id="langPick" aria-label="Language"></select></span></label>
@@ -125,12 +125,17 @@
   <dialog class="install-sheet remind-sheet" id="remindSheet" aria-labelledby="remindTitle">
     <form method="dialog" id="remindForm">
       <p class="remind-bell" aria-hidden="true">🔔</p>
-      <h2 id="remindTitle">Your 3-minute briefing, every morning</h2>
-      <p class="install-lead">Pick a time and we'll send one quiet notification a day: "Your 3-minute briefing is ready". No account, no email. Turn it off here any time.</p>
-      <label class="remind-time">Remind me at <input type="time" id="remindTime" value="07:30" required></label>
+      <h2 id="remindTitle">Notifications</h2>
+      <p class="install-lead">Pick what's worth a ping. No account, no email. Alerts never come between 10pm and 7am, and you can turn them off here any time.</p>
+      <fieldset class="remind-kinds">
+        <label class="remind-kind"><input type="checkbox" id="remindMorning" checked><span><b>🌅 Morning briefing</b><small>"Your 3-minute briefing is ready", once a day at <input type="time" id="remindTime" value="07:30"></small></span></label>
+        <label class="remind-kind"><input type="checkbox" id="remindBreaking"><span><b>⚡ Big breaking stories</b><small>Only when a new story has 5 or more newsrooms leading with it</small></span></label>
+        <label class="remind-kind"><input type="checkbox" id="remindFollows"><span><b>📌 Stories and places I follow</b><small id="remindFollowsNote">New photos on what you follow and your places</small></span></label>
+      </fieldset>
+      <label class="remind-max">Breaking and follow alerts: at most <select id="remindMax"><option value="1">1 alert</option><option value="3" selected>3 alerts</option><option value="5">5 alerts</option></select> a day</label>
       <p class="install-note" id="remindNote"></p>
       <div class="remind-actions">
-        <button type="button" class="chip" id="remindOff" hidden>Turn off</button>
+        <button type="button" class="chip" id="remindOff" hidden>Turn all off</button>
         <button type="button" class="chip" id="remindCancel">Not now</button>
         <button type="submit" class="chip on" id="remindOn">Turn on</button>
       </div>

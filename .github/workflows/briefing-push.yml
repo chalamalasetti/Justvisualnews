@@ -1,8 +1,9 @@
-name: Morning briefing notifications
+name: Notifications
 
-# Every 15 minutes, asks the site to send the "Your 3-minute briefing is ready"
-# notifications that are due (each reader picks their own time). The site keeps
-# track of who already got today's, so extra or late runs are harmless.
+# Every 15 minutes, asks the site to send the notifications that are due: the
+# "Your 3-minute briefing is ready" ping (each reader picks their own time), big
+# breaking stories, and news on what readers follow. The site keeps track of what
+# each reader already got, so extra or late runs are harmless.
 
 on:
   schedule:
