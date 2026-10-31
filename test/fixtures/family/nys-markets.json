@@ -1,0 +1,38 @@
+[
+ {
+  "county": "Kings",
+  "market_name": "4th Ave Sunset Park Greenmarket",
+  "market_location": "4th Ave & 60th St",
+  "address_line_1": "4th Ave and 60th St",
+  "city": "Brooklyn",
+  "state": "NY",
+  "zip": "11220",
+  "contact": "(removed in fixture)",
+  "phone": "0000000000",
+  "market_link": {
+   "url": "http://www.grownyc.org/greenmarket"
+  },
+  "operation_hours": "Sat 8am-3pm",
+  "operation_season": "July 18-November 21",
+  "operation_months_code": "M",
+  "snap_status": "Y"
+ },
+ {
+  "county": "Kings",
+  "market_name": "7th Ave. Sunset Park Greenmarket",
+  "market_location": "7th Ave & 44th St",
+  "address_line_1": "602 44th Street",
+  "city": "Brooklyn",
+  "state": "NY",
+  "zip": "11220",
+  "contact": "(removed in fixture)",
+  "phone": "0000000000",
+  "market_link": {
+   "url": "http://www.grownyc.org/greenmarket"
+  },
+  "operation_hours": "Sat 8am-3pm",
+  "operation_season": "Year-round",
+  "operation_months_code": "YR",
+  "snap_status": "Y"
+ }
+]

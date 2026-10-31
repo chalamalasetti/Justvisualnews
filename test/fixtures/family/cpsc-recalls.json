@@ -1,0 +1,83 @@
+[
+ {
+  "RecallID": 27055,
+  "RecallNumber": "27055",
+  "RecallDate": "2026-10-29T00:00:00",
+  "Description": "This recall involves Bodum 8-cup and 12-cup French Press coffee makers with replaceable glass carafes.",
+  "URL": "https://cpsc.gov/Recalls/2027/Bodum-USA-Recalls-5-9-Million-French-Press-Coffee-Makers-with-Replaceable-Glass-Carafes-Due-to-Risk-of-Serious-Burn-Injury",
+  "Title": "Bodum USA Recalls 5.9 Million French Press Coffee Makers with Replaceable Glass Carafes Due to Risk of Serious Burn Injury",
+  "ConsumerContact": "(not stored)",
+  "Products": [
+   {
+    "Name": "Bodum French Press coffee makers",
+    "Model": "",
+    "Type": "Unpowered Coffee Makers or Teapots",
+    "NumberOfUnits": "5.9 million"
+   }
+  ],
+  "Hazards": [
+   {
+    "Name": "The carafe can unexpectedly break during use."
+   }
+  ],
+  "RemedyOptions": [
+   {
+    "Option": "Repair"
+   }
+  ]
+ },
+ {
+  "RecallID": 27054,
+  "RecallNumber": "27054",
+  "RecallDate": "2026-10-29T00:00:00",
+  "Description": "This recall involves DREO space heaters, model number DR-HSH015.",
+  "URL": "https://cpsc.gov/Recalls/2027/DREO-Recalls-DR-HSH015-Space-Heaters-Due-to-Fire-and-Burn-Hazards",
+  "Title": "DREO Recalls DR-HSH015 Space Heaters Due to Fire and Burn Hazards",
+  "ConsumerContact": "(not stored)",
+  "Products": [
+   {
+    "Name": "DREO space heaters",
+    "Model": "DR-HSH015",
+    "Type": "Heaters",
+    "NumberOfUnits": "about 50,000"
+   }
+  ],
+  "Hazards": [
+   {
+    "Name": "The heater can overheat, posing fire and burn hazards."
+   }
+  ],
+  "RemedyOptions": [
+   {
+    "Option": "Refund"
+   }
+  ]
+ },
+ {
+  "RecallID": 0,
+  "RecallNumber": "F0001",
+  "RecallDate": "2026-10-15T00:00:00",
+  "Description": "FIXTURE crib recall for tests.",
+  "URL": "https://www.cpsc.gov/Recalls",
+  "Title": "FIXTURE Recall of Test Cribs",
+  "ConsumerContact": "(not stored)",
+  "Products": [
+   {
+    "Name": "FIXTURE cribs",
+    "Model": "",
+    "Type": "Cribs",
+    "NumberOfUnits": "100"
+   }
+  ],
+  "Hazards": [
+   {
+    "Name": "FIXTURE hazard."
+   }
+  ],
+  "RemedyOptions": [
+   {
+    "Option": "Replace"
+   }
+  ]
+ }
+]

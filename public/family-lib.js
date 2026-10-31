@@ -1,0 +1,684 @@
+// Family Intelligence Feed: the private half. Pure functions, no network, no
+// DOM, shared by the page (family-ui.js), the ingestion script and the tests.
+//
+// The household watch list lives only in this browser (localStorage
+// "familyWatch"). Matching, ranking and the narrative all run here, against the
+// public file data/family.json. Nothing personal is sent anywhere.
+//
+// Every insight keeps four parts apart:
+//   1. Published fact   what the source actually says (linked, dated)
+//   2. Household match  which detail the reader gave makes it relevant
+//   3. Interpretation   the plausible consequence and how sure we can be
+//   4. Next step        what the reader can reasonably do
+// and goes to one destination: Act, Plan, Watch, Discover or FYI.
+
+// ------------------------------------------------------------------ switches
+// Kill switches: a domain, a rule or a source can be turned off here without
+// touching anything else. There is no AI writing in R1 and no notifications.
+export const FLAGS = {
+  enabled: true,
+  generated: false,
+  notifications: false,
+  domains: { services: true, costs: true, community: true, things: true },
+  rulesOff: [],
+  sourcesOff: [],
+};
+
+export const WATCH_KEY = "familyWatch";
+export const SEEN_KEY = "familySeen";
+export const HIDDEN_KEY = "familyHidden";
+export const SAVED_KEY = "familySaved";
+export const KEYS = [WATCH_KEY, SEEN_KEY, HIDDEN_KEY, SAVED_KEY];
+export const TZ = "America/New_York";
+const DAY = 864e5;
+
+// ------------------------------------------------------------------ geography
+
+export const BOROUGHS = {
+  MN: { name: "Manhattan", county: "New York", cds: 12, zones: ["NYZ072"], parks: "M" },
+  BX: { name: "Bronx", county: "Bronx", cds: 12, zones: ["NYZ073"], parks: "X" },
+  BK: { name: "Brooklyn", county: "Kings", cds: 18, zones: ["NYZ075"], parks: "B" },
+  QN: { name: "Queens", county: "Queens", cds: 14, zones: ["NYZ176", "NYZ178"], parks: "Q" },
+  SI: { name: "Staten Island", county: "Richmond", cds: 3, zones: ["NYZ074"], parks: "R" },
+};
+export const ZONES = Object.fromEntries(Object.entries(BOROUGHS).flatMap(([b, v]) => v.zones.map((z) => [z, b])));
+export const ZONE_NAMES = { NYZ072: "Manhattan", NYZ073: "the Bronx", NYZ074: "Staten Island", NYZ075: "Brooklyn", NYZ176: "northern Queens", NYZ178: "southern Queens" };
+
+export const PROVIDERS = {
+  coned: { name: "Con Edison", boroughs: ["MN", "BX", "BK", "QN", "SI"] },
+  kedny: { name: "National Grid (Brooklyn, Staten Island, parts of Queens)", boroughs: ["BK", "SI", "QN"] },
+  kedli: { name: "National Grid Long Island (including the Rockaways)", boroughs: ["QN"] },
+};
+
+export const SUBWAY_LINES = ["1", "2", "3", "4", "5", "6", "7", "A", "C", "E", "B", "D", "F", "M", "G", "J", "Z", "L", "N", "Q", "R", "W", "GS", "FS", "H", "SI"];
+const LINE_LABEL = { GS: "42 St Shuttle", FS: "Franklin Av Shuttle", H: "Rockaway Park Shuttle", SI: "Staten Island Railway" };
+
+// Product kinds a household can watch for recalls. Matching is by words in the
+// recall's title and product names; it can only ever say "check your model".
+export const PRODUCT_KINDS = {
+  heaters: { label: "Space heaters", words: /\b(space heaters?|heaters?)\b/i },
+  kitchen: { label: "Kitchen appliances", words: /\b(coffee makers?|french press|blenders?|air fryers?|toasters?|kettles?|pressure cookers?|slow cookers?|microwaves?|ranges?|ovens?|cooktops?|dishwashers?|refrigerators?)\b/i },
+  baby: { label: "Baby gear (cribs, strollers, car seats)", words: /\b(cribs?|bassinets?|strollers?|car seats?|high chairs?|baby|infant|play yards?|bouncers?|swings?)\b/i },
+  kids: { label: "Toys and kids' products", words: /\b(toys?|children'?s|kids'?|youth)\b/i },
+  furniture: { label: "Dressers and furniture", words: /\b(dressers?|chests? of drawers|bookcases?|furniture|cabinets?|tables?|chairs?|beds?|bunk)\b/i },
+  ebikes: { label: "E-bikes, scooters and batteries", words: /\b(e-?bikes?|electric bicycles?|scooters?|hoverboards?|lithium|batter(y|ies))\b/i },
+  chargers: { label: "Chargers and power banks", words: /\b(chargers?|power banks?|charging|adapters?|extension cords?|power strips?)\b/i },
+  helmets: { label: "Helmets and sports gear", words: /\b(helmets?|bicycles?|bikes?|treadmills?|exercise|fitness)\b/i },
+  clothing: { label: "Children's sleepwear and clothing", words: /\b(sleepwear|pajamas?|hoodies?|garments?|clothing)\b/i },
+  alarms: { label: "Smoke and CO alarms", words: /\b(smoke alarms?|smoke detectors?|carbon monoxide|co alarms?)\b/i },
+};
+export const productKinds = (text) => Object.entries(PRODUCT_KINDS).filter(([, k]) => k.words.test(String(text ?? ""))).map(([id]) => id);
+
+// ------------------------------------------------------------------ watch list
+
+const opt = (value, label) => ({ value, label });
+const AGES = [opt("0-4", "Under 5"), opt("5-12", "5–12"), opt("13-17", "13–17"), opt("18-24", "18–24"), opt("25-64", "25–64"), opt("65+", "65 and over")];
+
+// The six cards. Nothing here asks for a name, a birth date, an address, an
+// account number, income or free text: only choices from fixed lists.
+export const CARDS = {
+  places: { icon: "📍", title: "Our places", blurb: "Where you live and where you go, so local notices reach the right household.", enables: ["Weather alerts for your area", "Street events and closures in your district", "Things to do in your borough"] },
+  people: { icon: "👪", title: "Our people", blurb: "Age bands and stages only. No names or birthdays.", enables: ["Kids' and seniors' activities", "Which events suit your household"] },
+  things: { icon: "🧰", title: "Our things", blurb: "Kinds of products in your home. We match recalls by kind, never by your model.", enables: ["Product recalls worth checking"] },
+  services: { icon: "🔌", title: "Our services", blurb: "Your utility companies and the subway lines you use.", enables: ["Approved utility rate changes", "Subway alerts and planned work on your lines"] },
+  plans: { icon: "🗓", title: "Our plans", blurb: "What's coming up for you, so related changes rank higher.", enables: ["Gas prices if you drive", "New York prices if you're budgeting", "More things to do if you're looking for outings"] },
+  interests: { icon: "✨", title: "Our interests", blurb: "Activities you enjoy, for the Discover picks.", enables: ["Parks events and markets that fit"] },
+};
+
+export const FIELDS = {
+  city: { card: "places", label: "Where you live", options: [opt("nyc", "New York City"), opt("other", "Somewhere else")] },
+  borough: { card: "places", label: "Borough", options: Object.entries(BOROUGHS).map(([k, v]) => opt(k, v.name)), when: (w) => value(w, "city") === "nyc" },
+  cd: {
+    card: "places",
+    label: "Community district",
+    help: { text: "Find yours on NYC Planning's community profiles", url: "https://communityprofiles.planning.nyc.gov/" },
+    options: (w) => {
+      const b = value(w, "borough");
+      return BOROUGHS[b] ? Array.from({ length: BOROUGHS[b].cds }, (_, i) => opt(`${b}${String(i + 1).padStart(2, "0")}`, `${BOROUGHS[b].name} ${i + 1}`)) : [];
+    },
+    when: (w) => !!BOROUGHS[value(w, "borough")],
+  },
+  zone: { card: "places", label: "Part of Queens (for weather alerts)", options: [opt("NYZ176", "Northern Queens"), opt("NYZ178", "Southern Queens")], when: (w) => value(w, "borough") === "QN" },
+  travel: { card: "places", label: "Boroughs you often go to", multi: true, options: Object.entries(BOROUGHS).map(([k, v]) => opt(k, v.name)), when: (w) => value(w, "city") === "nyc" },
+  ages: { card: "people", label: "Who lives with you (ages)", multi: true, options: AGES },
+  stages: { card: "people", label: "Stages", multi: true, options: [opt("preschool", "Preschool"), opt("school", "School (K–12)"), opt("college", "College"), opt("working", "Working"), opt("retired", "Retired")] },
+  products: { card: "things", label: "Products in your home", multi: true, options: Object.entries(PRODUCT_KINDS).map(([k, v]) => opt(k, v.label)) },
+  electric: { card: "services", label: "Electricity company", options: [opt("coned", "Con Edison"), opt("pseg", "PSEG Long Island (Rockaways)"), opt("included", "Included in rent"), opt("none", "None")] },
+  gas: { card: "services", label: "Gas company", options: [opt("coned", "Con Edison"), opt("kedny", "National Grid (Brooklyn, SI, Queens)"), opt("kedli", "National Grid Long Island (Rockaways)"), opt("included", "Included in rent"), opt("none", "No gas service")] },
+  lines: { card: "services", label: "Subway lines you use", multi: true, options: SUBWAY_LINES.map((l) => opt(l, LINE_LABEL[l] ?? l)) },
+  plans: { card: "plans", label: "Coming up", multi: true, options: [opt("drive", "We drive regularly"), opt("budget", "Watching the household budget"), opt("outings", "Looking for things to do"), opt("moving", "Moving within the city")] },
+  interests: {
+    card: "interests",
+    label: "Activities you enjoy",
+    multi: true,
+    options: [opt("fitness", "Fitness"), opt("kids", "Kids' activities"), opt("arts", "Arts and crafts"), opt("nature", "Nature and gardening"), opt("history", "History and tours"), opt("sports", "Sports"), opt("volunteer", "Volunteering"), opt("learning", "Learning and workshops"), opt("markets", "Farmers' markets"), opt("seniors", "Seniors' programs")],
+  },
+};
+export const optionsOf = (key, w) => (typeof FIELDS[key].options === "function" ? FIELDS[key].options(w) : FIELDS[key].options);
+export const labelOf = (key, v, w) => {
+  const list = optionsOf(key, w ?? { fields: { borough: { value: String(v).slice(0, 2) } } });
+  return [v].flat().map((x) => list.find((o) => o.value === x)?.label ?? x).join(", ");
+};
+
+// "unknown" (never answered) is absence; "none" and "included" (not
+// applicable) are real answers that stop questions without guessing.
+export const emptyWatch = () => ({ version: 0, fields: {} });
+export function value(w, key) {
+  const f = w?.fields?.[key];
+  return f ? f.value : "unknown";
+}
+export function setField(w, key, v, { now = Date.now(), provenance = "user_confirmed" } = {}) {
+  if (!FIELDS[key]) throw new Error(`unknown field ${key}`);
+  const allowed = new Set(optionsOf(key, w).map((o) => o.value));
+  const vals = [v].flat().filter((x) => x != null && x !== "" && x !== "unknown");
+  if (vals.some((x) => !allowed.has(x))) throw new Error(`not an option for ${key}`);
+  const fields = { ...(w?.fields ?? {}) };
+  if (!vals.length) delete fields[key];
+  else {
+    const at = new Date(now).toISOString();
+    fields[key] = { value: FIELDS[key].multi ? [...new Set(vals)] : vals[0], provenance, confirmedAt: at, reconfirmBy: new Date(now + 365 * DAY).toISOString().slice(0, 10) };
+  }
+  // A change of place clears what depended on it.
+  if (key === "city" && vals[0] !== "nyc") for (const k of ["borough", "cd", "zone", "travel"]) delete fields[k];
+  if (key === "borough") {
+    if (fields.cd && !String(fields.cd.value).startsWith(vals[0])) delete fields.cd;
+    if (vals[0] !== "QN") delete fields.zone;
+  }
+  return { version: (w?.version ?? 0) + 1, fields };
+}
+export function loadWatch(storage = globalThis.localStorage) {
+  try {
+    const w = JSON.parse(storage?.getItem(WATCH_KEY) ?? "null");
+    if (w && typeof w === "object" && w.fields && typeof w.fields === "object") return w;
+  } catch {}
+  return emptyWatch();
+}
+export const saveWatch = (w, storage = globalThis.localStorage) => {
+  try {
+    storage?.setItem(WATCH_KEY, JSON.stringify(w));
+  } catch {}
+};
+// Delete everything this feature keeps on the device.
+export function deleteAll(storage = globalThis.localStorage) {
+  for (const k of KEYS) {
+    try {
+      storage?.removeItem(k);
+    } catch {}
+  }
+}
+export const exportWatch = (w) => JSON.stringify({ kind: "justvisualnews-family-watch-list", exported: new Date().toISOString(), watch: w }, null, 2);
+export const answered = (w, card) => Object.keys(FIELDS).filter((k) => (!card || FIELDS[k].card === card) && value(w, k) !== "unknown");
+const has = (w, key, v) => [value(w, key)].flat().includes(v);
+
+// ------------------------------------------------------------------ coverage
+
+export const COVERED = { nyc: "New York City" };
+export function editionOf(w) {
+  const city = value(w, "city");
+  if (city === "other") return { kind: "unsupported", label: "Not covered yet" };
+  if (city === "unknown" || value(w, "borough") === "unknown") return { kind: "general", label: "General New York City edition" };
+  return { kind: "personal", label: `Your edition for ${BOROUGHS[value(w, "borough")].name}` };
+}
+
+// fresh / stale / degraded / review / paused / never, from each source's health.
+export function sourceStatus(src, now = Date.now()) {
+  const h = src.health ?? {};
+  if (src.status === "paused" || h.state === "paused" || FLAGS.sourcesOff.includes(src.id)) return "paused";
+  if (h.state === "review") return "review";
+  if (!h.lastSuccess) return "never";
+  const old = now - Date.parse(h.lastSuccess) > src.freshMinutes * 60000;
+  if (h.state === "degraded" || h.failures > 0) return old ? "degraded" : "degraded_recent";
+  return old ? "stale" : "fresh";
+}
+export const STATUS_TEXT = {
+  fresh: "Up to date",
+  degraded_recent: "Last check failed; earlier data is still recent",
+  degraded: "Not working: showing older data",
+  stale: "Out of date",
+  review: "Paused for review (the source refused or blocked access)",
+  paused: "Paused",
+  never: "Not checked yet",
+};
+export const usable = (st) => st === "fresh" || st === "degraded_recent";
+
+export function coverage(data, w, now = Date.now()) {
+  const sources = (data?.sources ?? []).map((s) => ({ ...s, st: sourceStatus(s, now) }));
+  const byDomain = {};
+  for (const s of sources) (byDomain[s.domain] ??= []).push(s);
+  const problems = sources.filter((s) => !usable(s.st) && s.st !== "paused");
+  return { edition: editionOf(w), sources, byDomain, problems, partial: problems.length > 0, pilot: data?.pilot ?? null, gaps: data?.pilot?.gaps ?? [] };
+}
+
+// ------------------------------------------------------------------ time
+
+const fmtDay = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" });
+const fmtTime = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+const ms = (iso) => (iso ? Date.parse(iso.length === 10 ? `${iso}T12:00:00-05:00` : iso) : NaN);
+export function when(ev) {
+  if (ev.dateKind === "ambiguous") return ev.facts?.season ? `${ev.facts.hours ? `${ev.facts.hours}, ` : ""}${ev.facts.season} (as listed; not an exact date)` : "Dates not given as exact dates";
+  if (!ev.start) return "Date not given";
+  if (ev.dateKind === "date" || ev.start.length === 10) return fmtDay.format(new Date(ms(ev.start)));
+  const s = new Date(ev.start);
+  const e = ev.end ? new Date(ev.end) : null;
+  const sameDay = e && fmtDay.format(s) === fmtDay.format(e);
+  return `${fmtDay.format(s)}, ${fmtTime.format(s)}${e ? `–${sameDay ? "" : `${fmtDay.format(e)}, `}${fmtTime.format(e)}` : ""} (New York time)`;
+}
+export const dayLabel = (iso) => fmtDay.format(new Date(ms(iso)));
+const startsWithin = (ev, now, days) => Number.isFinite(ms(ev.start)) && ms(ev.start) - now < days * DAY;
+const isOngoing = (ev, now) => Number.isFinite(ms(ev.start)) && ms(ev.start) <= now && (!ev.end || ms(ev.end) > now);
+const isFuture = (ev, now) => Number.isFinite(ms(ev.start)) && ms(ev.start) > now;
+
+// ------------------------------------------------------------------ rules
+// Each rule: which source(s) it reads, which watch-list fields it needs, and a
+// match that returns applicability with the matched field names. Wording comes
+// only from the event's own fields and the reader's own choices.
+
+export const APPLY = {
+  confirmed_match: "Matches your household",
+  possible_match: "May apply to you",
+  insufficient_information: "Not enough to say",
+  not_applicable: "Doesn't apply",
+};
+export const DESTINATIONS = {
+  act: { icon: "❗", label: "Act", means: "A verified applicable deadline or check" },
+  plan: { icon: "🗓", label: "Plan", means: "A relevant change coming up" },
+  watch: { icon: "👀", label: "Watch", means: "A possible effect, waiting on evidence" },
+  discover: { icon: "✨", label: "Discover", means: "An opportunity or activity" },
+  fyi: { icon: "ℹ️", label: "FYI", means: "Useful context, nothing to do" },
+};
+const r = (applicability, matched, reason, extra = {}) => ({ applicability, matched, reason, ...extra });
+const NO = (reason) => r("not_applicable", [], reason);
+const boroughName = (b) => BOROUGHS[b]?.name ?? b;
+const lineList = (ls) => ls.map((l) => LINE_LABEL[l] ?? `the ${l}`).join(", ").replace(/, ([^,]*)$/, " and $1");
+
+const INTEREST_WORDS = {
+  fitness: /fitness|exercise|yoga|running|jogging|dance|shape up/i,
+  kids: /best for kids|kids|children|family|teens/i,
+  arts: /\bart|crafts|music|theater|film|performance/i,
+  nature: /nature|garden|wildlife|birding|hiking|forest|urban park rangers/i,
+  history: /history|tours|historic/i,
+  sports: /sports|swimming|basketball|soccer|tennis|baseball|athletic/i,
+  volunteer: /volunteer|it's my park|clean-up/i,
+  learning: /education|workshops|classes|academics|science|lecture/i,
+  markets: /farmers market|greenmarket|market/i,
+  seniors: /seniors|older adults/i,
+};
+const interestHits = (w, text) => [value(w, "interests")].flat().filter((i) => INTEREST_WORDS[i]?.test(text));
+const KIDS = ["0-4", "5-12", "13-17"];
+
+export const RULES = {
+  "weather@1": {
+    domain: "services",
+    sources: ["nws-nyc"],
+    needs: ["borough"],
+    match(ev, w) {
+      const b = value(w, "borough");
+      if (b === "unknown") return r("insufficient_information", [], "Add your borough to see which alerts cover you.", { missing: ["borough"] });
+      const mine = value(w, "zone") !== "unknown" ? [value(w, "zone")] : BOROUGHS[b].zones;
+      const hit = (ev.geo.zones ?? []).filter((z) => mine.includes(z));
+      if (!hit.length) {
+        const travel = [value(w, "travel")].flat().filter((t) => ev.geo.boroughs?.includes(t));
+        return travel.length ? r("possible_match", ["travel"], `It covers ${travel.map(boroughName).join(" and ")}, where you often go.`) : NO(`It doesn't cover ${boroughName(b)}.`);
+      }
+      if (hit.length < mine.length) return r("possible_match", ["borough"], `It covers ${hit.map((z) => ZONE_NAMES[z]).join(" and ")}, not all of ${boroughName(b)}.`, { missing: ["zone"] });
+      return r("confirmed_match", value(w, "zone") !== "unknown" ? ["borough", "zone"] : ["borough"], `It covers ${hit.map((z) => ZONE_NAMES[z]).join(" and ")}, where you live.`);
+    },
+    destination(ev, m, now) {
+      if (m.applicability !== "confirmed_match") return "watch";
+      if (/Severe|Extreme/.test(ev.facts.severity) || /Warning/i.test(ev.facts.event)) return "act";
+      return isFuture(ev, now) ? "plan" : "fyi";
+    },
+    fact: (ev) => `The National Weather Service issued a ${ev.facts.event} for ${(ev.geo.zones ?? []).map((z) => ZONE_NAMES[z]).join(", ")}${ev.end ? `, until ${when({ ...ev, start: ev.end, end: null })}` : ""}.`,
+    interpretation: (ev, m) => ({
+      text: `${ev.facts.severity === "Unknown" ? "The" : `The NWS rates it ${ev.facts.severity.toLowerCase()}, and the`} conditions are ${ev.facts.certainty === "Unknown" ? "as described in the alert" : ev.facts.certainty.toLowerCase()}. ${m.applicability === "possible_match" ? "Whether it reaches you depends on exactly where you are." : "It covers your whole area, but conditions vary street by street."}`,
+      uncertainty: "Weather forecasts change; the alert itself is the authority.",
+    }),
+    next: (ev) => ({ text: "Read the full alert and its instructions.", url: ev.url }),
+  },
+
+  "transit@1": {
+    domain: "services",
+    sources: ["mta-subway"],
+    needs: ["lines"],
+    match(ev, w) {
+      const lines = [value(w, "lines")].flat().filter((l) => l !== "unknown");
+      if (!lines.length) return r("insufficient_information", [], "Add the lines you use to see their alerts.", { missing: ["lines"] });
+      const hit = (ev.geo.routes ?? []).filter((l) => lines.includes(l));
+      return hit.length ? r("confirmed_match", ["lines"], `It's on ${lineList(hit)}, which you use.`, { hit }) : NO("Not on your lines.");
+    },
+    destination(ev, m, now) {
+      if (ev.type === "disruption" && isOngoing(ev, now)) return "act";
+      return isFuture(ev, now) ? "plan" : "fyi";
+    },
+    fact: (ev) => `${ev.title.replace(/\s*\n\s*/g, " ")} (MTA${ev.start ? `, ${when(ev)}` : ""}).`,
+    interpretation: (ev) => ({
+      text: ev.type === "disruption" ? "Trips on this line may take longer right now." : `Trips on this line ${ev.facts.periods > 1 ? `will run differently during ${ev.facts.periods} periods` : "will run differently while the work lasts"}.`,
+      uncertainty: "The MTA updates service changes often; times can shift.",
+    }),
+    next: (ev, m, now) => ({ text: ev.type === "disruption" && isOngoing(ev, now) ? "Check the line before you leave." : "Check your trip before the dates above.", url: ev.url }),
+  },
+
+  "streets@1": {
+    domain: "services",
+    sources: ["nyc-permits"],
+    needs: ["borough", "cd"],
+    applies: (ev) => ev.type === "disruption" || !!ev.facts.closure,
+    match(ev, w) {
+      const b = value(w, "borough");
+      const cd = value(w, "cd");
+      if (b === "unknown") return r("insufficient_information", [], "Add your borough and community district to see street events near you.", { missing: ["borough", "cd"] });
+      if (!ev.geo.boroughs.includes(b)) return NO(`It's not in ${boroughName(b)}.`);
+      if (cd === "unknown") return r("possible_match", ["borough"], `It's in ${boroughName(b)}; your community district would tell us if it's near you.`, { missing: ["cd"] });
+      // A neighbouring district is a different district: no match, however close.
+      if (!ev.geo.cds.length) return r("possible_match", ["borough"], `It's in ${boroughName(b)}; the permit doesn't say which district.`);
+      return ev.geo.cds.includes(cd) ? r("confirmed_match", ["borough", "cd"], `It's in your community district (${labelOf("cd", cd)}).`) : NO("It's in a different community district.");
+    },
+    destination: (ev, m, now) => (m.applicability === "confirmed_match" && startsWithin(ev, now, 7) ? "plan" : "fyi"),
+    fact: (ev) => `A permit for “${ev.title}” (${ev.facts.eventType.toLowerCase()}) at ${ev.facts.location}, ${when(ev)}${ev.facts.closure ? `, with ${ev.facts.closure.toLowerCase()}` : ""}.`,
+    interpretation: (ev) => ({ text: ev.facts.closure ? "Parking, deliveries and getting around those blocks may be harder while it's on." : "There may be crowds on those blocks while it's on.", uncertainty: "A district is large; this may not be on your street." }),
+    next: () => ({ text: "Check the location before planning car trips or deliveries.", url: "https://data.cityofnewyork.us/City-Government/NYC-Permitted-Event-Information/tvpp-9vvx" }),
+  },
+
+  "outings@1": {
+    domain: "community",
+    sources: ["nyc-permits", "nyc-parks-events", "nys-markets"],
+    needs: ["borough"],
+    applies: (ev) => ev.type === "community_opportunity",
+    match(ev, w) {
+      const b = value(w, "borough");
+      if (b === "unknown") return r("insufficient_information", [], "Add your borough to see things to do near you.", { missing: ["borough"] });
+      const places = [b, ...[value(w, "travel")].flat()];
+      const where = ev.geo.boroughs.find((x) => places.includes(x));
+      if (!where) return NO(`It's not in ${boroughName(b)}.`);
+      const text = `${ev.title} ${ev.facts.eventType ?? ""} ${(ev.facts.categories ?? []).join(" ")}`;
+      const hits = interestHits(w, text);
+      const kids = /best for kids|kids|children|family/i.test(text) && [value(w, "ages")].flat().some((a) => KIDS.includes(a));
+      const seniors = /seniors/i.test(text) && has(w, "ages", "65+");
+      const outings = has(w, "plans", "outings");
+      if (!hits.length && !kids && !seniors && !outings) return NO("It doesn't match the interests you chose.");
+      const matched = [where === b ? "borough" : "travel", ...(hits.length ? ["interests"] : []), ...(kids || seniors ? ["ages"] : []), ...(outings ? ["plans"] : [])];
+      const why = [hits.length && `you like ${labelOf("interests", hits).toLowerCase()}`, kids && "it's listed as good for kids", seniors && "it's for seniors", !hits.length && outings && "you're looking for things to do"].filter(Boolean).join(", and ");
+      // "Possible" on purpose: a listing is never proof of a place, a price or eligibility.
+      return r("possible_match", matched, `It's in ${boroughName(where)}${why ? `, and ${why}` : ""}.`);
+    },
+    destination: () => "discover",
+    fact: (ev) =>
+      ev.sid === "nys-markets"
+        ? `${ev.title}, ${ev.facts.place}: ${ev.facts.hours || "hours not listed"}${ev.facts.season ? `, ${ev.facts.season}` : ""} (NYS Agriculture and Markets).`
+        : `“${ev.title}” at ${ev.facts.place ?? ev.facts.location}, ${when(ev)} (${ev.sid === "nyc-parks-events" ? "NYC Parks" : "NYC permit"}).`,
+    interpretation: (ev) => ({
+      text: ev.sid === "nys-markets" ? (ev.facts.snap ? "The market lists that it takes SNAP/EBT." : "A market near you, if it suits your week.") : ev.facts.registration ? "It may need registration, and places may be limited." : "Check the listing for cost and details.",
+      uncertainty: ev.dateKind === "ambiguous" ? "The season is given in words, so exact dates aren't confirmed." : "Listings can change or be canceled.",
+    }),
+    next: (ev) => ({ text: ev.facts.registration ? "Check the registration page before you go." : "Check the listing before you go.", url: ev.facts.registration ?? ev.url }),
+  },
+
+  "rates@1": {
+    domain: "costs",
+    sources: ["psc-rates"],
+    needs: ["electric", "gas"],
+    match(ev, w) {
+      const field = ev.facts.service === "gas" ? "gas" : "electric";
+      const mine = value(w, field);
+      if (mine === "unknown") return r("insufficient_information", [], `Add your ${field === "gas" ? "gas" : "electricity"} company to see if this is yours.`, { missing: [field] });
+      if (mine === "none" || mine === "included") return NO(mine === "included" ? `Your ${field === "gas" ? "gas" : "electricity"} is included in rent.` : "You don't have this service.");
+      if (mine !== ev.facts.provider) return NO(`It's a ${PROVIDERS[ev.facts.provider].name} change, not your company.`);
+      // Company matches, but the change is company-wide and the plan is unknown:
+      // never more than "possible", never a bill amount.
+      return r("possible_match", [field], `${PROVIDERS[ev.facts.provider].name} is your ${field === "gas" ? "gas" : "electricity"} company.`, { missing: ["plan (not in the data)"] });
+    },
+    show: (ev, now) => ms(ev.start) > now - 365 * DAY,
+    destination: (ev, m, now) => (m.applicability !== "possible_match" ? "fyi" : isFuture(ev, now) ? "plan" : now - ms(ev.start) < 60 * DAY ? "watch" : "fyi"),
+    fact: (ev, now) => `The Public Service Commission approved a ${ev.facts.changePercent != null ? `${ev.facts.changePercent.replace(/^-/, "")}% ${Number(ev.facts.changePercent) < 0 ? "decrease" : "increase"}` : "change"} in ${PROVIDERS[ev.facts.provider].name} ${ev.facts.service} delivery revenue, ${isFuture(ev, now) ? "taking effect" : "in effect since"} ${dayLabel(ev.start)} (${ev.facts.case}).`,
+    interpretation: () => ({ text: "Delivery is one part of a bill, and the percentage is for the company as a whole, so your own bill may change by more or less.", uncertainty: "We don't know your plan, so we can't say what your bill will do." }),
+    next: (ev) => ({ text: "Compare the delivery charges on your next bills with earlier ones.", url: ev.url }),
+  },
+
+  "prices@1": {
+    domain: "costs",
+    sources: ["bls-nyc-gas", "bls-nyc-cpi"],
+    needs: ["plans"],
+    match(ev, w) {
+      const want = ev.sid === "bls-nyc-gas" ? "drive" : "budget";
+      if (has(w, "plans", want)) return r("possible_match", ["plans"], want === "drive" ? "You said you drive regularly." : "You said you're watching the household budget.");
+      return r("insufficient_information", [], "Context for everyone in the New York area.", { missing: ["plans"] });
+    },
+    destination: () => "fyi",
+    fact: (ev) =>
+      ev.facts.kind === "price"
+        ? `Regular gasoline averaged $${ev.facts.value} a gallon in the New York area in ${monthOf(ev.facts.date)}${ev.facts.prevValue ? `, against $${ev.facts.prevValue} the month before` : ""} (BLS).`
+        : `New York-area consumer prices were ${ev.facts.yoyPct != null ? `${ev.facts.yoyPct.replace(/^-/, "")}% ${Number(ev.facts.yoyPct) < 0 ? "lower" : "higher"} than a year before` : "measured"} in ${monthOf(ev.facts.date)} (BLS).`,
+    interpretation: (ev) => ({ text: ev.facts.kind === "price" ? "This is an area average; your station's price will differ." : "Prices for what your household buys may have moved more or less than this average.", uncertainty: "Area averages, not your own costs." }),
+    next: (ev) => ({ text: "See the official series.", url: ev.url }),
+  },
+
+  "recalls@1": {
+    domain: "things",
+    sources: ["cpsc-recalls"],
+    needs: ["products"],
+    match(ev, w) {
+      const mine = [value(w, "products")].flat().filter((p) => p !== "unknown");
+      if (!mine.length) return r("insufficient_information", [], "Add the kinds of products in your home to see recalls worth checking.", { missing: ["products"] });
+      const hit = (ev.facts.kinds ?? []).filter((k) => mine.includes(k));
+      if (!hit.length) return NO("Not a kind of product you listed.");
+      // Kind matched; brand, model and dates are unknown. "Check your model", never "recalled".
+      return r("possible_match", ["products"], `You listed ${labelOf("products", hit).toLowerCase()}.`, { missing: ["brand, model and purchase date"] });
+    },
+    destination: () => "watch",
+    fact: (ev) => `${ev.title} (CPSC, ${dayLabel(ev.start)}).${ev.facts.hazard ? ` Hazard: ${ev.facts.hazard}` : ""}`,
+    interpretation: () => ({ text: "Only some brands and models are recalled. We can't tell from a product kind whether yours is one of them.", uncertainty: "Check your model before assuming anything." }),
+    next: (ev) => ({ text: "Check your model against the recall notice.", url: ev.url }),
+  },
+};
+const monthOf = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+export const rulesFor = (sid) => Object.entries(RULES).filter(([id, rule]) => rule.sources.includes(sid) && FLAGS.domains[rule.domain] !== false && !FLAGS.rulesOff.includes(id));
+
+// ------------------------------------------------------------------ evaluate
+
+// Ranking only after the evidence gate. A prioritisation score, not a probability:
+// profile match 35%, place/service specificity 25%, timing 20%, the reader's own priority 20%.
+const SPECIFIC = { route: 1, district: 1, zone: 0.8, provider: 0.7, borough: 0.5, metro: 0.2, national: 0.3 };
+export function score(ins, ev, now) {
+  const profile = ins.applicability === "confirmed_match" ? 1 : ins.applicability === "possible_match" ? 0.5 : 0;
+  const spec = ev.geo.scope === "district" && !ins.matched.includes("cd") ? 0.5 : SPECIFIC[ev.geo.scope] ?? 0.2;
+  const t = isOngoing(ev, now) ? 1 : startsWithin(ev, now, 2) ? 0.9 : startsWithin(ev, now, 7) ? 0.6 : isFuture(ev, now) ? 0.3 : 0.2;
+  const prio = ins.matched.some((f) => ["interests", "plans", "products", "lines"].includes(f)) ? 1 : 0;
+  return Math.round((0.35 * profile + 0.25 * spec + 0.2 * t + 0.2 * prio) * 100) / 100;
+}
+
+export function insightFor(ruleId, ev, w, now, src) {
+  const rule = RULES[ruleId];
+  if (rule.applies && !rule.applies(ev)) return null;
+  if (rule.show && !rule.show(ev, now)) return null;
+  const m = rule.match(ev, w);
+  const quality = src && !usable(sourceStatus(src, now)) ? "limited" : ["metro", "national"].includes(ev.geo.scope) || ev.dateKind === "ambiguous" ? "limited" : "supported";
+  const ins = {
+    id: `${ruleId}|${ev.key}|v${ev.v}`,
+    rule: ruleId,
+    domain: rule.domain,
+    eventKey: ev.key,
+    eventVersion: ev.v,
+    vid: ev.vid,
+    sid: ev.sid,
+    profileVersion: w?.version ?? 0,
+    applicability: m.applicability,
+    matched: m.matched,
+    missing: m.missing ?? [],
+    destination: rule.destination(ev, m, now),
+    fact: { text: rule.fact(ev, now), url: ev.url, source: src?.publisher ?? ev.sid, published: ev.published ?? null, evidence: [ev.vid] },
+    match: { text: m.reason, fields: m.matched },
+    interpretation: rule.interpretation(ev, m),
+    next: rule.next(ev, m, now),
+    window: { start: ev.start, end: ev.end, dateKind: ev.dateKind },
+    evidenceQuality: quality,
+    state: ev.state,
+    changes: ev.changes ?? [],
+    superseded: ev.v > 1 ? `${ruleId}|${ev.key}|v${ev.v - 1}` : null,
+    expires: ev.end ?? null,
+  };
+  ins.score = score(ins, ev, now);
+  return ins;
+}
+
+// Evaluate every event against the watch list. Returns all insights (for the
+// timeline), the top five for the briefing (at most two per domain), what's
+// new since the last visit, and the questions that would sharpen things.
+export function evaluate({ data, watch = emptyWatch(), now = Date.now(), seen = null, hidden = {} } = {}) {
+  const cov = coverage(data, watch, now);
+  if (!FLAGS.enabled || cov.edition.kind === "unsupported") return { coverage: cov, insights: [], top: [], general: [], since: [], questions: [] };
+  const srcById = Object.fromEntries((data?.sources ?? []).map((s) => [s.id, s]));
+  const all = [];
+  for (const [sid, events] of Object.entries(data?.events ?? {})) {
+    if (FLAGS.sourcesOff.includes(sid)) continue;
+    for (const ev of events) for (const [ruleId] of rulesFor(sid)) {
+      const ins = insightFor(ruleId, ev, watch, now, srcById[sid]);
+      if (ins) all.push(ins);
+    }
+  }
+  const relevant = all.filter((i) => ["confirmed_match", "possible_match"].includes(i.applicability) && !hidden[i.eventKey]);
+  // Act items lead (a verified check that is due); then the score.
+  relevant.sort((a, b) => (b.destination === "act") - (a.destination === "act") || b.score - a.score || String(a.window.start ?? "9").localeCompare(String(b.window.start ?? "9")));
+  const top = [];
+  const perDomain = {};
+  for (const i of relevant) {
+    if (top.length >= 5) break;
+    if (i.state === "revalidate") continue;
+    if ((perDomain[i.domain] ?? 0) >= 2) continue;
+    perDomain[i.domain] = (perDomain[i.domain] ?? 0) + 1;
+    top.push(i);
+  }
+  // General edition: the city-wide picture when there's no watch list yet.
+  const general = cov.edition.kind === "general" ? generalPicks(data, now, srcById) : [];
+  const since = seen ? relevant.filter((i) => (seen[i.eventKey] ?? 0) < i.eventVersion) : [];
+  const missing = {};
+  for (const i of all) for (const f of i.missing) if (FIELDS[f]) missing[f] = (missing[f] ?? 0) + 1;
+  const questions = Object.entries(missing).sort((a, b) => b[1] - a[1]).map(([f]) => f).filter((f) => value(watch, f) === "unknown" && (!FIELDS[f].when || FIELDS[f].when(watch))).slice(0, 3);
+  return { coverage: cov, insights: relevant, all, top, general, since, questions };
+}
+
+// No household details: the alerts covering the whole city, the newest rate
+// cases and the area prices, labeled as a general edition.
+function generalPicks(data, now, srcById) {
+  const out = [];
+  const nobody = emptyWatch();
+  const cityWide = setField(nobody, "city", "nyc", { now });
+  for (const sid of ["nws-nyc", "psc-rates", "bls-nyc-cpi", "bls-nyc-gas"]) {
+    for (const ev of data?.events?.[sid] ?? []) {
+      for (const [ruleId, rule] of rulesFor(sid)) {
+        if (rule.show && !rule.show(ev, now)) continue;
+        const ins = insightFor(ruleId, ev, cityWide, now, srcById[sid]);
+        if (!ins) continue;
+        out.push({ ...ins, applicability: "insufficient_information", destination: "fyi", match: { text: "General New York City edition: add your places and services to see what applies to you.", fields: [] } });
+      }
+    }
+  }
+  return out.slice(0, 5);
+}
+
+// ------------------------------------------------------------------ narrative
+// Templates only (no AI in R1). Every sentence carries claims: a fact claim
+// points at an event version id, a household claim at a watch-list field.
+// verifyNarrative rejects any sentence whose evidence id isn't in the data or
+// whose numbers aren't in that evidence, so a generator could be plugged in
+// later and its output checked the same way.
+
+export function narrative(result, { now = Date.now() } = {}) {
+  const { top, coverage: cov } = result;
+  const paras = [];
+  if (cov.edition.kind === "unsupported") return { paragraphs: [{ text: "We don't cover where you live yet. The Family Intelligence Feed is piloting in New York City only, so we won't show a pretend local edition.", claims: [] }], steps: [], source: "template" };
+  if (!top.length) {
+    const text = cov.partial
+      ? `Some sources couldn't be checked (${cov.problems.map((s) => s.name).join(", ")}), so we can't say nothing changed for you.`
+      : cov.edition.kind === "general"
+        ? "This is the general New York City edition. Add your borough and services to see what applies to your household."
+        : "Nothing in today's official updates matches your watch list. That's a real answer, not a gap: every source below was checked.";
+    paras.push({ text, claims: [] });
+  } else {
+    const lead = top[0];
+    paras.push({ text: `${DESTINATIONS[lead.destination].label} first: ${lead.fact.text}`, claims: [{ kind: "fact", vid: lead.vid }] });
+    paras.push({ text: lead.match.text, claims: lead.match.fields.map((f) => ({ kind: "household", field: f })) });
+    for (const i of top.slice(1, 4)) paras.push({ text: `${DESTINATIONS[i.destination].label}: ${i.fact.text}`, claims: [{ kind: "fact", vid: i.vid }] });
+    if (cov.partial) paras.push({ text: `Partial coverage: ${cov.problems.map((s) => s.name).join(", ")} couldn't be checked, so this list may be missing something.`, claims: [] });
+  }
+  const steps = [];
+  for (const i of top.filter((x) => ["act", "plan", "watch"].includes(x.destination))) {
+    if (steps.length < 3 && !steps.some((s) => s.text === i.next.text)) steps.push({ text: i.next.text, url: i.next.url, vid: i.vid });
+  }
+  return trimWords({ paragraphs: paras, steps, source: "template" }, 200);
+}
+
+function trimWords(narr, max) {
+  let words = 0;
+  const paragraphs = [];
+  for (const p of narr.paragraphs) {
+    const n = p.text.split(/\s+/).length;
+    if (paragraphs.length && words + n > max) break;
+    paragraphs.push(p);
+    words += n;
+  }
+  return { ...narr, paragraphs };
+}
+
+const numbersIn = (s) => (String(s).match(/-?\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, ""));
+export function verifyNarrative(narr, data, watch) {
+  const events = new Map(Object.values(data?.events ?? {}).flat().map((e) => [e.vid, e]));
+  const problems = [];
+  for (const p of narr?.paragraphs ?? []) {
+    const facts = (p.claims ?? []).filter((c) => c.kind === "fact");
+    for (const c of p.claims ?? []) {
+      if (c.kind === "fact" && !events.has(c.vid)) problems.push(`unknown evidence ${c.vid}`);
+      if (c.kind === "household" && value(watch, c.field) === "unknown") problems.push(`household claim about ${c.field}, which the reader never gave`);
+      if (!["fact", "household"].includes(c.kind)) problems.push(`unknown claim kind ${c.kind}`);
+    }
+    // Every number in a sentence must come from its evidence (or the date wording).
+    const own = (p.claims ?? []).filter((c) => c.kind === "household").flatMap((c) => numbersIn(`${labelOf(c.field, value(watch, c.field), watch)} ${[value(watch, c.field)].flat().join(" ")}`));
+    const allowed = new Set(own.concat(facts.flatMap((c) => numbersIn(JSON.stringify(events.get(c.vid) ?? {})).concat(numbersIn(when(events.get(c.vid) ?? {})), numbersIn(dayLabel((events.get(c.vid) ?? {}).start ?? "2000-01-01"))))));
+    for (const n of numbersIn(p.text)) if (!allowed.has(n) && !allowed.has(n.replace(/^-/, ""))) problems.push(`number ${n} has no evidence`);
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+// Accept a candidate (from a template, or one day a model) only if it verifies.
+// One repair: drop the sentences that fail. If too little survives, use the template.
+export function acceptNarrative(candidate, { result, data, watch, now }) {
+  const v = verifyNarrative(candidate, data, watch);
+  if (v.ok) return { ...candidate, fallback: false };
+  const kept = { ...candidate, paragraphs: (candidate.paragraphs ?? []).filter((p) => verifyNarrative({ paragraphs: [p] }, data, watch).ok) };
+  if (kept.paragraphs.length && kept.paragraphs.length >= (candidate.paragraphs ?? []).length / 2) return { ...kept, fallback: false, repaired: true, rejected: v.problems };
+  return { ...narrative(result, { now }), fallback: true, rejected: v.problems };
+}
+
+// ------------------------------------------------------------------ timeline
+
+// Dated items, soonest first; one row per event, with moved and canceled shown.
+export function timeline(result, { now = Date.now() } = {}) {
+  const byEvent = new Map();
+  for (const i of result.insights) if (!byEvent.has(i.eventKey) || byEvent.get(i.eventKey).score < i.score) byEvent.set(i.eventKey, i);
+  return [...byEvent.values()]
+    .filter((i) => {
+      const { start, end, dateKind } = i.window;
+      if (dateKind === "ambiguous" || !start) return false;
+      if (end) return ms(end) > now; // still to come, or on now
+      return ms(start) > now - (dateKind === "exact" ? 2 * DAY : DAY); // open-ended: only if recent
+    })
+    .map((i) => {
+      const moved = i.changes.find((c) => c.field === "start");
+      return {
+        ...i,
+        status: i.state === "withdrawn" ? "canceled" : i.state === "revalidate" ? "unconfirmed" : "confirmed",
+        statusText: i.state === "withdrawn" ? "Canceled by the source" : i.state === "revalidate" ? "No longer listed by the source; not confirmed canceled" : i.window.dateKind === "date" ? "Date confirmed (no time given)" : "Confirmed",
+        moved: moved ? { from: moved.before, to: moved.after } : null,
+        exactTime: i.window.dateKind === "exact",
+      };
+    })
+    .sort((a, b) => ms(a.window.start) - ms(b.window.start));
+}
+
+// Calendar export for dated items only. Times go out in UTC from the offset the
+// source gave, so daylight-saving changes keep their meaning. Items without a
+// confirmed date are left out rather than given a made-up time.
+const icsTime = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const icsEsc = (s) => String(s).replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+export function toIcs(items, { now = Date.now() } = {}) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//JustVisualNews//Family Intelligence Feed//EN", "CALSCALE:GREGORIAN"];
+  for (const i of items) {
+    if (i.window.dateKind === "ambiguous" || !i.window.start || i.status === "canceled") continue;
+    lines.push("BEGIN:VEVENT", `UID:${i.vid}@justvisualnews.vercel.app`, `DTSTAMP:${icsTime(new Date(now).toISOString())}`);
+    if (i.window.dateKind === "date" || i.window.start.length === 10) {
+      const d = i.window.start.slice(0, 10).replace(/-/g, "");
+      lines.push(`DTSTART;VALUE=DATE:${d}`);
+    } else {
+      lines.push(`DTSTART:${icsTime(i.window.start)}`);
+      if (i.window.end) lines.push(`DTEND:${icsTime(i.window.end)}`);
+    }
+    lines.push(`SUMMARY:${icsEsc(i.fact.text.slice(0, 120))}`, `URL:${i.fact.url}`, `DESCRIPTION:${icsEsc(`Source: ${i.fact.source}`)}`, "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
+// ------------------------------------------------------------------ actions
+
+export const FEEDBACK_REASONS = {
+  "wrong-location": "Wrong location",
+  "wrong-service": "Wrong service",
+  outdated: "Outdated",
+  duplicate: "Duplicate",
+  "not-relevant": "Not relevant",
+  unsupported: "Doesn't follow from the facts",
+  other: "Something else",
+};
+// Feedback carries only the rule and the reason: never the watch list, never the event.
+export const feedbackBody = (ins, reason) => ({ area: "family", rule: ins.rule, reason: FEEDBACK_REASONS[reason] ? reason : "other" });
+
+// Dismissing hides one event. It never changes the watch list: only the reader can.
+export const dismiss = (hidden, ins, now = Date.now()) => ({ ...hidden, [ins.eventKey]: new Date(now).toISOString() });
+
+// Seen = event versions shown. A new version (a material change) counts as new again.
+export const markSeen = (seen, insights) => ({ ...(seen ?? {}), ...Object.fromEntries(insights.map((i) => [i.eventKey, i.eventVersion])) });
+
+// Sharing shares the public fact and its source, never the household match.
+export function publicShare(ins, origin = "https://justvisualnews.vercel.app") {
+  return { title: "From the Family Intelligence Feed", text: ins.fact.text, url: ins.fact.url || `${origin}/life.html#family` };
+}

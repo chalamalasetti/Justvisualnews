@@ -1,7 +1,7 @@
 // For My Life (life.html): what the official numbers and today's news may mean
 // for the reader's household. Everything personal stays in this browser; the
-// rules and sums are in life-lib.js. Tabs: Briefing, Watchlist, Scenarios,
-// Plan, History, Profile (Plan, History, read-aloud and sharing: life-r3-ui.js).
+// rules and sums are in life-lib.js. Tabs: Briefing, Family feed (New York City,
+// family-ui.js), Watchlist, Scenarios, Plan, History, Profile (Plan, History, read-aloud and sharing: life-r3-ui.js).
 
 import * as L from "./life-lib.js";
 import { syncFollows } from "./remind.js";
@@ -674,7 +674,7 @@ function renderProfile() {
 
 // ------------------------------------------------------------ tabs & load
 
-const TABS = L.FLAGS.r3 ? ["briefing", "watch", "scenarios", "plan", "history", "profile"] : ["briefing", "watch", "scenarios", "profile"];
+const TABS = L.FLAGS.r3 ? ["briefing", "family", "watch", "scenarios", "plan", "history", "profile"] : ["briefing", "family", "watch", "scenarios", "profile"];
 if (!L.FLAGS.r3) for (const t of ["plan", "history"]) $(`tab-${t}`).hidden = true;
 function showTab(name) {
   for (const t of TABS) {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>For My Life: what the news means for your household · Just Visual News</title>
-  <meta name="description" content="Fuel, home energy, groceries and interest rates: what changed in the official numbers, whether it reaches your household, and whether anything needs doing. Private, on your device, free.">
+  <meta name="description" content="Fuel, home energy, groceries, interest rates and, in New York City, the Family Intelligence Feed: what changed in the official numbers, whether it reaches your household, and whether anything needs doing. Private, on your device, free.">
   <!-- seo:start -->
   <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
   <meta property="og:type" content="website">
@@ -36,6 +36,7 @@
 
   <nav class="life-tabs" role="tablist" aria-label="For My Life">
     <button type="button" role="tab" id="tab-briefing" aria-controls="panel-briefing" aria-selected="true">📰 Briefing</button>
+    <button type="button" role="tab" id="tab-family" aria-controls="panel-family" aria-selected="false" tabindex="-1">🧭 Family feed</button>
     <button type="button" role="tab" id="tab-watch" aria-controls="panel-watch" aria-selected="false" tabindex="-1">👀 Watchlist</button>
     <button type="button" role="tab" id="tab-scenarios" aria-controls="panel-scenarios" aria-selected="false" tabindex="-1">🧮 Scenarios</button>
     <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">📅 Plan</button>
@@ -47,6 +48,7 @@
     <section role="tabpanel" id="panel-briefing" aria-labelledby="tab-briefing" aria-live="polite">
       <div class="lc-loading"><div class="skeleton"></div><div class="skeleton"></div></div>
     </section>
+    <section role="tabpanel" id="panel-family" aria-labelledby="tab-family" aria-live="polite" hidden></section>
     <section role="tabpanel" id="panel-watch" aria-labelledby="tab-watch" hidden></section>
     <section role="tabpanel" id="panel-scenarios" aria-labelledby="tab-scenarios" hidden></section>
     <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" hidden></section>
@@ -55,6 +57,7 @@
   </main>
 
   <script src="life.js" type="module"></script>
+  <script src="family-ui.js" type="module"></script>
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>

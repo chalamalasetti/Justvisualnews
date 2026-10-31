@@ -2371,3 +2371,36 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
   .cal-mhead h2 { font-size: 18px; min-width: 0; }
   .cal-dow { font-size: 10px; padding: 0 2px; }
 }
+
+/* Family Intelligence Feed (life.html#family, family-ui.js) */
+.fam-views { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.fam-parts { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: 6px 12px; margin: 12px 0 6px; font-size: 15px; line-height: 1.45; }
+.fam-parts dt { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding-top: 2px; }
+.fam-parts dd { margin: 0; }
+.fam-parts a { color: var(--fg); }
+@media (max-width: 420px) { .fam-parts { grid-template-columns: 1fr; } .fam-parts dt { padding-top: 6px; } }
+.fam-dest { font-weight: 800; }
+.fam-card { border-left: 5px solid var(--line); }
+.fam-act { border-left-color: #dc2626; }
+.fam-plan { border-left-color: #2563eb; }
+.fam-watch { border-left-color: #d97706; }
+.fam-discover { border-left-color: #16a34a; }
+.fam-fyi { border-left-color: #6b7280; }
+.fam-withdrawn .fam-parts dd:first-of-type, .fam-tl-item.fam-withdrawn > span:not(.life-badge) { text-decoration: line-through; }
+.fam-evidence { margin: 6px 0; font-size: 14px; }
+.fam-evidence summary { cursor: pointer; font-weight: 700; }
+.fam-evidence ul { margin: 6px 0 0; padding-left: 18px; }
+.fam-evidence li { margin: 3px 0; }
+.fam-excerpt { color: var(--muted); }
+.fam-feedback { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
+.fam-sub { margin: 22px 0 8px; }
+.fam-upcoming, .fam-tl { list-style: none; padding: 0; margin: 0; }
+.fam-upcoming li, .fam-tl li { padding: 10px 12px; margin: 6px 0; border-radius: 12px; background: var(--tile); line-height: 1.45; }
+.fam-tl-item { border-left: 5px solid var(--line); }
+.fam-day { margin: 14px 0; }
+.fam-cov ul { padding-left: 18px; line-height: 1.5; }
+.fam-cov li { margin: 8px 0; }
+.fam-cov a { color: var(--fg); }
+.fam-toast { position: sticky; top: 64px; z-index: 5; margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: var(--fg); color: var(--bg); }
+.fam-watch-card .life-field .brief-actions { justify-content: flex-start; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .fam-toast { transition: none; } }

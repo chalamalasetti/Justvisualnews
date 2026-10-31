@@ -1,0 +1,160 @@
+{
+ "header": {
+  "gtfs_realtime_version": "2.0",
+  "incrementality": "FULL_DATASET",
+  "timestamp": 1793472572
+ },
+ "entity": [
+  {
+   "id": "lmm:alert:274332:26",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793449910
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "[6] trains are running with delays in both directions after we addressed a switch problem at Pelham Bay Park.",
+       "language": "en"
+      },
+      {
+       "text": "<p>[6] trains are running with delays in both directions after we addressed a switch problem at Pelham Bay Park.</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793446310,
+     "updated_at": 1793449910,
+     "alert_type": "Delays"
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:35999",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1795855500,
+      "end": 1796007600
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "M"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "[M] is suspended - Take the [J] and free shuttle buses instead",
+       "language": "en"
+      },
+      {
+       "text": "<p>[M] is suspended - Take the [J] and free shuttle buses instead</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1795851900,
+     "updated_at": 1795855500,
+     "alert_type": "Planned - Suspended"
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "Shuttle buses run between Myrtle Av and Metropolitan Av.",
+       "language": "en"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:36012",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1794019500,
+      "end": 1794218400
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "4"
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "5"
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In Manhattan, downtown [4][5][6] skip 86 St",
+       "language": "en"
+      },
+      {
+       "text": "<p>In Manhattan, downtown [4][5][6] skip 86 St</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1794015900,
+     "updated_at": 1794019500,
+     "alert_type": "Planned - Stops Skipped"
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:36103",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1794019500,
+      "end": 1794193200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "4"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In the Bronx, Woodlawn-bound [4] skips 170 St, Mt Eden Av and 176 St and runs every 16 minutes (days/evenings)",
+       "language": "en"
+      },
+      {
+       "text": "<p>In the Bronx, Woodlawn-bound [4] skips 170 St, Mt Eden Av and 176 St and runs every 16 minutes (days/evenings)</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1794015900,
+     "updated_at": 1794019500,
+     "alert_type": "Planned - Stops Skipped"
+    }
+   }
+  }
+ ]
+}
