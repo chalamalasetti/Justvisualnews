@@ -45,6 +45,8 @@ export const WIDGET_TITLE = "Free news photo widget for your site";
 export const LOCAL_TITLE = "Local news & weather by zip code";
 export const BA_TITLE = "Before & after: places seen from space around the news";
 export const BA_DESCRIPTION = "Satellite views of the same place before and after a flood, wildfire, quake or storm in the news, on the real dates the satellite passed. Drag to compare.";
+export const LIFE_TITLE = "For My Life: what the news means for your household";
+export const LIFE_DESCRIPTION = "Fuel, home energy, groceries and interest rates: what changed in the official numbers, whether it reaches your household, and whether anything needs doing. Private, on your device, free.";
 export const PLACES_TITLE = "My places: news from your hometown, anywhere";
 export const PLACES_DESCRIPTION = "Follow your hometown, home country, college town or next trip, anywhere in the world, and see what's new there in pictures each time you come back. Free, no sign-up.";
 export const LOCAL_DESCRIPTION = "Enter a US zip code for your town's news in pictures and a visual weather briefing: what to wear, umbrella, fog and roads, alerts, sunrise, UV, air quality and thermostat tips.";
@@ -148,6 +150,10 @@ export function sitemap(origin, updated) {
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/life.html</loc>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/before.html</loc>
     <changefreq>daily</changefreq>
   </url>
@@ -202,6 +208,7 @@ export async function stamp(env = process.env) {
     ["widget.html", { page: "widget.html", title: WIDGET_TITLE, description: WIDGET_DESCRIPTION }],
     ["local.html", { page: "local.html", title: LOCAL_TITLE, description: LOCAL_DESCRIPTION }],
     ["places.html", { page: "places.html", title: PLACES_TITLE, description: PLACES_DESCRIPTION }],
+    ["life.html", { page: "life.html", title: LIFE_TITLE, description: LIFE_DESCRIPTION }],
     ["before.html", { page: "before.html", title: BA_TITLE, description: BA_DESCRIPTION }],
     ["about.html", { page: "about.html", title: "How we pick stories · Just Visual News", description: ABOUT_DESCRIPTION }],
   ];

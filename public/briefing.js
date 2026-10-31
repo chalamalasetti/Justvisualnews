@@ -8,6 +8,7 @@ import { isVeiled, veil } from "./calm.js";
 import { feedbackRow } from "./feedback.js";
 import { loadEdition, saveEdition, buildEdition, editionPanel, describeEdition, isDefault } from "./edition.js";
 import { panelsOf, panelHtml, VISUAL_CSS } from "./visual-lib.js";
+import { domainsOf } from "./life-lib.js";
 
 const ICONS = { world: "🌍", business: "📈", tech: "💻", science: "🔭", sport: "⚽", nature: "🌿", culture: "🎭", travel: "✈️", food: "🍜" };
 const SEEN_KEY = "briefingSeen";
@@ -271,6 +272,8 @@ function card(item, i, seen) {
         btn.onclick = () => share(item, btn);
         return btn;
       })(),
+      // Fuel, energy, prices or rates story? Link to what it may mean at home.
+      domainsOf(item).length ? el("a", { className: "follow-chip brief-life", href: `life.html#n-${item.id}`, textContent: "🏠 What does this mean for me?" }) : null,
       vxButton,
       vxBox,
       understand(item),

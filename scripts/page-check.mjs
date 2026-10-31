@@ -8,7 +8,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
-export const PAGES = ["", "about.html", "today.html", "week.html", "map.html", "play.html", "globe.html", "time.html", "reel.html", "tv.html", "local.html", "places.html", "before.html", "widget.html", "embed.html"];
+export const PAGES = ["", "about.html", "today.html", "week.html", "map.html", "play.html", "globe.html", "time.html", "reel.html", "tv.html", "local.html", "places.html", "life.html", "before.html", "widget.html", "embed.html"];
 export const SCREENS = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   desktop: { viewport: { width: 1366, height: 900 } },
