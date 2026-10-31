@@ -4,6 +4,7 @@
 // Coverage. All rules and wording live in family-lib.js.
 
 import * as F from "./family-lib.js";
+import { privateStorage, vaultMarked } from "./private-storage.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, children = []) {
@@ -14,14 +15,14 @@ function el(tag, props = {}, children = []) {
 const store = {
   get(k, fallback) {
     try {
-      return JSON.parse(localStorage.getItem(k) ?? "null") ?? fallback;
+      return JSON.parse(privateStorage.getItem(k) ?? "null") ?? fallback;
     } catch {
       return fallback;
     }
   },
   set(k, v) {
     try {
-      localStorage.setItem(k, JSON.stringify(v));
+      privateStorage.setItem(k, JSON.stringify(v));
     } catch {}
   },
 };
@@ -324,7 +325,7 @@ function watchView() {
       ]);
     })),
     el("p", { className: "brief-actions" }, [
-      chip("⬇ Export my watch list", () => download(F.exportWatch(state.watch), "family-watch-list.json", "application/json")),
+      vaultMarked() ? null : chip("⬇ Export my watch list", () => download(F.exportWatch(state.watch), "family-watch-list.json", "application/json")),
       chip("🗑 Delete everything this feed keeps", () => {
         if (!confirm("Delete your watch list, saved and hidden updates from this device?")) return;
         F.deleteAll();
@@ -396,3 +397,9 @@ async function load() {
 }
 
 load();
+addEventListener("private-data-changed", () => {
+  state.watch = F.loadWatch();
+  state.hidden = store.get(F.HIDDEN_KEY, {});
+  state.saved = store.get(F.SAVED_KEY, {});
+  render();
+});

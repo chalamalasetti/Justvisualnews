@@ -56,8 +56,8 @@
     <section role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden></section>
   </main>
 
-  <script src="life.js" type="module"></script>
-  <script src="family-ui.js" type="module"></script>
+  <!-- life-gate.js opens the private lock first, then loads life.js and family-ui.js. -->
+  <script src="life-gate.js" type="module"></script>
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>

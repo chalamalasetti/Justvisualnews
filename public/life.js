@@ -6,6 +6,8 @@
 import * as L from "./life-lib.js";
 import { syncFollows } from "./remind.js";
 import { createR3 } from "./life-r3-ui.js";
+import { privateStorage, vaultMarked } from "./private-storage.js";
+import { vaultSection } from "./vault-ui.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, children = []) {
@@ -13,17 +15,19 @@ function el(tag, props = {}, children = []) {
   node.append(...[children].flat(Infinity).filter((c) => c != null && c !== false));
   return node;
 }
+// Household details go through privateStorage: plain localStorage without the
+// private lock, the encrypted vault with it (vault-core.js).
 const store = {
   get(k, fallback) {
     try {
-      return JSON.parse(localStorage.getItem(k) ?? "null") ?? fallback;
+      return JSON.parse(privateStorage.getItem(k) ?? "null") ?? fallback;
     } catch {
       return fallback;
     }
   },
   set(k, v) {
     try {
-      localStorage.setItem(k, JSON.stringify(v));
+      privateStorage.setItem(k, JSON.stringify(v));
     } catch {}
   },
 };
@@ -641,7 +645,8 @@ function renderProfile() {
   const panel = $("panel-profile");
   const keys = (group) => Object.keys(L.FIELDS).filter((k) => L.FIELDS[k].group === group && (!L.FIELDS[k].when || L.FIELDS[k].when(state.profile)));
   const basicDone = L.completeness(state.profile);
-  const exportBtn = chip("⬇ Download my answers", () => {
+  // With the lock on, the only download is the encrypted backup (in the lock settings).
+  const exportBtn = vaultMarked() ? null : chip("⬇ Download my answers", () => {
     const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), profile: state.profile, watch: store.get(L.WATCH_KEY, []), actions: store.get(L.ACTIONS_KEY, {}), dates: store.get("lifeDates", []), bills: store.get("lifeBills", []), history: store.get("lifeHistory", []) }, null, 2)], { type: "application/json" });
     const a = el("a", { href: URL.createObjectURL(blob), download: "for-my-life-profile.json" });
     a.click();
@@ -659,7 +664,7 @@ function renderProfile() {
   panel.replaceChildren(
     el("section", { className: "life-privacy" }, [
       el("h2", { textContent: "About your household" }),
-      el("p", { textContent: `Everything here is optional. Skip anything; ranges are fine. Your answers are saved only in this browser on this device, and the matching runs here too: nothing you enter is sent to us or anyone else${L.FLAGS.r3 ? ", unless you choose to share your household, and then it is encrypted so we can't read it" : ""}. Clearing your browser data removes it. Feedback buttons send only which card it was and your reason.` }),
+      el("p", { textContent: `Everything here is optional. Skip anything; ranges are fine. Your answers are saved only in this browser on this device${vaultMarked() ? ", encrypted behind your PIN" : ""}, and the matching runs here too: nothing you enter is sent to us or anyone else${L.FLAGS.r3 ? ", unless you choose to share your household, and then it is encrypted so we can't read it" : ""}. Clearing your browser data removes it. Feedback buttons send only which card it was and your reason.` }),
       el("p", { className: "lc-note", textContent: `${basicDone.done} of ${basicDone.of} basic answers given.` }),
     ]),
     el("form", { className: "life-form", onsubmit: (e) => e.preventDefault() }, [
@@ -668,6 +673,7 @@ function renderProfile() {
     ]),
     el("p", { className: "lc-note", textContent: "Work picks the jobs figures for your field. Ages decide whether childcare and tuition prices are shown. Nothing here predicts anything about your own job, pay or eligibility." }),
     L.FLAGS.r3 ? r3.shareSection() : null,
+    vaultSection({ rerender: renderAll }),
     el("p", { className: "brief-actions" }, [el("button", { type: "button", className: "chip on", textContent: "See my briefing", onclick: () => showTab("briefing") }), exportBtn, del]),
   );
 }
@@ -726,3 +732,8 @@ if (m) state.story = m[1];
 if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
 load();
 if (L.FLAGS.r3) r3.checkJoin();
+// Another tab changed the locked household, or a backup was restored.
+addEventListener("private-data-changed", () => {
+  state.profile = L.loadProfile();
+  renderAll();
+});

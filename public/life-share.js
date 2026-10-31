@@ -3,7 +3,14 @@
 // leaves the device; the key travels only in the link's #fragment. The server
 // (api/household.js) keeps ciphertext it can't read. Works in browsers and Node.
 
+import { privateStorage, vaultMarked } from "./private-storage.js";
+
 export const SHARE_KEY = "lifeShare";
+// New share links are one capability that can both read and change the shared
+// copy; there's no server-enforced view-only role yet. So once a household is
+// behind the private lock, new links stay off (existing ones keep working until
+// stopped). See docs/private-vault.md.
+export const newSharesAllowed = (local = globalThis.localStorage) => !vaultMarked(local);
 // What a shared household carries. History stays on each device.
 export const SHARED_KEYS = ["household", "lifeDates", "lifeBills", "lifeActions", "lifeWatch"];
 
@@ -41,7 +48,7 @@ export function parseJoin(hash) {
 }
 
 // Gather / apply the shared parts of localStorage.
-export function collect(storage = globalThis.localStorage) {
+export function collect(storage = privateStorage) {
   const out = {};
   for (const k of SHARED_KEYS) {
     try {
@@ -51,7 +58,7 @@ export function collect(storage = globalThis.localStorage) {
   }
   return out;
 }
-export function apply(bundle, storage = globalThis.localStorage) {
+export function apply(bundle, storage = privateStorage) {
   for (const k of SHARED_KEYS) {
     try {
       if (bundle && k in bundle) storage.setItem(k, JSON.stringify(bundle[k]));
@@ -64,7 +71,7 @@ const api = (fetchFn, method, body) =>
   fetchFn("api/household", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) }));
 
 // Start sharing: new id, token and key; upload the encrypted household.
-export async function startSharing({ storage = globalThis.localStorage, fetchFn = globalThis.fetch } = {}) {
+export async function startSharing({ storage = privateStorage, fetchFn = globalThis.fetch } = {}) {
   const s = { id: newId(), token: newId(), key: newKey(), v: 0 };
   const r = await api(fetchFn, "PUT", { id: s.id, token: s.token, v: 0, data: await encrypt(collect(storage), s.key) });
   if (r.status !== 200 || !r.body.ok) throw new Error(r.body.error ?? (r.body.enabled === false ? "sharing off" : `HTTP ${r.status}`));
@@ -73,7 +80,7 @@ export async function startSharing({ storage = globalThis.localStorage, fetchFn 
   return s;
 }
 
-export function loadShare(storage = globalThis.localStorage) {
+export function loadShare(storage = privateStorage) {
   try {
     const s = JSON.parse(storage.getItem(SHARE_KEY) ?? "null");
     return s && s.id && s.token && s.key ? s : null;
@@ -93,7 +100,7 @@ export async function fetchShared(s, { fetchFn = globalThis.fetch } = {}) {
 
 // Push local changes. If someone else changed it first, take theirs (the
 // newest change wins) and report that, so nothing is silently merged.
-export async function push({ storage = globalThis.localStorage, fetchFn = globalThis.fetch } = {}) {
+export async function push({ storage = privateStorage, fetchFn = globalThis.fetch } = {}) {
   const s = loadShare(storage);
   if (!s) return { shared: false };
   const r = await api(fetchFn, "PUT", { id: s.id, token: s.token, v: s.v, data: await encrypt(collect(storage), s.key) });
@@ -113,7 +120,7 @@ export async function push({ storage = globalThis.localStorage, fetchFn = global
 }
 
 // On load: if the shared copy is newer, use it. If it's gone, stop sharing here.
-export async function pull({ storage = globalThis.localStorage, fetchFn = globalThis.fetch } = {}) {
+export async function pull({ storage = privateStorage, fetchFn = globalThis.fetch } = {}) {
   const s = loadShare(storage);
   if (!s) return { shared: false };
   const remote = await fetchShared(s, { fetchFn });
@@ -135,18 +142,18 @@ export async function preview(join, { fetchFn = globalThis.fetch } = {}) {
   if (!remote) return null;
   return {
     ...remote,
-    confirm(storage = globalThis.localStorage) {
+    confirm(storage = privateStorage) {
       apply(remote.bundle, storage);
       storage.setItem(SHARE_KEY, JSON.stringify({ ...join, v: remote.v }));
     },
   };
 }
 
-export async function stopSharing({ storage = globalThis.localStorage, fetchFn = globalThis.fetch } = {}) {
+export async function stopSharing({ storage = privateStorage, fetchFn = globalThis.fetch } = {}) {
   const s = loadShare(storage);
   if (s) await api(fetchFn, "DELETE", { id: s.id, token: s.token }).catch(() => {});
   storage.removeItem(SHARE_KEY);
 }
 
 // Leave without deleting the shared copy for others.
-export const leave = (storage = globalThis.localStorage) => storage.removeItem(SHARE_KEY);
+export const leave = (storage = privateStorage) => storage.removeItem(SHARE_KEY);

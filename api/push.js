@@ -336,16 +336,18 @@ export default async function handler(req, res) {
       const time = body.time ?? null;
       if ((time !== null && !validTime(time)) || !validZone(body.tz)) return reply(400, { error: "bad time" });
       const follows = cleanFollows(body.follows);
-      const life = cleanLife(body.life);
       const breaking = body.breaking === true;
       const max = MAX_CHOICES.includes(body.max) ? body.max : 3;
       const id = idOf(sub.endpoint);
+      const [oldRaw] = await db(["HGET", SUBS, id]);
+      const old = oldRaw ? JSON.parse(oldRaw) : {};
+      // No "life" at all: the page couldn't read the topics (the household is
+      // behind the private lock), so keep the ones we have rather than clearing them.
+      const life = body.life === undefined ? cleanLife(old.life) : cleanLife(body.life);
       if (!time && !breaking && !follows.length && !life.length) {
         await db(["HDEL", SUBS, id]);
         return reply(200, { ok: true, off: true });
       }
-      const [oldRaw] = await db(["HGET", SUBS, id]);
-      const old = oldRaw ? JSON.parse(oldRaw) : {};
       // A new reader whose time has already passed today starts tomorrow, not with an instant ping.
       let last = old.last;
       if (time && !last) {
