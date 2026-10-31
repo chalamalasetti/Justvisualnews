@@ -1870,6 +1870,8 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .f-remind { background: linear-gradient(135deg, #f59e0b, #ec4899); }
 .f-about { background: linear-gradient(135deg, #475569, #0f766e); }
 .remind-bell { margin: 0; font-size: 40px; }
+.bell-btn { position: relative; }
+.bell-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
 .remind-time { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 14px; }
 .remind-time input { font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); }
 .remind-kinds { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; text-align: left; }

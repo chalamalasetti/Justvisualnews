@@ -8,6 +8,8 @@ import { loadPlaces, placeLabel } from "./places-lib.js";
 const KEY = "briefingPush";
 const $ = (id) => document.getElementById(id);
 const card = $("remindCard");
+const bell = $("bellBtn");
+const bellDot = $("bellDot");
 const state = $("remindState");
 const sheet = $("remindSheet");
 const form = $("remindForm");
@@ -70,6 +72,10 @@ function summary(on) {
 function showState() {
   const on = saved();
   state.textContent = on ? summary(on) : "Briefing, breaking news, follows";
+  if (bell) {
+    bellDot.hidden = !on;
+    bell.title = on ? `Notifications ${summary(on).toLowerCase()}` : "Turn on notifications";
+  }
   offBtn.hidden = !on;
   onBtn.textContent = on ? "Save" : "Turn on";
   const n = followList().length;
@@ -145,7 +151,7 @@ async function turnOff() {
 let syncTimer;
 function syncFollows() {
   const on = saved();
-  if (!on?.follows || Notification.permission !== "granted") return;
+  if (!supported || !on?.follows || Notification.permission !== "granted") return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async () => {
     try {
@@ -155,8 +161,12 @@ function syncFollows() {
   }, 1500);
 }
 
+// iPhone and iPad only allow notifications in the Home Screen app, so in Safari
+// the bell still shows and explains that instead of disappearing.
+const iosBrowser = isIos && !standalone;
+
 async function init() {
-  if (!card || !supported) return;
+  if (!card || !(supported || iosBrowser)) return;
   try {
     const info = await fetch("api/push").then((r) => r.json());
     if (!info.enabled || !info.publicKey) return;
@@ -165,18 +175,23 @@ async function init() {
     return;
   }
   // The browser may have dropped permission since; then the setting is stale.
-  if (saved() && Notification.permission !== "granted") save(null);
+  if (supported && saved() && Notification.permission !== "granted") save(null);
   showState();
   card.hidden = false;
+  if (bell) bell.hidden = false;
   addEventListener("follows-changed", syncFollows);
   addEventListener("storage", (e) => e.key === "myPlaces" && syncFollows());
-  // Opened from a link such as /?notify (e.g. the About page).
+  // Opened from the header bell, the card, or a link such as /?notify.
   const open = () => {
-    note.textContent = "";
+    note.textContent = iosBrowser
+      ? "On iPhone and iPad, add Just Visual News to your Home Screen first (Share, then Add to Home Screen), then open it from there and tap 🔔."
+      : "";
+    onBtn.disabled = iosBrowser;
     showState();
     sheet.showModal();
   };
   card.onclick = open;
+  if (bell) bell.onclick = open;
   if (new URLSearchParams(location.search).has("notify")) open();
   $("remindCancel").onclick = () => sheet.close();
   offBtn.onclick = async () => {
