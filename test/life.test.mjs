@@ -78,8 +78,7 @@ function synthData(over = {}) {
     rent: series("rent", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 104, 103.5])),
     homeprices: series("homeprices", months([300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 303, 303])),
     insurance: series("insurance", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 106, 107])),
-    tuition: series("tuition", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 102, 102.5])),
-    daycare: series("daycare", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 104, 105])),
+    schooling: series("schooling", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 102, 102.5])),
     fx_inr: series("fx_inr", [
       { date: "2026-10-20", value: 87.9 },
       { date: "2026-10-26", value: 88.1 },
@@ -393,12 +392,14 @@ test("AT05: education policy in the news is never presented as an entitlement", 
   assert.match(ed.next.text, /check whether it's proposed or in effect, and who qualifies/);
   const t = allText(ed) + ed.next.text;
   assert.doesNotMatch(t, /you (qualify|are eligible|will get|can apply now)/i);
-  assert.match(allText(ed), /College tuition and fees were 2\.5% higher/);
+  assert.match(allText(ed), /Tuition, school fees and childcare prices in the US were 2\.5% higher than a year earlier/);
+  assert.match(allText(ed), /someone of college age/);
 });
 
 test("education: childcare for under-5s, nothing direct for an all-adult home, a question when ages are unknown", () => {
   const kid = byDomain(run({ country: "US", ages: ["0-4", "25-44"] }), "education");
-  assert.match(allText(kid), /Day care and preschool prices were 5\.0% higher/);
+  assert.match(allText(kid), /With a child under 5 at home/);
+  assert.equal(kid.applicability, "may_apply");
   assert.equal(byDomain(run({ country: "US", ages: ["45-64", "65+"] }), "education").applicability, "does_not_apply");
   assert.equal(byDomain(run({ country: "US" }), "education").question.field, "ages");
 });

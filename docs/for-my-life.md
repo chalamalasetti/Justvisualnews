@@ -24,7 +24,7 @@ EIA weekly gasoline and diesel, EIA WTI crude, BLS average electricity and piped
 
 - `work@1`: BLS payroll jobs for the reader's field (11 industries plus all employers) and the unemployment rate. Industry-wide only; never a statement about the reader's own job (AT21). Work news is filtered to the reader's field.
 - `housing@1`: BLS rent index (renters), Case-Shiller national home prices (owners, no home-value prediction), BLS household insurance index.
-- `education@1`: BLS day care/preschool and college tuition indexes, shown by household age bands. Education policy news is marked "not verified" and the next step says to check status and eligibility at studentaid.gov or the school (AT05).
+- `education@1`: the BLS "tuition, other school fees and childcare" index (FRED does not carry the separate college and day care series), shown when the household has children or college-age members. Education policy news is marked "not verified" and the next step says to check status and eligibility at studentaid.gov or the school (AT05).
 - `currency@1`: Federal Reserve H.10 daily rates (INR, EUR, GBP, CAD, AUD, MXN, CNY) against a week earlier, with no advice to buy or sell. This shows for readers in any country.
 - Followed topics: the Watchlist shows each watched topic's figures and related news, marked NEW since the last visit.
 - Notifications: watched topic names (never the profile) go to `api/push.js` as `life`. The first run only sets a baseline. After that, readers get one digest per new set of figures, deduplicated by a Redis `SET NX` claim key, within quiet hours and the daily cap. The alert says only which topic updated.
@@ -35,6 +35,7 @@ EIA weekly gasoline and diesel, EIA WTI crude, BLS average electricity and piped
 - National or city-average figures only: no local pump prices or provider tariffs, so fuel and energy are always "Evidence: limited" and money amounts are scenarios.
 - No savings-rate series: the savings scenario uses the reader's own rate change.
 - Gold: there is no free official gold price series (FRED dropped LBMA gold), so gold is a stated gap and never a value claim (AT22).
+- Childcare and college tuition are only available as one combined index, not separately.
 - Farming and "other" fields have no monthly jobs series, so they get the national picture.
 - R3 (shared households, history, multilingual) is not built.
 

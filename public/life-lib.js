@@ -962,15 +962,20 @@ function educationRule(ctx) {
   const { profile, data, w, news } = ctx;
   const ages = value(profile, "ages");
   const known = Array.isArray(ages);
-  const young = !known || ages.includes("0-4");
+  const young = known && ages.includes("0-4");
   const school = known && ages.includes("5-17");
-  const college = !known || ages.includes("18-24") || school;
-  const care = fig(data, "daycare");
-  const tuition = fig(data, "tuition");
-  if (!care && !tuition) return null;
-  const claims = [];
-  if (young && care?.yoy != null) claims.push(claim("education-care", `Day care and preschool prices were ${yoyPhrase(w, care.yoy)} than a year earlier in ${w.month(care.latest.date)}.`.replace("about the same as than", "about the same as"), [care.latest.evidence, care.yearAgo?.evidence].filter(Boolean)));
-  if (college && tuition?.yoy != null) claims.push(claim("education-tuition", `College tuition and fees were ${yoyPhrase(w, tuition.yoy)} than a year earlier.`.replace("about the same as than", "about the same as"), [tuition.latest.evidence, tuition.yearAgo?.evidence].filter(Boolean)));
+  const college = known && ages.includes("18-24");
+  const costs = fig(data, "schooling");
+  if (!costs || costs.yoy == null) return null;
+  // BLS publishes one monthly index for tuition, school fees and childcare
+  // together; FRED doesn't carry the separate college and day care series.
+  const claims = [
+    claim(
+      "education-costs",
+      `Tuition, school fees and childcare prices in the US were ${yoyPhrase(w, costs.yoy)} than a year earlier in ${w.month(costs.latest.date)}.`.replace("about the same as than", "about the same as"),
+      [costs.latest.evidence, costs.yearAgo?.evidence].filter(Boolean),
+    ),
+  ];
   let applicability = "may_apply";
   let you;
   let question = null;
@@ -979,30 +984,26 @@ function educationRule(ctx) {
     applicability = "insufficient_information";
     you = "We don't know if anyone in your home is in childcare, school or college, so this is the general picture.";
     question = { field: "ages", ask: "Who lives with you? (pick all that apply)" };
-  } else if (!young && !college) {
+  } else if (!young && !school && !college) {
     applicability = "does_not_apply";
     matched.push("ages");
     you = "No one in your household is under 25, so childcare and tuition prices don't reach you directly.";
   } else {
     matched.push("ages");
-    you = [young && "You have a child under 5, so childcare prices matter for you.", school && "With a school-age child, college costs are worth keeping an eye on.", ages.includes("18-24") && "Someone in your home is college age, so tuition trends matter."]
-      .filter(Boolean)
-      .join(" ") + " These are national averages; your provider or school sets its own prices.";
+    const who = [young && "a child under 5", school && "a school-age child", college && "someone of college age"].filter(Boolean);
+    you = `With ${who.length > 1 ? `${who.slice(0, -1).join(", ")} and ${who.at(-1)}` : who[0]} at home, these costs can matter for you. This index mixes childcare, school fees and college tuition; your provider or school sets its own prices.`;
   }
   claims.push(claim("education-you", you, [PROFILE]));
-  if (claims.length === 1 && applicability !== "does_not_apply") return null;
   const policyNews = (news.education ?? []).length > 0;
-  const lead = young && care ? care : (tuition ?? care);
-  const leadId = lead === care ? "daycare" : "tuition";
   return {
     domain: "education",
     rule: "education@1",
-    version: lead.latest.evidence,
-    headline: `${lead === care ? "Childcare" : "College"} prices ${lead.yoy > 0 ? "are still rising" : lead.yoy < 0 ? "fell" : "held steady"}`,
+    version: costs.latest.evidence,
+    headline: `Childcare and tuition prices ${costs.yoy > 0 ? (costs.prevYoy != null && costs.prevYoy > costs.yoy ? "are rising more slowly" : "are still rising") : costs.yoy < 0 ? "fell" : "held steady"}`,
     applicability,
     confidence: "strong",
-    confidenceWhy: "Official national price indexes. Your own costs depend on your provider or school and any aid.",
-    fresh: freshness(lead, src(data, leadId), ctx.now),
+    confidenceWhy: "Official national price index. Your own costs depend on your provider or school and any aid.",
+    fresh: freshness(costs, src(data, "schooling"), ctx.now),
     matched,
     unknowns: policyNews ? ["whether education policy in the news is proposed, passed or in effect, and who qualifies"] : [],
     causal: ["Staff, building and program costs change", "Providers and colleges set new prices, usually once a year", "What you pay also depends on aid, scholarships and subsidies"],
@@ -1016,7 +1017,7 @@ function educationRule(ctx) {
       : { text: "No action needed." },
     policyStatus: policyNews ? "not verified" : null,
     question,
-    series: [leadId],
+    series: ["schooling"],
   };
 }
 
