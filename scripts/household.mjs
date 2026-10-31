@@ -345,7 +345,8 @@ export const SOURCES = [
   },
   {
     id: "insurance",
-    series: "CUSR0000SEHD",
+    series: "CUUR0000SEHD",
+    alt: ["CUSR0000SEHD"],
     domain: "housing",
     label: "Tenants' and household insurance, price index, US",
     publisher: "U.S. Bureau of Labor Statistics",
@@ -371,7 +372,8 @@ export const SOURCES = [
   },
   {
     id: "tuition",
-    series: "CUSR0000SEEB01",
+    series: "CUUR0000SEEB01",
+    alt: ["CUSR0000SEEB01"],
     domain: "education",
     label: "College tuition and fees, price index, US",
     publisher: "U.S. Bureau of Labor Statistics",
@@ -385,6 +387,7 @@ export const SOURCES = [
   {
     id: "daycare",
     series: "CUUR0000SEEB03",
+    alt: ["CUSR0000SEEB03", "CUUR0000SS62055"],
     domain: "education",
     label: "Day care and preschool, price index, US",
     publisher: "U.S. Bureau of Labor Statistics",
@@ -574,16 +577,31 @@ export function summarize(src, rows, retrievedAt) {
   return out;
 }
 
+// Some series exist under a seasonally adjusted or unadjusted id only; try each
+// id the registry lists, in order, and report which one answered.
 async function fetchSeries(src, { offline, since }) {
-  if (offline) return readFile(path.join(FIXTURES, `${src.series}.csv`), "utf8");
+  let lastErr;
+  for (const id of [src.series, ...(src.alt ?? [])]) {
+    try {
+      return { id, text: await fetchOne(id, src, { offline, since }) };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+async function fetchOne(id, src, { offline, since }) {
+  if (offline) return readFile(path.join(FIXTURES, `${id}.csv`), "utf8");
   // Fixed host, fixed path: the only URLs this fetches come from the registry above.
-  const url = new URL(src.endpoint);
+  const url = new URL(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(id)}`);
   if (url.protocol !== "https:" || url.hostname !== "fred.stlouisfed.org") throw new Error("blocked endpoint");
   url.searchParams.set("cosd", since);
   let lastErr;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url, { headers: { "user-agent": UA, accept: "text/csv" }, redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (res.status === 404) throw Object.assign(new Error("HTTP 404"), { final: true });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const type = res.headers.get("content-type") ?? "";
       if (!/csv|text\/plain|octet-stream/.test(type)) throw new Error(`unexpected ${type}`);
@@ -592,6 +610,7 @@ async function fetchSeries(src, { offline, since }) {
       return text;
     } catch (e) {
       lastErr = e;
+      if (e.final) break;
     }
   }
   throw lastErr;
@@ -633,9 +652,13 @@ export async function writeHousehold({ offline = false, now = Date.now(), out = 
   const series = {};
   const sources = [];
   SOURCES.forEach((src, i) => {
-    const { endpoint, ...registry } = src;
+    const { endpoint, alt, ...registry } = src;
     const r = results[i];
-    const rows = r.status === "fulfilled" ? parseCsv(r.value) : [];
+    const rows = r.status === "fulfilled" ? parseCsv(r.value.text) : [];
+    if (r.status === "fulfilled" && r.value.id !== src.series) {
+      registry.series = r.value.id;
+      registry.link = `https://fred.stlouisfed.org/series/${r.value.id}`;
+    }
     const fig = rows.length ? summarize(src, rows, retrievedAt) : null;
     if (fig) {
       series[src.id] = fig;
