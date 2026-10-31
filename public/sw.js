@@ -20,7 +20,7 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-// The morning briefing notification (api/push.js).
+// Notifications from api/push.js: the morning briefing, breaking news, follows.
 self.addEventListener("push", (e) => {
   let msg = {};
   try {
@@ -31,7 +31,9 @@ self.addEventListener("push", (e) => {
       body: msg.body || "The ten stories that matter today, in pictures.",
       icon: "/icon-192.png",
       badge: "/icon-192.png",
-      tag: "briefing",
+      // A photo where the platform shows one: this is visual news after all.
+      ...(msg.image && { image: msg.image }),
+      tag: msg.tag || "briefing",
       data: { url: msg.url || "/" },
     }),
   );

@@ -1,24 +1,35 @@
-// "Morning briefing": an opt-in daily notification at a time the reader picks
-// (api/push.js sends it; sw.js shows it). Nothing is asked until the reader taps
-// the card and then "Turn on".
+// Notifications: an opt-in morning briefing at a time the reader picks, big
+// breaking stories, and new photos on what they follow (api/push.js sends them;
+// sw.js shows them). Nothing is asked until the reader taps the card and "Turn on".
+
+import { loadFollows } from "./follow.js";
+import { loadPlaces, placeLabel } from "./places-lib.js";
 
 const KEY = "briefingPush";
-const card = document.getElementById("remindCard");
-const state = document.getElementById("remindState");
-const sheet = document.getElementById("remindSheet");
-const form = document.getElementById("remindForm");
-const timeInput = document.getElementById("remindTime");
-const note = document.getElementById("remindNote");
-const onBtn = document.getElementById("remindOn");
-const offBtn = document.getElementById("remindOff");
+const $ = (id) => document.getElementById(id);
+const card = $("remindCard");
+const state = $("remindState");
+const sheet = $("remindSheet");
+const form = $("remindForm");
+const timeInput = $("remindTime");
+const morningBox = $("remindMorning");
+const breakingBox = $("remindBreaking");
+const followsBox = $("remindFollows");
+const followsNote = $("remindFollowsNote");
+const maxSelect = $("remindMax");
+const note = $("remindNote");
+const onBtn = $("remindOn");
+const offBtn = $("remindOff");
 
 const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIos = /iP(hone|ad|od)/.test(navigator.userAgent);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
+// Older saves were just { time } for the morning briefing.
 const saved = () => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "null");
+    const v = JSON.parse(localStorage.getItem(KEY) || "null");
+    return v && { time: v.time ?? null, breaking: !!v.breaking, follows: !!v.follows, max: v.max ?? 3 };
   } catch {
     return null;
   }
@@ -34,12 +45,44 @@ const clock = (hhmm) => {
   return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 };
 
+const short = (t) => (t && t.length > 60 ? `${t.slice(0, 57).replace(/\s+\S*$/, "")}…` : t);
+
+// What the server needs to match: the reader's follows plus their My places by name.
+export function followList() {
+  const follows = loadFollows().map((f) => ({
+    type: f.type,
+    value: f.value,
+    words: f.words,
+    label: f.type === "story" ? short(f.value) || "a story you follow" : f.type === "topic" ? f.value[0].toUpperCase() + f.value.slice(1) : f.value,
+  }));
+  const places = loadPlaces().map((p) => ({ type: "name", value: p.name, label: placeLabel(p) }));
+  return [...follows, ...places];
+}
+
+function summary(on) {
+  const parts = [];
+  if (on.time) parts.push(`briefing at ${clock(on.time)}`);
+  if (on.breaking) parts.push("breaking");
+  if (on.follows) parts.push("follows");
+  return parts.length ? `On: ${parts.join(", ")}` : "Briefing, breaking news, follows";
+}
+
 function showState() {
   const on = saved();
-  state.textContent = on ? `On, every day at ${clock(on.time)}` : "A nudge at the time you pick";
+  state.textContent = on ? summary(on) : "Briefing, breaking news, follows";
   offBtn.hidden = !on;
-  onBtn.textContent = on ? "Save time" : "Turn on";
-  if (on) timeInput.value = on.time;
+  onBtn.textContent = on ? "Save" : "Turn on";
+  const n = followList().length;
+  followsNote.textContent = n
+    ? `New photos on the ${n} ${n === 1 ? "thing" : "things"} you follow and your places`
+    : "Follow a story, place or person from any briefing card (or add My places) and we'll tell you when there's news";
+  if (on) {
+    morningBox.checked = !!on.time;
+    if (on.time) timeInput.value = on.time;
+    breakingBox.checked = on.breaking;
+    followsBox.checked = on.follows;
+    maxSelect.value = String(on.max);
+  }
 }
 
 // Web Push wants the server key as raw bytes.
@@ -50,7 +93,22 @@ function keyBytes(base64url) {
 
 let publicKey = null;
 
-async function turnOn(time) {
+async function upload(sub, choice) {
+  return fetch("api/push", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      subscription: sub.toJSON(),
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      time: choice.time,
+      breaking: choice.breaking,
+      follows: choice.follows ? followList() : [],
+      max: choice.max,
+    }),
+  });
+}
+
+async function turnOn(choice) {
   if (isIos && !standalone) {
     note.textContent = "On iPhone and iPad, add Just Visual News to your Home Screen first (Share, then Add to Home Screen), then turn this on from there.";
     return false;
@@ -62,16 +120,12 @@ async function turnOn(time) {
   }
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
-  const res = await fetch("api/push", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ subscription: sub.toJSON(), time, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
-  });
+  const res = await upload(sub, choice);
   if (!res.ok) {
     note.textContent = "That didn't save. Please try again in a minute.";
     return false;
   }
-  save({ time });
+  save(choice);
   return true;
 }
 
@@ -87,6 +141,20 @@ async function turnOff() {
   save(null);
 }
 
+// When the reader follows or unfollows something, keep the server's copy in step.
+let syncTimer;
+function syncFollows() {
+  const on = saved();
+  if (!on?.follows || Notification.permission !== "granted") return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (sub) await upload(sub, on);
+    } catch {}
+  }, 1500);
+}
+
 async function init() {
   if (!card || !supported) return;
   try {
@@ -100,12 +168,17 @@ async function init() {
   if (saved() && Notification.permission !== "granted") save(null);
   showState();
   card.hidden = false;
-  card.onclick = () => {
+  addEventListener("follows-changed", syncFollows);
+  addEventListener("storage", (e) => e.key === "myPlaces" && syncFollows());
+  // Opened from a link such as /?notify (e.g. the About page).
+  const open = () => {
     note.textContent = "";
     showState();
     sheet.showModal();
   };
-  document.getElementById("remindCancel").onclick = () => sheet.close();
+  card.onclick = open;
+  if (new URLSearchParams(location.search).has("notify")) open();
+  $("remindCancel").onclick = () => sheet.close();
   offBtn.onclick = async () => {
     await turnOff();
     showState();
@@ -113,9 +186,21 @@ async function init() {
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
+    const choice = {
+      time: morningBox.checked ? timeInput.value || "07:30" : null,
+      breaking: breakingBox.checked,
+      follows: followsBox.checked,
+      max: Number(maxSelect.value) || 3,
+    };
+    if (!choice.time && !choice.breaking && !choice.follows) {
+      await turnOff();
+      showState();
+      sheet.close();
+      return;
+    }
     onBtn.disabled = true;
     try {
-      if (await turnOn(timeInput.value)) {
+      if (await turnOn(choice)) {
         showState();
         sheet.close();
       }
