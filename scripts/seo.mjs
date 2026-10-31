@@ -45,6 +45,8 @@ export const WIDGET_TITLE = "Free news photo widget for your site";
 export const LOCAL_TITLE = "Local news & weather by zip code";
 export const BA_TITLE = "Before & after: places seen from space around the news";
 export const BA_DESCRIPTION = "Satellite views of the same place before and after a flood, wildfire, quake or storm in the news, on the real dates the satellite passed. Drag to compare.";
+export const CAL_TITLE = "Holidays & events calendar: festivals, public holidays and world events";
+export const CAL_DESCRIPTION = "Public and federal holidays for your country, festivals like Diwali, Eid, Christmas and Lunar New Year, and the main world events, on one picture calendar. Free, no sign-up.";
 export const LIFE_TITLE = "For My Life: what the news means for your household";
 export const LIFE_DESCRIPTION = "Fuel, home energy, groceries and interest rates: what changed in the official numbers, whether it reaches your household, and whether anything needs doing. Private, on your device, free.";
 export const PLACES_TITLE = "My places: news from your hometown, anywhere";
@@ -154,6 +156,10 @@ export function sitemap(origin, updated) {
     <changefreq>daily</changefreq>
   </url>
   <url>
+    <loc>${esc(origin)}/calendar.html</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>${esc(origin)}/before.html</loc>
     <changefreq>daily</changefreq>
   </url>
@@ -209,6 +215,7 @@ export async function stamp(env = process.env) {
     ["local.html", { page: "local.html", title: LOCAL_TITLE, description: LOCAL_DESCRIPTION }],
     ["places.html", { page: "places.html", title: PLACES_TITLE, description: PLACES_DESCRIPTION }],
     ["life.html", { page: "life.html", title: LIFE_TITLE, description: LIFE_DESCRIPTION }],
+    ["calendar.html", { page: "calendar.html", title: CAL_TITLE, description: CAL_DESCRIPTION }],
     ["before.html", { page: "before.html", title: BA_TITLE, description: BA_DESCRIPTION }],
     ["about.html", { page: "about.html", title: "How we pick stories · Just Visual News", description: ABOUT_DESCRIPTION }],
   ];

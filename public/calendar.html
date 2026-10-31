@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Holidays &amp; events calendar · Just Visual News</title>
+  <meta name="description" content="Public and federal holidays for your country, festivals like Diwali, Eid, Christmas and Lunar New Year, and the main world events, on one picture calendar. Free, no sign-up.">
+  <!-- seo:start -->
+  <!-- Filled in by scripts/seo.mjs on each Vercel build. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Holidays &amp; events calendar · Just Visual News">
+  <meta property="og:image" content="og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:end -->
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="localpage calpage">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="JustVisualNews home">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="word">Just<b>Visual</b>News</span>
+    </a>
+    <h1 class="map-title">📅 Calendar</h1>
+    <button class="caption-toggle" id="icsAll" type="button" title="Add the next 12 months to your calendar app">＋ My calendar</button>
+    <a class="caption-toggle back-link" href="./">All news</a>
+  </header>
+
+  <main class="cal-main">
+    <section class="cal-top">
+      <div class="cal-today"><span class="cal-kicker">Today</span><b id="todayBig"></b></div>
+      <div class="cal-pickers">
+        <div class="cal-row" id="countries" aria-label="Your countries"></div>
+        <div class="cal-row" id="kinds" aria-label="Show"></div>
+      </div>
+    </section>
+    <div class="cal-notes" id="notes" aria-live="polite"></div>
+
+    <h2 class="cal-h">Coming up</h2>
+    <div class="cal-up" id="upcoming" aria-live="polite"></div>
+    <p class="cal-quiet" id="upEmpty" hidden>Nothing in the next 60 days for what you picked.</p>
+
+    <section class="cal-month" aria-label="Month">
+      <div class="cal-mhead">
+        <button class="chip" id="prev" type="button" aria-label="Previous month">‹</button>
+        <h2 id="monthTitle"></h2>
+        <button class="chip" id="next" type="button" aria-label="Next month">›</button>
+        <button class="chip" id="todayBtn" type="button">Today</button>
+      </div>
+      <div class="cal-grid" id="grid"></div>
+      <p class="cal-legend"><span><i class="k-holiday"></i>Holiday</span><span><i class="k-festival"></i>Festival</span><span><i class="k-event"></i>World event</span><span><i class="k-day"></i>World day</span><span><i class="k-sky"></i>Sky</span><span><b class="cal-offkey"></b>Day off</span></p>
+    </section>
+
+    <section class="cal-day" aria-live="polite">
+      <h2 class="cal-h" id="dayTitle"></h2>
+      <div class="cal-daylist" id="dayList"></div>
+    </section>
+
+    <p class="cal-src">Public holidays come from <a href="https://date.nager.at" target="_blank" rel="noopener">Nager.Date</a>. Festivals and world events are our own list; dates marked ~ follow the moon or aren't fixed yet and can shift by a day where you live. Your countries are kept on this device only.</p>
+  </main>
+
+  <script src="calendar.js" type="module"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
