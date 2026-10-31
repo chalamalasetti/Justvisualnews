@@ -12,7 +12,7 @@
 // known → wording from fixed templates, each sentence citing its evidence.
 // No AI writes or guesses anything here.
 
-export const FLAGS = { r2: false, r3: false };
+export const FLAGS = { r2: true, r3: false };
 export const PROFILE_KEY = "household";
 export const SEEN_KEY = "lifeSeen";
 export const HIDDEN_KEY = "lifeHidden";
@@ -54,7 +54,8 @@ export const FIELDS = {
     options: [
       opt("healthcare", "Health care"),
       opt("education", "Education"),
-      opt("retail", "Retail or hospitality"),
+      opt("retail", "Retail"),
+      opt("hospitality", "Restaurants, hotels or travel"),
       opt("tech", "Tech"),
       opt("finance", "Finance or insurance"),
       opt("manufacturing", "Manufacturing"),
@@ -77,7 +78,7 @@ export const FIELDS = {
     group: "basic",
     label: "What to keep an eye on",
     multi: true,
-    options: [opt("fuel", "⛽ Fuel"), opt("energy", "💡 Home energy"), opt("groceries", "🛒 Groceries & prices"), opt("rates", "🏦 Interest rates")],
+    options: [opt("fuel", "⛽ Fuel"), opt("energy", "💡 Home energy"), opt("groceries", "🛒 Groceries & prices"), opt("rates", "🏦 Interest rates"), opt("work", "💼 Jobs in my field"), opt("housing", "🏠 Rent & home costs"), opt("education", "🎓 Childcare & tuition"), opt("currency", "💱 Currencies")],
   },
   car: {
     group: "detail",
@@ -124,7 +125,13 @@ export const FIELDS = {
     range: true,
     unit: "USD",
     options: [opt("none", "None"), opt("0-5000", "Under $5k"), opt("5000-25000", "$5k–25k"), opt("25000-100000", "$25k–100k"), opt("100000+", "Over $100k")],
+  },  currencies: {
+    group: "detail",
+    label: "Currencies to watch",
+    multi: true,
+    options: [opt("INR", "₹ Indian rupee"), opt("EUR", "€ Euro"), opt("GBP", "£ British pound"), opt("CAD", "Canadian dollar"), opt("AUD", "Australian dollar"), opt("MXN", "Mexican peso"), opt("CNY", "Chinese yuan")],
   },
+
 };
 
 export const emptyProfile = () => ({ version: 0, fields: {} });
@@ -333,12 +340,17 @@ export const DOMAINS = {
   fuel: { icon: "⛽", name: "Fuel", words: /\b(gas(oline)? prices?|petrol|pump prices?|fuel (prices?|costs?|tax(es)?)|oil prices?|crude( oil)?|opec\+?|diesel|barrel)\b/i },
   energy: { icon: "💡", name: "Home energy", words: /\b(electricity|power (bills?|prices?)|energy (bills?|prices?|costs?)|natural gas|heating (bills?|costs?)|utility (bills?|rates?)|price cap)\b/i },
   groceries: { icon: "🛒", name: "Groceries & prices", words: /\b(inflation|consumer prices?|cpi|grocer(y|ies)|food prices?|cost[- ]of[- ]living|egg prices?|tariffs?)\b/i },
+  work: { icon: "💼", name: "Jobs in your field", words: /\b(layoffs?|job cuts?|cutting jobs|hiring (freeze|spree)?|jobs report|unemployment|payrolls?|walkouts?)\b/i },
+  housing: { icon: "🏠", name: "Rent & home costs", words: /\b(home prices?|house prices?|housing (market|costs?|crisis)|rents?|renters?|landlords?|home(owners?)? insurance|property tax(es)?|home sales|mortgages?)\b/i },
+  education: { icon: "🎓", name: "Childcare & tuition", words: /\b(tuition|student loans?|student debt|fafsa|pell grants?|universit(y|ies)|college (costs?|admissions?)|child ?care|day ?care|preschool|school (funding|vouchers?|meals|budgets?))\b/i },
+  currency: { icon: "💱", name: "Currencies", words: /\b(rupee|sterling|yen|yuan|peso|euro (rises|falls|slides|hits)|currenc(y|ies)|exchange rates?|forex|dollar (rises|falls|slides|weakens|strengthens|rallies|index))\b/i },
   rates: { icon: "🏦", name: "Interest rates", words: /\b(interest rates?|rate (cut|hike|rise|increase|decision)s?|federal reserve|the fed|fed (chair|officials?|cuts?|holds?|raises?)|central bank|mortgage rates?|bank of england|ecb|borrowing costs?|powell)\b/i },
 };
 
 export function domainsOf(item) {
   const text = [item?.title, item?.summary, ...(item?.sources ?? []).map((s) => s.title)].filter(Boolean).join(" ");
-  return Object.keys(DOMAINS).filter((d) => DOMAINS[d].words.test(text));
+  const r2 = new Set(["work", "housing", "education", "currency"]);
+  return Object.keys(DOMAINS).filter((d) => (FLAGS.r2 || !r2.has(d)) && DOMAINS[d].words.test(text));
 }
 
 // The briefing's events (one per cluster, so five outlets on one story are one
@@ -369,7 +381,7 @@ export function evidenceList(data) {
   for (const src of data?.sources ?? []) {
     const s = data.series?.[src.id];
     if (!s) continue;
-    for (const pt of [s.latest, s.previous, s.yearAgo, s.lastMove && { date: s.lastMove.date, value: s.lastMove.to, evidence: s.lastMove.evidence }].filter(Boolean)) {
+    for (const pt of [s.latest, s.previous, s.yearAgo, s.weekAgo, s.lastMove && { date: s.lastMove.date, value: s.lastMove.to, evidence: s.lastMove.evidence }].filter(Boolean)) {
       out[pt.evidence] = {
         id: pt.evidence,
         label: src.label,
@@ -433,7 +445,8 @@ export const RULES = { fuel: "fuel@1", energy: "energy@1", groceries: "groceries
 
 const src = (data, id) => data?.sources?.find((s) => s.id === id);
 const fig = (data, id) => data?.series?.[id];
-const claim = (id, text, refs) => ({ id, text, refs });
+// context: a supporting line kept in the card but left out of the short story.
+const claim = (id, text, refs, context = false) => ({ id, text, refs, ...(context && { context }) });
 const PROFILE = "profile";
 
 function rangeInput(profile, key, unit, period = "month") {
@@ -789,7 +802,313 @@ function ratesRule(ctx) {
   };
 }
 
-const RULE_FNS = { fuel: fuelRule, energy: energyRule, groceries: groceriesRule, rates: ratesRule };
+
+// ---------------------------------------------------------------- R2: family and work
+
+const jobsText = (thousands) => {
+  const n = Math.abs(thousands);
+  return n >= 1000 ? `${(n / 1000).toFixed(1)} million` : Math.round(n * 1000).toLocaleString("en-US");
+};
+const yoyPhrase = (w, y, up = "higher", down = "lower") => (y > 0 ? `${w.pct(y)} ${up}` : y < 0 ? `${w.pct(y)} ${down}` : "about the same as");
+
+// Words that tie a work story to an industry, so the list stays about the reader's field.
+export const INDUSTRY_WORDS = {
+  healthcare: /\b(hospitals?|health ?care|nurses?|doctors?|medical|clinics?|pharma\w*)\b/i,
+  education: /\b(teachers?|schools?|universit(y|ies)|colleges?|education)\b/i,
+  retail: /\b(retail(ers?)?|stores?|shops?|walmart|target|amazon)\b/i,
+  hospitality: /\b(hotels?|restaurants?|hospitality|tourism|airlines?)\b/i,
+  tech: /\b(tech|software|ai|apple|google|microsoft|meta|amazon|chips?)\b/i,
+  finance: /\b(banks?|banking|insur(ance|ers?)|finance|wall street|real estate)\b/i,
+  manufacturing: /\b(factor(y|ies)|manufactur\w*|plants?|automakers?|steel)\b/i,
+  construction: /\b(construction|builders?|homebuilders?|contractors?)\b/i,
+  transport: /\b(truck\w*|shipping|ports?|rail\w*|airlines?|logistics|delivery|ups|fedex)\b/i,
+  government: /\b(federal workers?|government (workers?|employees?|shutdown)|civil servants?|public sector)\b/i,
+  energy: /\b(utilit(y|ies)|power plants?|oil|gas|energy|solar|wind)\b/i,
+};
+
+function workRule(ctx) {
+  const { profile, data, w } = ctx;
+  const industry = value(profile, "industry");
+  const meta = data.sources?.find((s) => s.domain === "work" && s.industry === industry);
+  const own = meta && fig(data, meta.id);
+  const all = fig(data, "jobs_all");
+  const main = own ?? all;
+  if (!main) return null;
+  const mainSrc = own ? meta : src(data, "jobs_all");
+  const name = own ? meta.label.replace(/, US jobs$/, "") : null;
+  const claims = [];
+  const ch = main.previous ? Math.round((main.latest.value - main.previous.value) * 10) / 10 : null;
+  claims.push(
+    claim(
+      "work-now",
+      `${name ? `${name} employers in the US` : "US employers"} had ${w.note(jobsText(main.latest.value))} jobs in ${w.month(main.latest.date)}` +
+        (ch == null ? "" : ch === 0 ? ", the same as the month before" : `, ${w.note(jobsText(ch))} ${ch > 0 ? "more" : "fewer"} than the month before`) +
+        (main.yoy != null && main.yoy !== 0 ? ` and ${w.pct(main.yoy)} ${main.yoy > 0 ? "more" : "fewer"} than a year earlier.` : "."),
+      [main.latest.evidence, main.previous?.evidence, main.yearAgo?.evidence].filter(Boolean),
+    ),
+  );
+  const un = fig(data, "unemployment");
+  if (un) claims.push(claim("work-unemployment", `The national unemployment rate was ${w.note(`${Number(un.latest.value).toFixed(1)}%`)} in ${w.month(un.latest.date)}.`, [un.latest.evidence], true));
+  let applicability;
+  let you;
+  let question = null;
+  const matched = ["country"];
+  if (industry === "unknown") {
+    applicability = "insufficient_information";
+    you = "We don't know what field you work in, so this is the national picture.";
+    question = { field: "industry", ask: "What field do you work in?" };
+  } else if (industry === "none") {
+    applicability = "does_not_apply";
+    matched.push("industry");
+    you = "You told us you're not working right now, so industry job numbers don't reach you directly.";
+  } else if (!own) {
+    applicability = "insufficient_information";
+    matched.push("industry");
+    you = "There's no official monthly jobs figure for your field, so this is the national picture.";
+  } else {
+    applicability = "may_apply";
+    matched.push("industry");
+    you = `You work in ${labelOf("industry", industry).toLowerCase()}. These are industry-wide numbers: they say nothing about your own job, employer or pay.`;
+  }
+  claims.push(claim("work-you", you, [PROFILE]));
+  const words = INDUSTRY_WORDS[industry];
+  return {
+    domain: "work",
+    rule: "work@1",
+    version: main.latest.evidence,
+    headline: ch == null || ch === 0 ? (own ? "Jobs in your field held steady" : "US jobs held steady") : own ? (ch > 0 ? "Jobs in your field grew" : "Jobs in your field fell") : ch > 0 ? "US employers added jobs" : "US employers cut jobs",
+    applicability,
+    confidence: "strong",
+    confidenceWhy: "Official monthly payroll survey. First estimates are often revised in the next two months.",
+    fresh: freshness(main, mainSrc, ctx.now),
+    matched,
+    unknowns: [],
+    causal: ["Demand for what an industry makes or sells changes", "Employers across the industry hire more or fewer people", "That shifts the job market around you, not the fate of any one job"],
+    claims,
+    calc: null,
+    magnitude: "not_quantified",
+    window: "Monthly, usually on the first Friday.",
+    next: { text: "No action needed." },
+    question,
+    series: [own ? meta.id : "jobs_all", "unemployment"],
+    newsFilter: words ? (item) => words.test([item.title, item.summary].join(" ")) : null,
+  };
+}
+
+function housingRule(ctx) {
+  const { profile, data, w } = ctx;
+  const home = value(profile, "home");
+  const rent = fig(data, "rent");
+  const prices = fig(data, "homeprices");
+  const ins = fig(data, "insurance");
+  if (!rent && !prices) return null;
+  const claims = [];
+  const renter = home === "rent";
+  const owner = home === "mortgage" || home === "owned";
+  if (rent?.yoy != null && !owner)
+    claims.push(claim("housing-rent", `Rents in US cities were ${yoyPhrase(w, rent.yoy)} than a year earlier in ${w.month(rent.latest.date)}.`.replace("about the same as than", "about the same as"), [rent.latest.evidence, rent.yearAgo?.evidence].filter(Boolean)));
+  if (prices?.yoy != null && !renter)
+    claims.push(claim("housing-prices", `US home prices were ${yoyPhrase(w, prices.yoy)} than a year earlier in ${w.month(prices.latest.date)}, on a national index.`.replace("about the same as than", "about the same as"), [prices.latest.evidence, prices.yearAgo?.evidence].filter(Boolean)));
+  if (ins?.yoy != null) claims.push(claim("housing-insurance", `Home and renters insurance prices were ${yoyPhrase(w, ins.yoy)} than a year earlier.`.replace("about the same as than", "about the same as"), [ins.latest.evidence], true));
+  let applicability = "may_apply";
+  let you;
+  let question = null;
+  let next = { text: "No action needed." };
+  const matched = ["country"];
+  if (renter) {
+    matched.push("home");
+    you = "You rent, so the rent trend matters most. Your own rent is set by your lease and usually changes when you renew.";
+    if (rent?.yoy >= 3) next = { text: "If your lease renews soon, asking rents for similar homes nearby are the best comparison." };
+  } else if (owner) {
+    matched.push("home");
+    you = "You own your home. A national price index says little about what your own home is worth, and it doesn't change what you owe.";
+    if (ins?.yoy >= 5) next = { text: "Your insurer has to show premium changes at renewal. Comparing a couple of quotes is free." };
+  } else if (home === "family") {
+    applicability = "does_not_apply";
+    matched.push("home");
+    you = "You live with family, so rents and home prices reach you only through whoever pays for the home.";
+  } else {
+    applicability = "insufficient_information";
+    you = "We don't know whether you rent or own, so this is the general picture.";
+    question = { field: "home", ask: "Do you rent or own your home?" };
+  }
+  claims.push(claim("housing-you", you, [PROFILE]));
+  const lead = renter ? rent : owner ? prices : rent ?? prices;
+  const leadId = lead === rent ? "rent" : "homeprices";
+  const what = lead === rent ? "Rents" : "Home prices";
+  return {
+    domain: "housing",
+    rule: "housing@1",
+    version: lead.latest.evidence,
+    headline: lead.yoy > 0 ? (lead.prevYoy != null && lead.prevYoy > lead.yoy ? `${what} are rising more slowly` : `${what} are still rising`) : lead.yoy < 0 ? `${what} fell` : `${what} held steady`,
+    applicability,
+    confidence: "strong",
+    confidenceWhy: "Official national indexes. Your own rent, home value and premium depend on your lease, home and insurer.",
+    fresh: freshness(lead, src(data, leadId), ctx.now),
+    matched,
+    unknowns: [],
+    causal: ["Housing supply, demand and borrowing costs move", "Asking rents, sale prices and premiums follow, over months", "You feel it at a lease renewal, a move, or an insurance renewal"],
+    claims,
+    calc: null,
+    magnitude: "not_quantified",
+    window: "Housing costs change slowly; renewals are when they reach you.",
+    next,
+    question,
+    series: [leadId, "insurance"],
+  };
+}
+
+function educationRule(ctx) {
+  const { profile, data, w, news } = ctx;
+  const ages = value(profile, "ages");
+  const known = Array.isArray(ages);
+  const young = known && ages.includes("0-4");
+  const school = known && ages.includes("5-17");
+  const college = known && ages.includes("18-24");
+  const costs = fig(data, "schooling");
+  if (!costs || costs.yoy == null) return null;
+  // BLS publishes one monthly index for tuition, school fees and childcare
+  // together; FRED doesn't carry the separate college and day care series.
+  const claims = [
+    claim(
+      "education-costs",
+      `Tuition, school fees and childcare prices in the US were ${yoyPhrase(w, costs.yoy)} than a year earlier in ${w.month(costs.latest.date)}.`.replace("about the same as than", "about the same as"),
+      [costs.latest.evidence, costs.yearAgo?.evidence].filter(Boolean),
+    ),
+  ];
+  let applicability = "may_apply";
+  let you;
+  let question = null;
+  const matched = ["country"];
+  if (!known) {
+    applicability = "insufficient_information";
+    you = "We don't know if anyone in your home is in childcare, school or college, so this is the general picture.";
+    question = { field: "ages", ask: "Who lives with you? (pick all that apply)" };
+  } else if (!young && !school && !college) {
+    applicability = "does_not_apply";
+    matched.push("ages");
+    you = "No one in your household is under 25, so childcare and tuition prices don't reach you directly.";
+  } else {
+    matched.push("ages");
+    const who = [young && "a child under 5", school && "a school-age child", college && "someone of college age"].filter(Boolean);
+    you = `With ${who.length > 1 ? `${who.slice(0, -1).join(", ")} and ${who.at(-1)}` : who[0]} at home, these costs can matter for you. This index mixes childcare, school fees and college tuition; your provider or school sets its own prices.`;
+  }
+  claims.push(claim("education-you", you, [PROFILE]));
+  const policyNews = (news.education ?? []).length > 0;
+  return {
+    domain: "education",
+    rule: "education@1",
+    version: costs.latest.evidence,
+    headline: `Childcare and tuition prices ${costs.yoy > 0 ? (costs.prevYoy != null && costs.prevYoy > costs.yoy ? "are rising more slowly" : "are still rising") : costs.yoy < 0 ? "fell" : "held steady"}`,
+    applicability,
+    confidence: "strong",
+    confidenceWhy: "Official national price index. Your own costs depend on your provider or school and any aid.",
+    fresh: freshness(costs, src(data, "schooling"), ctx.now),
+    matched,
+    unknowns: policyNews ? ["whether education policy in the news is proposed, passed or in effect, and who qualifies"] : [],
+    causal: ["Staff, building and program costs change", "Providers and colleges set new prices, usually once a year", "What you pay also depends on aid, scholarships and subsidies"],
+    claims,
+    calc: null,
+    magnitude: "not_quantified",
+    window: "Prices usually change once a year, at the start of a school or care year.",
+    // Policy stories are context only: we never say who qualifies.
+    next: policyNews
+      ? { text: "Before acting on an education policy story, check whether it's proposed or in effect, and who qualifies, on studentaid.gov or your school's website." }
+      : { text: "No action needed." },
+    policyStatus: policyNews ? "not verified" : null,
+    question,
+    series: ["schooling"],
+  };
+}
+
+export const FX = {
+  INR: { id: "fx_inr", name: "Indian rupee", plural: "Indian rupees", perUsd: true },
+  EUR: { id: "fx_eur", name: "euro", plural: "euros", perUsd: false },
+  GBP: { id: "fx_gbp", name: "British pound", plural: "British pounds", perUsd: false },
+  CAD: { id: "fx_cad", name: "Canadian dollar", plural: "Canadian dollars", perUsd: true },
+  AUD: { id: "fx_aud", name: "Australian dollar", plural: "Australian dollars", perUsd: false },
+  MXN: { id: "fx_mxn", name: "Mexican peso", plural: "Mexican pesos", perUsd: true },
+  CNY: { id: "fx_cny", name: "Chinese yuan", plural: "Chinese yuan", perUsd: true },
+};
+
+function currencyRule(ctx) {
+  const { profile, data, w } = ctx;
+  const chosen = value(profile, "currencies");
+  const home = CURRENCY[value(profile, "country")];
+  const interests = value(profile, "interests");
+  const wants = Array.isArray(interests) && interests.includes("currency");
+  const list = Array.isArray(chosen) ? chosen : home && FX[home] ? [home] : [];
+  if (!list.length && !wants) return null;
+  const claims = [];
+  let lead = null;
+  for (const code of list.slice(0, 3)) {
+    const meta = FX[code];
+    const s = meta && fig(data, meta.id);
+    if (!s) continue;
+    const places = s.latest.value > 10 ? 2 : 4;
+    const fmt = (v) => w.note(Number(v).toFixed(places));
+    const base = meta.perUsd ? `${w.note("1")} US dollar bought ${fmt(s.latest.value)} ${meta.plural}` : `${w.note("1")} ${meta.name} bought ${fmt(s.latest.value)} US dollars`;
+    const before = s.weekAgo && s.weekAgo.date !== s.latest.date ? `, against ${fmt(s.weekAgo.value)} a week earlier` : "";
+    claims.push(claim(`currency-${code}`, `On ${w.day(s.latest.date)}, ${base}${before}.`, [s.latest.evidence, s.weekAgo?.evidence].filter(Boolean)));
+    if (!lead && s.weekAgo) {
+      const up = s.latest.value > s.weekAgo.value;
+      const flat = s.latest.value === s.weekAgo.value;
+      lead = { s, meta, code, headline: flat ? `The dollar held steady against the ${meta.name}` : `The dollar ${up === meta.perUsd ? "gained" : "slipped"} against the ${meta.name}` };
+    }
+  }
+  const matched = Array.isArray(chosen) ? ["currencies"] : list.length ? ["country"] : [];
+  if (!claims.length) {
+    return {
+      domain: "currency",
+      rule: "currency@1",
+      version: "none",
+      headline: "Currencies",
+      applicability: "insufficient_information",
+      confidence: "limited",
+      confidenceWhy: "No currency picked yet.",
+      fresh: { ok: true, state: "fresh" },
+      matched,
+      unknowns: ["which currencies you want to watch", "gold: no free official gold price is connected yet"],
+      causal: ["Interest rates, trade and confidence move currencies", "Exchange rates change every business day", "Rates you get from banks and transfer services include their margin"],
+      claims: [claim("currency-you", "Pick the currencies you care about and we'll show the official daily rates.", [PROFILE])],
+      calc: null,
+      magnitude: "not_quantified",
+      window: "Daily.",
+      next: { text: "No action needed." },
+      question: { field: "currencies", ask: "Which currencies should we watch?" },
+      series: [],
+      global: true,
+    };
+  }
+  claims.push(claim("currency-you", "These are official reference rates. Banks and money-transfer services add their own margin, so the rate you get will differ.", [PROFILE]));
+  const lead2 = lead ?? { s: fig(data, FX[list[0]].id), meta: FX[list[0]], headline: "Exchange rates" };
+  return {
+    domain: "currency",
+    rule: "currency@1",
+    version: lead2.s.latest.evidence,
+    headline: lead2.headline,
+    applicability: "applies",
+    confidence: "strong",
+    confidenceWhy: "Federal Reserve daily rates, published weekly with a delay. Not live, and not a retail rate.",
+    fresh: freshness(lead2.s, src(data, lead2.meta.id), ctx.now),
+    matched,
+    unknowns: wants ? ["gold: no free official gold price is connected yet"] : [],
+    causal: ["Interest rates, trade and confidence move currencies", "Exchange rates change every business day", "What you get when you send or spend money abroad follows, minus your provider's margin"],
+    claims,
+    calc: null,
+    magnitude: "not_quantified",
+    window: "Rates change every business day.",
+    next: { text: "No action needed." },
+    question: null,
+    series: list.map((c) => FX[c]?.id).filter(Boolean),
+    global: true,
+  };
+}
+
+const R1_RULES = { fuel: fuelRule, energy: energyRule, groceries: groceriesRule, rates: ratesRule };
+const R2_RULES = { work: workRule, housing: housingRule, education: educationRule, currency: currencyRule };
+export const rulesFor = (flags = FLAGS) => ({ ...R1_RULES, ...(flags.r2 ? R2_RULES : {}) });
+export const RULE_IDS = { ...RULES, work: "work@1", housing: "housing@1", education: "education@1", currency: "currency@1" };
 
 // ---------------------------------------------------------------- evaluate & rank
 
@@ -802,7 +1121,7 @@ const APPLY_WEIGHT = { applies: 1, may_apply: 0.6, insufficient_information: 0.3
 export function relevance(insight, { profile, news, seen }) {
   const country = value(profile, "country");
   const profileMatch = APPLY_WEIGHT[insight.applicability] ?? 0;
-  const geo = country === "US" ? (value(profile, "state") === "unknown" ? 0.8 : 0.7) : 0; // national figures; a state is no closer
+  const geo = insight.global ? (country === "US" ? 0.5 : 1) : country === "US" ? (value(profile, "state") === "unknown" ? 0.8 : 0.7) : 0; // national figures; a state is no closer
   const isNew = seen ? insight.series.some((id) => seen.latest?.[id] && seen.latest[id] !== insight.latestDates?.[id]) : false;
   const timing = (news[insight.domain]?.length ? 0.5 : 0) + (isNew || insight.recent ? 0.5 : 0.2);
   const interests = value(profile, "interests");
@@ -813,13 +1132,14 @@ export function relevance(insight, { profile, news, seen }) {
 
 // Everything for one reader, now: ranked insights (at most five), the ones
 // checked and found not to reach them, and whether this is personalized at all.
-export function evaluate({ profile = emptyProfile(), data, briefing = null, now = Date.now(), seen = null, hidden = {} } = {}) {
+export function evaluate({ profile = emptyProfile(), data, briefing = null, now = Date.now(), seen = null, hidden = {}, flags = FLAGS } = {}) {
+  const RULE_FNS = rulesFor(flags);
   const country = value(profile, "country");
   const news = newsByDomain(briefing);
   const personalized = answered(profile).length > 0;
   const currency = CURRENCY[country] ?? (country === "unknown" ? "USD" : "other");
   const w = writer();
-  const out = { personalized, country, covered: country === "unknown" || COVERED.has(country), insights: [], checked: [], gaps: [], numbers: w.numbers, news };
+  const out = { personalized, country, covered: country === "unknown" || COVERED.has(country), insights: [], more: [], checked: [], gaps: [], numbers: w.numbers, news };
   if (!data?.series || !Object.keys(data.series).length) {
     out.unavailable = true;
     return out;
@@ -828,17 +1148,19 @@ export function evaluate({ profile = emptyProfile(), data, briefing = null, now 
     // No official figures for this country yet. Say so; don't apply US numbers to them.
     const name = labelOf("country", country);
     for (const d of Object.keys(RULE_FNS)) {
+      if (d === "currency") continue; // exchange rates are the same everywhere
       out.gaps.push({ domain: d, text: `We don't have official ${DOMAINS[d].name.toLowerCase()} figures for ${country === "other" ? "your country" : name} connected yet, so we can't say how this reaches your household.`, news: news[d] ?? [] });
     }
-    return out;
   }
-  const ctx = { profile, data, now, w, currency: country === "unknown" ? "USD" : currency };
+  const ctx = { profile, data, now, w, news, currency: country === "unknown" ? "USD" : currency };
   for (const [domain, fn] of Object.entries(RULE_FNS)) {
+    if (!out.covered && domain !== "currency") continue;
     const ins = fn(ctx);
     if (!ins) continue;
     ins.id = `${ins.rule}:${ins.version}`;
     ins.latestDates = Object.fromEntries(ins.series.map((id) => [id, data.series[id]?.latest?.date]).filter(([, d]) => d));
-    ins.news = (news[domain] ?? []).slice(0, 3);
+    ins.news = (news[domain] ?? []).filter((n) => !ins.newsFilter || ins.newsFilter(n)).slice(0, 3);
+    delete ins.newsFilter;
     // Stale figures never feed a new money estimate.
     if (!ins.fresh.ok) {
       ins.stale = true;
@@ -854,6 +1176,7 @@ export function evaluate({ profile = emptyProfile(), data, briefing = null, now 
   }
   out.insights.sort((a, b) => b.relevance.score - a.relevance.score);
   // At most two per domain (one rule per domain today) and five overall.
+  out.more = out.insights.slice(5);
   out.insights = out.insights.slice(0, 5);
   return out;
 }
@@ -870,8 +1193,9 @@ export function narrative(result) {
     ? `${top.headline}. Here's how the latest official numbers line up with what you told us.`
     : `${top.headline}. This is the general picture for US households, not personalized.`;
   paras.push([{ text: opening, refs: result.personalized ? [PROFILE] : [] }]);
-  for (const ins of result.insights) {
-    const keep = ins.claims.filter((c) => c.id !== `${ins.domain}-crude` && c.id !== `${ins.domain}-cpi` && c.id !== "rates-how" && c.id !== "fuel-year");
+  // The short story covers the top three; the cards below carry the rest.
+  for (const ins of result.insights.slice(0, 3)) {
+    const keep = ins.claims.filter((c) => !c.context && c.id !== `${ins.domain}-crude` && c.id !== `${ins.domain}-cpi` && c.id !== "rates-how" && c.id !== "fuel-year");
     paras.push(keep.map((c) => ({ text: c.text, refs: c.refs, claim: c.id, domain: ins.domain })));
   }
   const steps = [];

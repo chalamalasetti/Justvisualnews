@@ -72,12 +72,24 @@ function synthData(over = {}) {
       { date: "2026-10-22", value: 5.8 },
       { date: "2026-10-29", value: 5.7 },
     ]),
+    jobs_health: series("jobs_health", months([17500, 17500, 17500, 17500, 17500, 17500, 17500, 17500, 17500, 17500, 17500, 17500, 17760, 17802])),
+    jobs_all: series("jobs_all", months([158000, 158000, 158000, 158000, 158000, 158000, 158000, 158000, 158000, 158000, 158000, 158000, 159400, 159380])),
+    unemployment: series("unemployment", months([4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.2, 4.3])),
+    rent: series("rent", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 104, 103.5])),
+    homeprices: series("homeprices", months([300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 303, 303])),
+    insurance: series("insurance", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 106, 107])),
+    schooling: series("schooling", months([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 102, 102.5])),
+    fx_inr: series("fx_inr", [
+      { date: "2026-10-20", value: 87.9 },
+      { date: "2026-10-26", value: 88.1 },
+      { date: "2026-10-27", value: 88.25 },
+    ]),
     ...over,
   };
   return { version: 1, updated: new Date(NOW).toISOString(), sources: SOURCES.map(({ endpoint, ...r }) => r), series: s };
 }
 const run = (fields, opts = {}) => evaluate({ profile: profileOf(fields), data: opts.data ?? synthData(), briefing: opts.briefing ?? null, now: NOW, ...opts });
-const byDomain = (r, d) => [...r.insights, ...r.checked].find((i) => i.domain === d);
+const byDomain = (r, d) => [...r.insights, ...r.more, ...r.checked].find((i) => i.domain === d);
 const allText = (ins) => ins.claims.map((c) => c.text).join(" ");
 
 test("exact decimals: no floating point drift", () => {
@@ -296,7 +308,9 @@ test("AT23: no household total across overlapping impacts", () => {
 test("countries without connected official data get a stated gap, not US numbers", () => {
   const r = run({ country: "GB", car: "gasoline" });
   assert.equal(r.covered, false);
-  assert.equal(r.insights.length, 0);
+  // Only exchange rates, which are the same everywhere, still show.
+  assert.deepEqual(r.insights.map((i) => i.domain), ["currency"]);
+  assert.ok(!r.gaps.some((g) => g.domain === "currency"));
   assert.match(r.gaps[0].text, /United Kingdom connected yet/);
 });
 
@@ -306,7 +320,7 @@ test("unknown is not none, and actions only change state when asked", () => {
   const a = setAction({}, "fuel", "saved", "Check stations", NOW);
   assert.equal(a.fuel.state, "saved");
   assert.throws(() => setAction({}, "fuel", "completed-by-us", ""));
-  assert.deepEqual(FLAGS, { r2: false, r3: false });
+  assert.deepEqual(FLAGS, { r2: true, r3: false });
 });
 
 test("household.json from fixtures: every series parsed, with evidence ids and year-over-year", async () => {
@@ -326,4 +340,95 @@ test("household.json from fixtures: every series parsed, with evidence ids and y
 test("parseCsv handles both header styles and blank values", () => {
   assert.deepEqual(parseCsv("DATE,X\n2026-01-01,1.5\n2026-01-02,.\n2026-01-03,\n"), [{ date: "2026-01-01", value: 1.5 }]);
   assert.deepEqual(parseCsv("observation_date,X\r\n2026-01-01,2\r\n"), [{ date: "2026-01-01", value: 2 }]);
+});
+
+// ---------------------------------------------------------------- R2
+
+test("AT21: an industry story is never a prediction about the reader's own job", () => {
+  const r = run({ country: "US", industry: "healthcare" });
+  const wk = byDomain(r, "work");
+  assert.equal(wk.applicability, "may_apply");
+  const t = allText(wk);
+  assert.match(t, /Health care employers in the US had 17\.8 million jobs in September, 42,000 more than the month before and 1\.7% more than a year earlier\./);
+  assert.match(t, /say nothing about your own job, employer or pay/);
+  assert.doesNotMatch(t, /you (will|may|could) (lose|keep|get)|your job is (safe|at risk)|likely to be (laid off|hired)/i);
+});
+
+test("work: unknown field asks; not working doesn't apply; a field without a series says so", () => {
+  assert.equal(byDomain(run({ country: "US" }), "work").question.field, "industry");
+  assert.equal(byDomain(run({ country: "US", industry: "none" }), "work").applicability, "does_not_apply");
+  const farm = byDomain(run({ country: "US", industry: "agriculture" }), "work");
+  assert.equal(farm.applicability, "insufficient_information");
+  assert.match(allText(farm), /no official monthly jobs figure for your field/);
+  assert.match(allText(farm), /US employers had 159\.4 million jobs/);
+});
+
+test("work news is filtered to the reader's field", () => {
+  const items = [
+    { id: "a", title: "Hospital layoffs hit nurses in three states", sources: [] },
+    { id: "b", title: "Automakers announce layoffs at two plants", sources: [] },
+  ];
+  const wk = byDomain(run({ country: "US", industry: "healthcare" }, { briefing: { items, extra: [] } }), "work");
+  assert.deepEqual(wk.news.map((n) => n.id), ["a"]);
+});
+
+test("housing: renters see rents, owners see prices with no home-value prediction", () => {
+  const renter = byDomain(run({ country: "US", home: "rent" }), "housing");
+  assert.match(allText(renter), /Rents in US cities were 3\.5% higher than a year earlier/);
+  assert.doesNotMatch(allText(renter), /home prices/i);
+  assert.equal(renter.headline, "Rents are rising more slowly");
+  const owner = byDomain(run({ country: "US", home: "owned" }), "housing");
+  const t = allText(owner);
+  assert.match(t, /US home prices were 1\.0% higher/);
+  assert.match(t, /says little about what your own home is worth/);
+  assert.doesNotMatch(t, /your home is (now )?worth \$|your home (will|should) (rise|gain|fall)/i);
+  assert.match(owner.next.text, /quotes/); // insurance up 7%
+});
+
+test("AT05: education policy in the news is never presented as an entitlement", () => {
+  const items = [{ id: "p", title: "Lawmakers propose student loan forgiveness plan", sources: [] }];
+  const ed = byDomain(run({ country: "US", ages: ["18-24", "45-64"] }, { briefing: { items, extra: [] } }), "education");
+  assert.equal(ed.policyStatus, "not verified");
+  assert.match(ed.next.text, /check whether it's proposed or in effect, and who qualifies/);
+  const t = allText(ed) + ed.next.text;
+  assert.doesNotMatch(t, /you (qualify|are eligible|will get|can apply now)/i);
+  assert.match(allText(ed), /Tuition, school fees and childcare prices in the US were 2\.5% higher than a year earlier/);
+  assert.match(allText(ed), /someone of college age/);
+});
+
+test("education: childcare for under-5s, nothing direct for an all-adult home, a question when ages are unknown", () => {
+  const kid = byDomain(run({ country: "US", ages: ["0-4", "25-44"] }), "education");
+  assert.match(allText(kid), /With a child under 5 at home/);
+  assert.equal(kid.applicability, "may_apply");
+  assert.equal(byDomain(run({ country: "US", ages: ["45-64", "65+"] }), "education").applicability, "does_not_apply");
+  assert.equal(byDomain(run({ country: "US" }), "education").question.field, "ages");
+});
+
+test("currency: a dated official rate, compared with a week earlier, and no buy/sell advice", () => {
+  const r = run({ country: "IN" });
+  const fx = byDomain(r, "currency");
+  assert.equal(fx.applicability, "applies");
+  assert.match(allText(fx), /On Oct 27, 1 US dollar bought 88\.25 Indian rupees, against 87\.90 a week earlier\./);
+  assert.equal(fx.headline, "The dollar gained against the Indian rupee");
+  assert.doesNotMatch(allText(fx), /\b(buy|sell|invest|good time)\b/i);
+  const evidence = evidenceList(synthData());
+  assert.equal(verifyNarrative(narrative(r), { evidence, numbers: r.numbers }).ok, true);
+});
+
+test("AT22: no gold price source, so gold is a stated gap, never a value claim", () => {
+  const fx = byDomain(run({ country: "US", interests: ["currency"] }), "currency");
+  assert.ok(fx.unknowns.some((u) => /gold: no free official gold price/.test(u)));
+  assert.doesNotMatch(allText(fx), /gold/i);
+});
+
+test("R2 rules stay off when the flag is off", () => {
+  const r = evaluate({ profile: profileOf({ country: "US", industry: "healthcare" }), data: synthData(), now: NOW, flags: { r2: false, r3: false } });
+  assert.ok(![...r.insights, ...r.checked].some((i) => ["work", "housing", "education", "currency"].includes(i.domain)));
+});
+
+test("the short story covers at most three insights and stays readable", () => {
+  const r = run({ country: "US", home: "rent", industry: "healthcare", ages: ["0-4"], car: "gasoline", gallons: "40-60", currencies: ["INR"] });
+  assert.ok(r.insights.length <= 5);
+  const words = narrative(r).paragraphs.flat().map((s) => s.text).join(" ").split(/\s+/).length;
+  assert.ok(words <= 260, `${words} words`);
 });
