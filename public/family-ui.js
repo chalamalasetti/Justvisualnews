@@ -167,7 +167,7 @@ function head() {
     ["coverage", "📡 Coverage"],
   ];
   return el("div", { className: "life-head" }, [
-    el("p", { className: "lc-h", textContent: "Family Intelligence Feed · New York City pilot" }),
+    el("p", { className: "lc-h", textContent: "Family Intelligence Feed · New York City in full, the rest of the US by state" }),
     el("h2", { textContent: "What changed outside, what it means for you, and what deserves attention" }),
     el("p", { className: "lc-note", textContent: "Official public sources only. Your watch list stays on this device; matching happens here and nothing about your household is sent anywhere." }),
     el("nav", { className: "fam-views", ariaLabel: "Family feed views" }, views.map(([v, t]) => chip(t, () => ((state.view = v), render()), { ariaPressed: String(state.view === v) }))),
@@ -186,10 +186,10 @@ function briefing(res) {
   const cov = res.coverage;
   if (cov.edition.kind === "unsupported") {
     return el("section", { className: "life-story-text" }, [
-      el("h3", { textContent: "Not covered yet" }),
-      el("p", { textContent: "The Family Intelligence Feed is piloting in New York City only. We won't show a pretend local edition for other places." }),
-      el("p", {}, ["Meanwhile, ", el("a", { href: "local.html", textContent: "Local" }), " has weather and news for any US zip code, and the other For My Life tabs work everywhere in the US."]),
-      chip("I live in New York City", () => saveWatch(F.setField(state.watch, "city", "nyc"))),
+      el("h3", { textContent: cov.edition.label }),
+      el("p", { textContent: F.narrative(res).paragraphs[0].text }),
+      el("p", {}, ["Meanwhile, the ", el("a", { href: "./", textContent: "home page" }), " has world news in pictures, and the ", el("a", { href: "calendar.html", textContent: "Calendar" }), " has holidays for your country."]),
+      fieldEditor("country"),
     ]);
   }
   const narr = F.acceptNarrative(F.narrative(res), { result: res, data: state.data, watch: state.watch, now: Date.now() });
@@ -205,8 +205,14 @@ function briefing(res) {
       narr.steps.length ? el("div", { className: "life-steps" }, [el("strong", { textContent: "Next steps" }), el("ul", {}, narr.steps.map((s) => el("li", {}, [s.url ? el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.text }) : s.text])))]) : null,
       el("p", { className: "lc-note", textContent: `Written from fixed templates from verified facts (no AI). Evidence up to ${ago(state.data?.updated)}.` }),
     ]),
-    cov.edition.kind === "general" ? el("p", { className: "life-q" }, ["Add ", el("strong", { textContent: "Our places" }), " and ", el("strong", { textContent: "Our services" }), " to see what applies to you. ", chip("Open the watch list", () => ((state.view = "watch"), render()))]) : null,
-    res.questions.length && cov.edition.kind === "personal" ? questions(res.questions) : null,
+    cov.edition.kind === "general" || cov.edition.kind === "national"
+      ? el("div", { className: "life-q" }, [
+          el("p", { textContent: "Start with your ZIP code to see what applies where you live. No ZIP? Pick your state or country in the watch list." }),
+          cov.edition.kind === "general" ? fieldEditor("zip") : fieldEditor("state"),
+          chip("Open the watch list", () => ((state.view = "watch"), render())),
+        ])
+      : null,
+    res.questions.length && ["personal", "state"].includes(cov.edition.kind) ? questions(res.questions) : null,
     el("div", { className: "life-cards" }, list.map(card)),
     upcoming.length ? el("h3", { className: "lc-h fam-sub", textContent: "Upcoming this week" }) : null,
     upcoming.length ? el("ul", { className: "fam-upcoming" }, upcoming.map((t) => el("li", {}, [el("strong", { textContent: F.dayLabel(t.window.start) }), " ", t.fact.text]))) : null,
@@ -252,10 +258,42 @@ function timelineView(res) {
   ]);
 }
 
+// Five digits only; checked on this device against fixed tables.
+function zipEditor(key, f, cur) {
+  const msg = el("p", { className: "lc-note", role: "status" });
+  const input = el("input", { type: "text", inputMode: "numeric", autocomplete: "off", pattern: "[0-9]{5}", maxLength: 5, placeholder: "e.g. 11375", className: "fam-zip", value: cur === "unknown" ? "" : cur, ariaLabel: f.label });
+  const use = () => {
+    const z = input.value.trim();
+    if (!/^\d{5}$/.test(z)) return (msg.textContent = "Enter the five digits of a US ZIP code.");
+    if (!F.placeFromZip(z)) return (msg.textContent = "We don't recognize that ZIP code. Pick your state or country instead.");
+    saveWatch(F.setField(state.watch, key, z));
+  };
+  input.addEventListener("keydown", (e) => e.key === "Enter" && use());
+  const p = cur !== "unknown" ? F.placeFromZip(cur) : null;
+  return el("div", { className: "life-field", role: "group", ariaLabel: f.label }, [
+    el("p", { className: "lc-h", textContent: f.label }),
+    el("form", { className: "brief-actions fam-zip-row", onsubmit: (e) => (e.preventDefault(), use()) }, [input, el("button", { type: "submit", className: "chip", textContent: "Use this ZIP" }), cur !== "unknown" ? chip("Clear", () => saveWatch(F.setField(state.watch, key, null))) : null]),
+    p ? el("p", { className: "lc-note", textContent: `We place ${cur} in ${p.borough ? `${F.BOROUGHS[p.borough].name}, New York City` : F.STATES[p.state]}${p.city === "unknown" ? " (this ZIP crosses the city line: tell us below if you're in New York City)" : ""}.` }) : null,
+    msg,
+    f.help ? el("p", { className: "lc-note", textContent: f.help.text }) : null,
+  ]);
+}
+
+function selectEditor(key, f, cur) {
+  const sel = el("select", { className: "fam-select", ariaLabel: f.label, onchange: () => saveWatch(F.setField(state.watch, key, sel.value || null)) }, [
+    el("option", { value: "", textContent: "Choose…" }),
+    ...F.optionsOf(key, state.watch).map((o) => el("option", { value: o.value, textContent: o.label, selected: o.value === cur })),
+  ]);
+  const derived = state.watch.fields[key]?.provenance === "derived";
+  return el("div", { className: "life-field", role: "group", ariaLabel: f.label }, [el("p", { className: "lc-h", textContent: f.label }), el("p", { className: "brief-actions" }, [sel]), derived ? el("p", { className: "lc-note", textContent: "Worked out from your other answers; change it if it's wrong." }) : null]);
+}
+
 function fieldEditor(key) {
   const f = F.FIELDS[key];
   if (f.when && !f.when(state.watch)) return null;
   const cur = F.value(state.watch, key);
+  if (f.input === "zip") return zipEditor(key, f, cur);
+  if (f.input === "select") return selectEditor(key, f, cur);
   const conf = state.watch.fields[key]?.confirmedAt;
   return el("div", { className: "life-field", role: "group", ariaLabel: f.label }, [
     el("p", { className: "lc-h", textContent: f.label }),
@@ -267,14 +305,14 @@ function fieldEditor(key) {
       }, { ariaPressed: String(on) });
     })),
     f.help ? el("p", { className: "lc-note" }, [el("a", { href: f.help.url, target: "_blank", rel: "noopener", textContent: f.help.text })]) : null,
-    conf ? el("p", { className: "lc-note", textContent: `Confirmed by you ${ago(conf)}.` }) : null,
+    conf ? el("p", { className: "lc-note", textContent: state.watch.fields[key]?.provenance === "derived" ? "Worked out from your ZIP code; tap another choice if it's wrong." : `Confirmed by you ${ago(conf)}.` }) : null,
   ]);
 }
 
 function watchView() {
   const w = state.watch;
   return el("div", {}, [
-    el("p", { className: "lc-note", textContent: "Every card is optional. Choices only: no names, birthdays, street addresses, account numbers or free text. Tap a choice again to clear it. Hiding an update never changes these answers; only you can." }),
+    el("p", { className: "lc-note", textContent: "Every card is optional. Choices only: no names, birthdays, street addresses, account numbers or free text. A ZIP code (five digits) stays on this device and only places you in a state or borough. Tap a choice again to clear it. Hiding an update never changes these answers; only you can." }),
     el("div", { className: "life-cards" }, Object.entries(F.CARDS).map(([id, c]) => {
       const keys = Object.keys(F.FIELDS).filter((k) => F.FIELDS[k].card === id);
       const n = F.answered(w, id).length;

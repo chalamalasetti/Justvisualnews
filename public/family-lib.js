@@ -44,6 +44,60 @@ export const BOROUGHS = {
 export const ZONES = Object.fromEntries(Object.entries(BOROUGHS).flatMap(([b, v]) => v.zones.map((z) => [z, b])));
 export const ZONE_NAMES = { NYZ072: "Manhattan", NYZ073: "the Bronx", NYZ074: "Staten Island", NYZ075: "Brooklyn", NYZ176: "northern Queens", NYZ178: "southern Queens" };
 
+// US states and territories (USPS codes) and every other country (ISO codes).
+export const STATES = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia",
+  FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine",
+  MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada",
+  NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon",
+  PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
+  WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto Rico", GU: "Guam", VI: "U.S. Virgin Islands", AS: "American Samoa", MP: "Northern Mariana Islands",
+};
+const COUNTRY_CODES =
+  "AD AE AF AG AI AL AM AO AQ AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+const regionName = (() => {
+  try {
+    const d = new Intl.DisplayNames(["en"], { type: "region" });
+    return (c) => (c === "US" ? "United States" : d.of(c) ?? c);
+  } catch {
+    return (c) => c;
+  }
+})();
+export const COUNTRIES = Object.fromEntries(COUNTRY_CODES.map((c) => [c, regionName(c)]));
+
+// A ZIP code is turned into places on this device, from fixed tables: never
+// looked up online. First three digits → state (USPS prefixes); a New York City
+// ZIP → its borough. Military (AA/AE/AP) and unassigned prefixes aren't places.
+const ZIP3 = [
+  [5, 5, "NY"], [6, 7, "PR"], [8, 8, "VI"], [9, 9, "PR"], [10, 27, "MA"], [28, 29, "RI"], [30, 38, "NH"], [39, 49, "ME"], [50, 54, "VT"], [55, 55, "MA"], [56, 59, "VT"],
+  [60, 69, "CT"], [70, 89, "NJ"], [100, 149, "NY"], [150, 196, "PA"], [197, 199, "DE"], [200, 200, "DC"], [201, 201, "VA"], [202, 205, "DC"], [206, 219, "MD"],
+  [220, 246, "VA"], [247, 268, "WV"], [270, 289, "NC"], [290, 299, "SC"], [300, 319, "GA"], [320, 339, "FL"], [341, 349, "FL"], [350, 369, "AL"], [370, 385, "TN"],
+  [386, 397, "MS"], [398, 399, "GA"], [400, 427, "KY"], [430, 459, "OH"], [460, 479, "IN"], [480, 499, "MI"], [500, 528, "IA"], [530, 549, "WI"], [550, 567, "MN"],
+  [569, 569, "DC"], [570, 577, "SD"], [580, 588, "ND"], [590, 599, "MT"], [600, 629, "IL"], [630, 658, "MO"], [660, 679, "KS"], [680, 693, "NE"], [700, 714, "LA"],
+  [716, 729, "AR"], [730, 732, "OK"], [733, 733, "TX"], [734, 749, "OK"], [750, 799, "TX"], [800, 816, "CO"], [820, 831, "WY"], [832, 838, "ID"], [840, 847, "UT"],
+  [850, 865, "AZ"], [870, 884, "NM"], [885, 885, "TX"], [889, 898, "NV"], [900, 961, "CA"], [967, 968, "HI"], [969, 969, "GU"], [970, 979, "OR"], [980, 994, "WA"], [995, 999, "AK"],
+];
+// ZIPs that straddle the city line (Floral Park, New Hyde Park): the reader says.
+const NYC_EDGE = new Set(["11001", "11040"]);
+export function nycBoroughOfZip(zip) {
+  const n = Number(zip);
+  if (n >= 10001 && n <= 10282) return "MN";
+  if (n >= 10301 && n <= 10314) return "SI";
+  if (n >= 10451 && n <= 10475) return "BX";
+  if (n >= 11201 && n <= 11256) return "BK";
+  if (n === 11004 || n === 11005 || (n >= 11101 && n <= 11120) || (n >= 11351 && n <= 11385) || (n >= 11411 && n <= 11439) || (n >= 11690 && n <= 11697)) return "QN";
+  return null;
+}
+export function placeFromZip(zip) {
+  const z = String(zip ?? "").trim();
+  if (!/^\d{5}$/.test(z)) return null;
+  const p = Number(z.slice(0, 3));
+  const st = ZIP3.find(([lo, hi]) => p >= lo && p <= hi)?.[2];
+  if (!st) return null;
+  const borough = nycBoroughOfZip(z);
+  return { country: "US", state: st, city: borough ? "nyc" : NYC_EDGE.has(z) ? "unknown" : "other", borough };
+}
+
 export const PROVIDERS = {
   coned: { name: "Con Edison", boroughs: ["MN", "BX", "BK", "QN", "SI"] },
   kedny: { name: "National Grid (Brooklyn, Staten Island, parts of Queens)", boroughs: ["BK", "SI", "QN"] },
@@ -86,7 +140,11 @@ export const CARDS = {
 };
 
 export const FIELDS = {
-  city: { card: "places", label: "Where you live", options: [opt("nyc", "New York City"), opt("other", "Somewhere else")] },
+  // Five digits, checked against fixed tables on this device; never sent anywhere.
+  zip: { card: "places", label: "Your ZIP code", input: "zip", help: { text: "Stays on this device. It only tells us your state and, in New York City, your borough." } },
+  state: { card: "places", label: "No ZIP? Your state", input: "select", options: Object.entries(STATES).map(([k, v]) => opt(k, v)), when: (w) => value(w, "zip") === "unknown" && ["unknown", "US"].includes(value(w, "country")) },
+  country: { card: "places", label: "Outside the US? Your country", input: "select", options: Object.entries(COUNTRIES).sort((a, b) => (a[0] === "US" ? -1 : b[0] === "US" ? 1 : a[1].localeCompare(b[1]))).map(([k, v]) => opt(k, v)), when: (w) => value(w, "zip") === "unknown" },
+  city: { card: "places", label: "Do you live in New York City?", options: [opt("nyc", "Yes, New York City"), opt("other", "No, somewhere else")], when: (w) => value(w, "zip") === "unknown" && ["unknown", "NY"].includes(value(w, "state")) && ["unknown", "US"].includes(value(w, "country")) },
   borough: { card: "places", label: "Borough", options: Object.entries(BOROUGHS).map(([k, v]) => opt(k, v.name)), when: (w) => value(w, "city") === "nyc" },
   cd: {
     card: "places",
@@ -114,7 +172,7 @@ export const FIELDS = {
     options: [opt("fitness", "Fitness"), opt("kids", "Kids' activities"), opt("arts", "Arts and crafts"), opt("nature", "Nature and gardening"), opt("history", "History and tours"), opt("sports", "Sports"), opt("volunteer", "Volunteering"), opt("learning", "Learning and workshops"), opt("markets", "Farmers' markets"), opt("seniors", "Seniors' programs")],
   },
 };
-export const optionsOf = (key, w) => (typeof FIELDS[key].options === "function" ? FIELDS[key].options(w) : FIELDS[key].options);
+export const optionsOf = (key, w) => (typeof FIELDS[key].options === "function" ? FIELDS[key].options(w) : FIELDS[key].options ?? []);
 export const labelOf = (key, v, w) => {
   const list = optionsOf(key, w ?? { fields: { borough: { value: String(v).slice(0, 2) } } });
   return [v].flat().map((x) => list.find((o) => o.value === x)?.label ?? x).join(", ");
@@ -129,20 +187,70 @@ export function value(w, key) {
 }
 export function setField(w, key, v, { now = Date.now(), provenance = "user_confirmed" } = {}) {
   if (!FIELDS[key]) throw new Error(`unknown field ${key}`);
-  const allowed = new Set(optionsOf(key, w).map((o) => o.value));
-  const vals = [v].flat().filter((x) => x != null && x !== "" && x !== "unknown");
-  if (vals.some((x) => !allowed.has(x))) throw new Error(`not an option for ${key}`);
+  const vals = [v].flat().filter((x) => x != null && x !== "" && x !== "unknown").map((x) => (key === "zip" ? String(x).trim() : x));
+  if (key === "zip") {
+    if (vals.length && !placeFromZip(vals[0])) throw new Error("not a US ZIP code we recognize");
+  } else {
+    const allowed = new Set(optionsOf(key, w).map((o) => o.value));
+    if (vals.some((x) => !allowed.has(x))) throw new Error(`not an option for ${key}`);
+  }
   const fields = { ...(w?.fields ?? {}) };
   if (!vals.length) delete fields[key];
   else {
     const at = new Date(now).toISOString();
     fields[key] = { value: FIELDS[key].multi ? [...new Set(vals)] : vals[0], provenance, confirmedAt: at, reconfirmBy: new Date(now + 365 * DAY).toISOString().slice(0, 10) };
   }
-  // A change of place clears what depended on it.
-  if (key === "city" && vals[0] !== "nyc") for (const k of ["borough", "cd", "zone", "travel"]) delete fields[k];
+  // A change of place clears what depended on it. Places worked out from the
+  // ZIP (or implied by a state or country) are marked as derived, not confirmed.
+  const at = new Date(now).toISOString();
+  const derive = (k, val) => {
+    if (val == null || val === "unknown") delete fields[k];
+    else fields[k] = { value: val, provenance: "derived", from: key, confirmedAt: at, reconfirmBy: new Date(now + 365 * DAY).toISOString().slice(0, 10) };
+  };
+  const NYC_KEYS = ["borough", "cd", "zone", "travel"];
+  const clearNyc = () => NYC_KEYS.forEach((k) => delete fields[k]);
+  if (key === "zip") {
+    const prevB = w?.fields?.borough?.value;
+    if (vals.length) {
+      const p = placeFromZip(vals[0]);
+      derive("country", p.country);
+      derive("state", p.state);
+      derive("city", p.city);
+      if (p.city !== "nyc") clearNyc();
+      else if (p.borough !== prevB) {
+        clearNyc();
+        derive("borough", p.borough);
+      }
+    } else for (const k of ["country", "state", "city", "borough"]) if (fields[k]?.from === "zip") delete fields[k];
+  }
+  if (key === "state" && vals.length) {
+    delete fields.zip;
+    derive("country", "US");
+    if (vals[0] !== "NY") {
+      derive("city", "other");
+      clearNyc();
+    } else if (fields.city?.from === "zip") delete fields.city;
+  }
+  if (key === "country" && vals.length) {
+    delete fields.zip;
+    if (vals[0] !== "US") {
+      delete fields.state;
+      derive("city", "other");
+      clearNyc();
+    }
+  }
+  if (key === "city" && vals.length) {
+    if (vals[0] === "nyc") {
+      if (fields.zip && placeFromZip(fields.zip.value)?.city !== "nyc") delete fields.zip;
+      derive("state", "NY");
+      derive("country", "US");
+    } else if (fields.zip && placeFromZip(fields.zip.value)?.city === "nyc") delete fields.zip;
+  }
+  if (key === "city" && vals[0] !== "nyc") clearNyc();
   if (key === "borough") {
     if (fields.cd && !String(fields.cd.value).startsWith(vals[0])) delete fields.cd;
     if (vals[0] !== "QN") delete fields.zone;
+    if (fields.zip && placeFromZip(fields.zip.value)?.borough !== vals[0]) delete fields.zip;
   }
   return { version: (w?.version ?? 0) + 1, fields };
 }
@@ -173,9 +281,16 @@ const has = (w, key, v) => [value(w, key)].flat().includes(v);
 // ------------------------------------------------------------------ coverage
 
 export const COVERED = { nyc: "New York City" };
+// personal (a New York City borough), general (New York City, or nothing given
+// yet), state (a US state: statewide alerts and national figures), national
+// (the US, no state), unsupported (another country: no sources yet).
 export function editionOf(w) {
   const city = value(w, "city");
-  if (city === "other") return { kind: "unsupported", label: "Not covered yet" };
+  const country = value(w, "country");
+  const st = value(w, "state");
+  if (country !== "unknown" && country !== "US") return { kind: "unsupported", label: `Not covered yet in ${COUNTRIES[country] ?? country}`, country };
+  if (city !== "nyc" && st !== "unknown") return { kind: "state", label: `Your edition for ${STATES[st]}`, state: st };
+  if (city === "other" || (city === "unknown" && country === "US")) return { kind: "national", label: "United States edition" };
   if (city === "unknown" || value(w, "borough") === "unknown") return { kind: "general", label: "General New York City edition" };
   return { kind: "personal", label: `Your edition for ${BOROUGHS[value(w, "borough")].name}` };
 }
@@ -222,6 +337,12 @@ export function when(ev) {
   const e = ev.end ? new Date(ev.end) : null;
   const sameDay = e && fmtDay.format(s) === fmtDay.format(e);
   return `${fmtDay.format(s)}, ${fmtTime.format(s)}${e ? `–${sameDay ? "" : `${fmtDay.format(e)}, `}${fmtTime.format(e)}` : ""} (New York time)`;
+}
+// Wall-clock time as the source wrote it (NWS offices use their own zone).
+const fmtUtc = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+export function whenLocal(iso) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(iso ?? "");
+  return m ? `${fmtUtc.format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])))} local time` : String(iso ?? "");
 }
 export const dayLabel = (iso) => fmtDay.format(new Date(ms(iso)));
 const startsWithin = (ev, now, days) => Number.isFinite(ms(ev.start)) && ms(ev.start) - now < days * DAY;
@@ -294,6 +415,29 @@ export const RULES = {
       uncertainty: "Weather forecasts change; the alert itself is the authority.",
     }),
     next: (ev) => ({ text: "Read the full alert and its instructions.", url: ev.url }),
+  },
+
+  // Outside New York City: severe and extreme alerts anywhere in the reader's
+  // state. We know the state (from the ZIP or the reader), never the county, so
+  // this is "may apply" at most, with the listed areas to check.
+  "weather-state@1": {
+    domain: "services",
+    sources: ["nws-us"],
+    needs: ["zip"],
+    match(ev, w) {
+      if (value(w, "city") === "nyc") return NO("Your New York City alerts cover where you live.");
+      const st = value(w, "state");
+      if (st === "unknown") return r("insufficient_information", [], "Add your ZIP code or state to see severe weather alerts.", { missing: ["zip"] });
+      if (!(ev.geo.states ?? []).includes(st)) return NO(`It's not in ${STATES[st]}.`);
+      return r("possible_match", value(w, "zip") !== "unknown" ? ["zip"] : ["state"], `It's for parts of ${STATES[st]}${value(w, "zip") !== "unknown" ? ", the state of your ZIP code" : ""}. Check whether your county is listed.`);
+    },
+    destination: (ev, m) => (m.applicability === "possible_match" ? "watch" : "fyi"),
+    fact: (ev) => `The National Weather Service issued a ${ev.facts.event} for ${ev.facts.areas}${ev.end ? `, until ${whenLocal(ev.end)}` : ""}.`,
+    interpretation: (ev) => ({
+      text: `The NWS rates it ${String(ev.facts.severity).toLowerCase()}. It covers only the areas listed, which may or may not include yours.`,
+      uncertainty: "We know your state, not your county; the alert itself is the authority.",
+    }),
+    next: (ev) => ({ text: "Open the alert and check whether your county is listed.", url: ev.url }),
   },
 
   "transit@1": {
@@ -396,19 +540,27 @@ export const RULES = {
 
   "prices@1": {
     domain: "costs",
-    sources: ["bls-nyc-gas", "bls-nyc-cpi"],
+    sources: ["bls-nyc-gas", "bls-nyc-cpi", "eia-us-gas"],
     needs: ["plans"],
     match(ev, w) {
-      const want = ev.sid === "bls-nyc-gas" ? "drive" : "budget";
+      const city = value(w, "city");
+      const st = value(w, "state");
+      const country = value(w, "country");
+      if (country !== "unknown" && country !== "US") return NO("It's a US figure.");
+      if (ev.sid === "eia-us-gas" && city === "nyc") return NO("Your edition uses the New York-area price.");
+      if (ev.sid !== "eia-us-gas" && city !== "nyc" && (st !== "unknown" ? !METRO_STATES.includes(st) : city === "other")) return NO("It's a New York-area average.");
+      const want = ev.sid === "bls-nyc-cpi" ? "budget" : "drive";
       if (has(w, "plans", want)) return r("possible_match", ["plans"], want === "drive" ? "You said you drive regularly." : "You said you're watching the household budget.");
       return r("insufficient_information", [], "Context for everyone in the New York area.", { missing: ["plans"] });
     },
     destination: () => "fyi",
     fact: (ev) =>
-      ev.facts.kind === "price"
+      ev.sid === "eia-us-gas"
+        ? `Regular gasoline averaged $${ev.facts.value} a gallon across the US in the week of ${dayLabel(ev.facts.date)}${ev.facts.prevValue ? `, against $${ev.facts.prevValue} the week before` : ""} (EIA).`
+        : ev.facts.kind === "price"
         ? `Regular gasoline averaged $${ev.facts.value} a gallon in the New York area in ${monthOf(ev.facts.date)}${ev.facts.prevValue ? `, against $${ev.facts.prevValue} the month before` : ""} (BLS).`
         : `New York-area consumer prices were ${ev.facts.yoyPct != null ? `${ev.facts.yoyPct.replace(/^-/, "")}% ${Number(ev.facts.yoyPct) < 0 ? "lower" : "higher"} than a year before` : "measured"} in ${monthOf(ev.facts.date)} (BLS).`,
-    interpretation: (ev) => ({ text: ev.facts.kind === "price" ? "This is an area average; your station's price will differ." : "Prices for what your household buys may have moved more or less than this average.", uncertainty: "Area averages, not your own costs." }),
+    interpretation: (ev) => ({ text: ev.sid === "eia-us-gas" ? "This is a national average; prices in your state may be well above or below it." : ev.facts.kind === "price" ? "This is an area average; your station's price will differ." : "Prices for what your household buys may have moved more or less than this average.", uncertainty: "Area averages, not your own costs." }),
     next: (ev) => ({ text: "See the official series.", url: ev.url }),
   },
 
@@ -430,6 +582,8 @@ export const RULES = {
     next: (ev) => ({ text: "Check your model against the recall notice.", url: ev.url }),
   },
 };
+// States in the New York–Newark–Jersey City metro area the BLS figures cover.
+const METRO_STATES = ["NY", "NJ", "CT", "PA"];
 const monthOf = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export const rulesFor = (sid) => Object.entries(RULES).filter(([id, rule]) => rule.sources.includes(sid) && FLAGS.domains[rule.domain] !== false && !FLAGS.rulesOff.includes(id));
@@ -438,7 +592,7 @@ export const rulesFor = (sid) => Object.entries(RULES).filter(([id, rule]) => ru
 
 // Ranking only after the evidence gate. A prioritisation score, not a probability:
 // profile match 35%, place/service specificity 25%, timing 20%, the reader's own priority 20%.
-const SPECIFIC = { route: 1, district: 1, zone: 0.8, provider: 0.7, borough: 0.5, metro: 0.2, national: 0.3 };
+const SPECIFIC = { route: 1, district: 1, zone: 0.8, provider: 0.7, borough: 0.5, state: 0.4, metro: 0.2, national: 0.3 };
 export function score(ins, ev, now) {
   const profile = ins.applicability === "confirmed_match" ? 1 : ins.applicability === "possible_match" ? 0.5 : 0;
   const spec = ev.geo.scope === "district" && !ins.matched.includes("cd") ? 0.5 : SPECIFIC[ev.geo.scope] ?? 0.2;
@@ -546,12 +700,14 @@ function generalPicks(data, now, srcById) {
 export function narrative(result, { now = Date.now() } = {}) {
   const { top, coverage: cov } = result;
   const paras = [];
-  if (cov.edition.kind === "unsupported") return { paragraphs: [{ text: "We don't cover where you live yet. The Family Intelligence Feed is piloting in New York City only, so we won't show a pretend local edition.", claims: [] }], steps: [], source: "template" };
+  if (cov.edition.kind === "unsupported") return { paragraphs: [{ text: `We don't have official sources for ${COUNTRIES[cov.edition.country] ?? "where you live"} yet, so we won't show a pretend local edition. The feed covers New York City in full and the rest of the US at state level.`, claims: [] }], steps: [], source: "template" };
   if (!top.length) {
     const text = cov.partial
       ? `Some sources couldn't be checked (${cov.problems.map((s) => s.name).join(", ")}), so we can't say nothing changed for you.`
       : cov.edition.kind === "general"
-        ? "This is the general New York City edition. Add your borough and services to see what applies to your household."
+        ? "This is the general New York City edition. Add your ZIP code, or your state or country, to see what applies to your household."
+        : cov.edition.kind === "state" || cov.edition.kind === "national"
+        ? `Nothing in today's official updates for ${cov.edition.kind === "state" ? STATES[cov.edition.state] : "the US"} matches your watch list. Outside New York City we watch severe weather alerts by state, US gas prices and product recalls.`
         : "Nothing in today's official updates matches your watch list. That's a real answer, not a gap: every source below was checked.";
     paras.push({ text, claims: [] });
   } else {
@@ -593,7 +749,7 @@ export function verifyNarrative(narr, data, watch) {
     }
     // Every number in a sentence must come from its evidence (or the date wording).
     const own = (p.claims ?? []).filter((c) => c.kind === "household").flatMap((c) => numbersIn(`${labelOf(c.field, value(watch, c.field), watch)} ${[value(watch, c.field)].flat().join(" ")}`));
-    const allowed = new Set(own.concat(facts.flatMap((c) => numbersIn(JSON.stringify(events.get(c.vid) ?? {})).concat(numbersIn(when(events.get(c.vid) ?? {})), numbersIn(dayLabel((events.get(c.vid) ?? {}).start ?? "2000-01-01"))))));
+    const allowed = new Set(own.concat(facts.flatMap((c) => numbersIn(JSON.stringify(events.get(c.vid) ?? {})).concat(numbersIn(when(events.get(c.vid) ?? {})), numbersIn(dayLabel((events.get(c.vid) ?? {}).start ?? "2000-01-01")), numbersIn(whenLocal((events.get(c.vid) ?? {}).end))))));
     for (const n of numbersIn(p.text)) if (!allowed.has(n) && !allowed.has(n.replace(/^-/, ""))) problems.push(`number ${n} has no evidence`);
   }
   return { ok: problems.length === 0, problems };

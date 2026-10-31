@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { safeFetch, FetchError } from "./safe-fetch.mjs";
 import { mergeSource } from "./family-change.mjs";
 import { parseCsv } from "./household.mjs";
-import { BOROUGHS, ZONES, PROVIDERS, productKinds } from "../public/family-lib.js";
+import { BOROUGHS, ZONES, PROVIDERS, STATES, productKinds } from "../public/family-lib.js";
 
 export { BOROUGHS, ZONES, PROVIDERS };
 
@@ -52,6 +52,8 @@ export const PILOT = {
   boroughs: Object.fromEntries(Object.entries(BOROUGHS).map(([k, v]) => [k, { name: v.name, cds: v.cds, zones: v.zones }])),
   // What R1 does not watch, said plainly on the Coverage tab.
   gaps: [
+    "Outside New York City: only severe and extreme weather alerts by state, the US gas price and product recalls. We place a ZIP code by its state, not its county or town, so alerts there are always \"may apply\".",
+    "Outside the US: no sources yet, so other countries get a plain \"not covered yet\".",
     "Public school calendars and school district notices: no machine-readable feed from the NYC Department of Education was found, so school dates are not covered.",
     "Library events (NYPL, Brooklyn and Queens libraries): their sites block automated reading or offer no public feed, so they are not covered.",
     "Trash, recycling and alternate side parking changes: these come from NYC 311, which needs a registered key, so they are not covered yet.",
@@ -170,6 +172,44 @@ const ADAPTERS = {
           };
         })
         .filter((r) => r.geo.zones.length);
+    },
+  },
+
+  // NWS severe and extreme alerts nationwide, placed by state from their UGC
+  // codes (TXZ123, TXC453 → TX). Marine zones have no state prefix and drop out.
+  nwsStates: {
+    request: () => "https://api.weather.gov/alerts/active?status=actual&severity=Extreme,Severe",
+    accept: "application/geo+json",
+    normalize(body, { sid }) {
+      const j = JSON.parse(body);
+      if (!Array.isArray(j?.features)) throw new Error("no features array");
+      return j.features
+        .map((f) => f?.properties)
+        .filter((p) => p && p.status === "Actual" && p.id && ["Severe", "Extreme"].includes(p.severity))
+        .map((p) => {
+          const ugc = (p.geocode?.UGC ?? []).filter((z) => /^[A-Z]{2}[ZC]\d{3}$/.test(z) && STATES[z.slice(0, 2)]);
+          const zone = ugc.find((z) => z[2] === "Z");
+          const county = ugc.find((z) => z[2] === "C");
+          return {
+            key: `${sid}:${p.id}`,
+            sid,
+            nativeId: p.id,
+            references: (p.references ?? []).map((r) => r.identifier).filter(Boolean),
+            type: "disruption",
+            title: plain(p.event, 120),
+            excerpt: plain(p.headline ?? p.description, 320),
+            url: zone || county ? `https://forecast.weather.gov/showsigwx.php?${new URLSearchParams({ warnzone: zone ?? "", warncounty: county ?? "" })}` : "https://www.weather.gov/",
+            published: p.sent ?? null,
+            start: p.onset ?? p.effective ?? null,
+            end: p.ends ?? p.expires ?? null,
+            dateKind: "exact",
+            status: p.messageType === "Cancel" ? "withdrawn" : "active",
+            withdrawn: p.messageType === "Cancel",
+            geo: { scope: "state", states: [...new Set(ugc.map((z) => z.slice(0, 2)))].sort(), boroughs: [] },
+            facts: { event: plain(p.event, 120), severity: p.severity, urgency: p.urgency ?? "Unknown", certainty: p.certainty ?? "Unknown", areas: plain(p.areaDesc, 200) },
+          };
+        })
+        .filter((r) => r.geo.states.length);
     },
   },
 
@@ -439,7 +479,7 @@ const ADAPTERS = {
           end: null,
           dateKind: "date",
           status: "observed",
-          geo: { scope: "metro", boroughs: Object.keys(BOROUGHS) },
+          geo: src.scope === "national" ? { scope: "national", boroughs: [] } : { scope: "metro", boroughs: Object.keys(BOROUGHS) },
           facts: {
             series: src.series,
             kind: src.measure,
@@ -519,6 +559,26 @@ export const SOURCES = [
     permittedUses: "US government work, public domain. Show and store; credit the NWS.",
     attribution: "National Weather Service",
     retention: "Alert type, times, areas and a 320-character excerpt, until the alert ends.",
+  },
+  {
+    id: "nws-us",
+    name: "Severe weather alerts by state (outside New York City)",
+    publisher: "National Weather Service",
+    domain: "services",
+    kind: "official_government",
+    adapter: "nwsStates",
+    topics: ["weather", "safety"],
+    geography: "Every US state and territory; placed by state, not county",
+    cadence: "as issued; the active list is replaced on every check",
+    pollMinutes: 25,
+    freshMinutes: 120,
+    absenceEnds: true,
+    maxEvents: 500,
+    maxBytes: 12_000_000,
+    terms: "https://www.weather.gov/disclaimer",
+    permittedUses: "US government work, public domain. Show and store; credit the NWS.",
+    attribution: "National Weather Service",
+    retention: "Alert type, severity, times, listed areas and the headline, until the alert ends.",
   },
   {
     id: "mta-subway",
@@ -619,6 +679,29 @@ export const SOURCES = [
     terms: "https://fred.stlouisfed.org/legal/",
     permittedUses: FRED_TERMS,
     attribution: "BLS, via FRED",
+    retention: "The latest figures and the ones before, as published.",
+  },
+  {
+    id: "eia-us-gas",
+    name: "Gasoline price, United States",
+    publisher: "U.S. Energy Information Administration, via FRED",
+    domain: "costs",
+    kind: "official_government",
+    adapter: "fred",
+    series: "GASREGW",
+    scope: "national",
+    label: "Regular gasoline, US average retail price",
+    measure: "price",
+    unit: "USD/gallon",
+    dateMeans: "week the prices were collected",
+    topics: ["fuel"],
+    geography: "United States",
+    cadence: "weekly, on Mondays",
+    pollMinutes: 720,
+    freshMinutes: 14 * 1440,
+    terms: "https://fred.stlouisfed.org/legal/",
+    permittedUses: FRED_TERMS,
+    attribution: "EIA, via FRED",
     retention: "The latest figures and the ones before, as published.",
   },
   {
@@ -723,6 +806,7 @@ export async function ingestSource(src, prev, { now, offline, fetchImpl, resolve
         types: adapter.types,
         etag: prevH.etag,
         lastModified: prevH.lastModified,
+        maxBytes: src.maxBytes,
         fetchImpl,
         resolve,
         wait,
