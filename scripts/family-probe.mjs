@@ -3,26 +3,12 @@
 const UA = "JustVisualNews/1.0 (+https://justvisualnews.vercel.app/about.html)";
 const C = (d, q) => `https://api.us.socrata.com/api/catalog/v1?domains=${d}&q=${encodeURIComponent(q)}&limit=10`;
 const urls = process.argv.slice(2).length ? process.argv.slice(2) : [
-  C("data.cityofnewyork.us", "library"),
-  C("data.cityofnewyork.us", "school year calendar"),
-  C("data.cityofnewyork.us", "youth programs"),
-  C("data.cityofnewyork.us", "free events"),
-  C("data.ny.gov", "farmers markets"),
-  C("data.ny.gov", "library"),
-  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$limit=3",
-  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$select=count(*)",
-  "https://data.ny.gov/resource/ddrw-g9a6.json?$limit=6&$order=date_effective%20DESC",
-  "https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$select=event_type,count(*)&$group=event_type",
-  "https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$select=count(*)&$where=start_date_time%20between%20%272026-10-31T00:00:00%27%20and%20%272026-11-14T00:00:00%27",
-  "https://data.cityofnewyork.us/resource/i6b5-j7bu.json?$select=count(*)",
-  "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fbus-alerts.json",
-  "https://api.weather.gov/alerts/active?area=NY",
-  "https://api.weather.gov/alerts?zone=NYZ072&limit=2",
-  "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CUURS12ASEHF01&cosd=2025-06-01",
-  "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CUURS12ASEHF02&cosd=2025-06-01",
-  "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CUURS12ASA0&cosd=2025-06-01",
-  "https://www.bklynlibrary.org/calendar/feed",
-  "https://www.queenslibrary.org/rss/events",
+  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$limit=2&$offset=100",
+  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$select=categories,count(*)&$group=categories&$order=count(*)%20DESC&$limit=40",
+  "https://data.ny.gov/resource/qq4h-8p86.json?$limit=2&$where=county=%27Kings%27",
+  "https://data.ny.gov/resource/qq4h-8p86.json?$select=county,count(*)&$group=county&$where=county%20in(%27Kings%27,%27Queens%27,%27New%20York%27,%27Bronx%27,%27Richmond%27)",
+  "https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$select=street_closure_type,count(*)&$group=street_closure_type",
+  "https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$limit=2&$where=street_closure_type!=%27N/A%27%20and%20start_date_time>%272026-11-01%27",
 ];
 for (const u of urls) {
   try {
@@ -37,13 +23,10 @@ for (const u of urls) {
     console.log(`\n===== FAIL ${e.message} ${u}`);
   }
 }
-// MTA: summarize the subway alerts feed (count, a sample of route ids and alert types).
-try {
-  const j = await (await fetch("https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json")).json();
-  console.log("\n===== MTA subway alerts:", j.entity.length);
-  for (const e of j.entity.slice(0, 40)) {
-    const a = e.alert;
-    const m = a["transit_realtime.mercury_alert"] ?? {};
-    console.log(JSON.stringify({ id: e.id, periods: a.active_period?.slice(0, 2), n: a.active_period?.length, routes: [...new Set(a.informed_entity?.map((x) => x.route_id))], stops: a.informed_entity?.filter((x) => x.stop_id).length, head: a.header_text?.translation?.[0]?.text?.slice(0, 120), type: m.alert_type, created: m.created_at, updated: m.updated_at, keys: Object.keys(a) }));
-  }
-} catch (e) { console.log("MTA summary failed", e.message); }
+for (const id of ["CUURA101SEHF01", "CUURA101SEHF02", "CUURA101SA0", "APUS12A72610", "APUS12A72620", "APUS12A74714", "CUUSA101SEHF01"]) {
+  try {
+    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { "user-agent": UA } });
+    const rows = (await res.text()).trim().split("\n");
+    console.log(`\n===== FRED ${id} ${res.status} rows=${rows.length} last=${rows.slice(-3).join(" | ")}`);
+  } catch (e) { console.log(`FRED ${id} failed ${e.message}`); }
+}
