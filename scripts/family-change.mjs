@@ -52,10 +52,11 @@ export function diff(before, after) {
   return out;
 }
 
+// Over once its end has passed. Items without an end (a rate case, a price, an
+// open-ended alert) stay until the source stops listing them.
 const ended = (ev, now) => {
-  const end = ev.end ?? ev.start;
-  if (!end) return false;
-  const t = Date.parse(end.length === 10 ? `${end}T23:59:59-05:00` : end);
+  if (!ev.end) return false;
+  const t = Date.parse(ev.end.length === 10 ? `${ev.end}T23:59:59-05:00` : ev.end);
   return Number.isFinite(t) && t < now;
 };
 
@@ -67,7 +68,8 @@ const ended = (ev, now) => {
 //   absenceEnds: the source's own contract says a missing item has ended (a
 //   GTFS-realtime FULL_DATASET feed, the NWS "active alerts" list), so it is
 //   dropped as ended rather than put up for revalidation.
-export function mergeSource(prev = [], records = [], { now = Date.now(), maxEvents = 200, absenceEnds = false } = {}) {
+export function mergeSource(prev = [], records = [], { now = Date.now(), maxEvents = 200, absenceEnds = false, partial = false } = {}) {
+  // partial: the fetch hit its row limit, so a missing item says nothing at all.
   const iso = new Date(now).toISOString();
   const byKey = new Map(prev.map((e) => [e.key, e]));
   // Lineage: a record that references an earlier native id joins that event.
@@ -110,6 +112,10 @@ export function mergeSource(prev = [], records = [], { now = Date.now(), maxEven
     if (out.has(e.key)) continue;
     if (ended(e, now) || (absenceEnds && e.state !== "withdrawn")) {
       stats.dropped++;
+      continue;
+    }
+    if (partial) {
+      out.set(e.key, e);
       continue;
     }
     const missingRuns = (e.missingRuns ?? 0) + 1;

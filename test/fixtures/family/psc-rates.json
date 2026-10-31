@@ -1,0 +1,56 @@
+[
+ {
+  "company": "KeySpan New York (KEDNY)",
+  "electric_gas": "Gas",
+  "case": "CASE 23-G-0225",
+  "date_effective": "2026-04-01T00:00:00.000",
+  "change_millions_of_dollars": "132",
+  "change_percent": "6.2",
+  "comment": "Increase in delivery rates (Levelized to a 10.5% annual increase)"
+ },
+ {
+  "company": "KeySpan Long Island (KEDLI)",
+  "electric_gas": "Gas",
+  "case": "CASE 23-G-0226",
+  "date_effective": "2026-04-01T00:00:00.000",
+  "change_millions_of_dollars": "75.7",
+  "change_percent": "5.7",
+  "comment": "Increase in delivery rates (Levelized to a 9.4% annual increase)"
+ },
+ {
+  "company": "Consolidated Edison",
+  "electric_gas": "Electric",
+  "case": "CASE 25-E-0072",
+  "date_effective": "2026-01-01T00:00:00.000",
+  "change_millions_of_dollars": "222.4",
+  "change_percent": "4.3",
+  "comment": "Increase in delivery rates (Levelized to a 2.8% annual increase)"
+ },
+ {
+  "company": "Consolidated Edison",
+  "electric_gas": "Gas",
+  "case": "CASE 25-G-0073",
+  "date_effective": "2026-01-01T00:00:00.000",
+  "change_millions_of_dollars": "-46.2",
+  "change_percent": "-0.3",
+  "comment": "Decrease in delivery rates (Levelized to a 2.0% annual increase)"
+ },
+ {
+  "company": "Orange & Rockland",
+  "electric_gas": "Electric",
+  "case": "CASE 24-E-0060",
+  "date_effective": "2026-01-01T00:00:00.000",
+  "change_millions_of_dollars": "24.8",
+  "change_percent": "6.5",
+  "comment": "Increase in delivery rates (Levelized to $17.7 million)"
+ },
+ {
+  "company": "FIXTURE Consolidated Edison",
+  "electric_gas": "Electric",
+  "case": "CASE 99-E-0001",
+  "date_effective": "2027-01-01T00:00:00.000",
+  "change_millions_of_dollars": "100",
+  "change_percent": "2.5",
+  "comment": "FIXTURE: a future change for tests"
+ }
+]

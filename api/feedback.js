@@ -3,6 +3,8 @@
 //   POST /api/feedback  { useful: true | false, reason?, reasonOnly? }  counts one answer
 //   POST /api/feedback  { area: "life", domain, rule, reason }  For My Life feedback on one
 //        insight: only the rule and the reason are counted, never the household profile
+//   POST /api/feedback  { area: "family", rule, reason }  Family Intelligence Feed: the rule
+//        and the reason only, never the watch list or the event
 //   GET  /api/feedback  the last 14 days: [{ date, yes, no, reasons: { … }, life: { … } }]
 
 import { redis } from "./vote.js";
@@ -11,6 +13,8 @@ export const REASONS = ["too-long", "missed-story", "not-my-topics", "hard-to-fo
 // For My Life: which rule, and what the reader said about it.
 export const LIFE_DOMAINS = ["fuel", "energy", "groceries", "rates"];
 export const LIFE_REASONS = ["useful", "not-apply", "incorrect", "unclear"];
+// Family Intelligence Feed: the rule and the reason only (spec reasons).
+export const FAMILY_REASONS = ["wrong-location", "wrong-service", "outdated", "duplicate", "not-relevant", "unsupported", "other"];
 const KEEP_S = 120 * 24 * 60 * 60;
 
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -48,6 +52,12 @@ export default async function handler(req, res) {
         const rule = /^[a-z]+@\d+$/.test(body.rule ?? "") ? body.rule : body.domain;
         const key = `feedback:life:${day(Date.now())}`;
         await db(["HINCRBY", key, `${rule}:${body.reason}`, "1"], ["EXPIRE", key, String(KEEP_S)]);
+        return reply(200, { ok: true });
+      }
+      if (body.area === "family") {
+        if (!/^[a-z]+@\d+$/.test(body.rule ?? "") || !FAMILY_REASONS.includes(body.reason)) return reply(400, { error: "unknown rule or reason" });
+        const key = `feedback:family:${day(Date.now())}`;
+        await db(["HINCRBY", key, `${body.rule}:${body.reason}`, "1"], ["EXPIRE", key, String(KEEP_S)]);
         return reply(200, { ok: true });
       }
       if (typeof body.useful !== "boolean") return reply(400, { error: "useful must be true or false" });

@@ -32,7 +32,7 @@ jobs:
       - name: Live household figures check
         continue-on-error: true
         run: node scripts/household.mjs
-      # Family updates (NYC pilot): probe of candidate public feeds.
-      - name: Family sources probe
+      # Family Intelligence Feed (New York City pilot): every source in the registry, live.
+      - name: Live family feed check
         continue-on-error: true
-        run: node scripts/family-probe.mjs
+        run: node scripts/family.mjs

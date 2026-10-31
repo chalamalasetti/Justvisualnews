@@ -25,6 +25,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { safeFetch, FetchError } from "./safe-fetch.mjs";
 import { mergeSource } from "./family-change.mjs";
 import { parseCsv } from "./household.mjs";
+import { BOROUGHS, ZONES, PROVIDERS, productKinds } from "../public/family-lib.js";
+
+export { BOROUGHS, ZONES, PROVIDERS };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/family.json");
@@ -37,14 +40,6 @@ const DAY = 864e5;
 
 // Canonical ids: borough codes, community districts as <borough><nn> (BK06),
 // NWS forecast zones. The page offers exactly these, so matching never guesses.
-export const BOROUGHS = {
-  MN: { name: "Manhattan", county: "New York", cds: 12, zones: ["NYZ072"], parks: "M" },
-  BX: { name: "Bronx", county: "Bronx", cds: 12, zones: ["NYZ073"], parks: "X" },
-  BK: { name: "Brooklyn", county: "Kings", cds: 18, zones: ["NYZ075"], parks: "B" },
-  QN: { name: "Queens", county: "Queens", cds: 14, zones: ["NYZ176", "NYZ178"], parks: "Q" },
-  SI: { name: "Staten Island", county: "Richmond", cds: 3, zones: ["NYZ074"], parks: "R" },
-};
-export const ZONES = Object.fromEntries(Object.entries(BOROUGHS).flatMap(([b, v]) => v.zones.map((z) => [z, b])));
 const BY_NAME = Object.fromEntries(Object.entries(BOROUGHS).flatMap(([b, v]) => [[v.name.toLowerCase(), b], [v.county.toLowerCase(), b]]));
 export const boroughOf = (s) => BY_NAME[String(s ?? "").trim().toLowerCase()] ?? null;
 
@@ -62,6 +57,7 @@ export const PILOT = {
     "Bus service changes: the MTA bus feed is not included yet; subway and Staten Island Railway alerts are.",
     "Street closures for construction: listed by block without community district, so they are left out to avoid guessing.",
     "Your exact bill: utility rate changes are the company's overall delivery revenue change approved by the Public Service Commission, not the change on any one plan or bill. PSEG Long Island (the Rockaways' electricity) is not regulated by the PSC and is not covered.",
+    "Electricity and piped-gas prices for the New York area: the BLS series for the area stop at December 2024, so only the citywide rate cases and overall New York-area prices are shown.",
     "Emergencies: this is not an emergency alert service. Use Notify NYC and Wireless Emergency Alerts for warnings.",
   ],
 };
@@ -88,7 +84,9 @@ export function localToIso(naive) {
   if (off2 !== off) off = off2;
   return `${wall}${fmtOffset(off)}`;
 }
-export const epochToIso = (s) => (Number.isFinite(Number(s)) && Number(s) > 0 ? localToIso(new Date(Number(s) * 1000 + offsetMinutes(Number(s) * 1000) * 60000).toISOString()) : null);
+// The wall-clock time in New York at an instant, as "YYYY-MM-DDTHH:MM:SS".
+export const nyWall = (ms) => new Date(ms + offsetMinutes(ms) * 60000).toISOString().slice(0, 19);
+export const epochToIso = (s) => (Number.isFinite(Number(s)) && Number(s) > 0 ? `${nyWall(Number(s) * 1000)}${fmtOffset(offsetMinutes(Number(s) * 1000))}` : null);
 
 // ------------------------------------------------------------------ text
 
@@ -218,7 +216,7 @@ const ADAPTERS = {
   // NYC permitted events: street closures, street fairs, parades, farmers markets.
   permits: {
     request: (src, { now }) => {
-      const from = localToIso(new Date(now - offsetMinutes(now) * -60000).toISOString().slice(0, 16)).slice(0, 19);
+      const from = nyWall(now);
       const to = ymd(now + src.windowDays * DAY);
       const types = COMMUNITY_TYPES.map((t) => `'${t.replace(/'/g, "''")}'`).join(",");
       return socrata("data.cityofnewyork.us", "tvpp-9vvx", {
@@ -301,6 +299,117 @@ const ADAPTERS = {
     },
   },
 
+  // NYS farmers' markets in the five boroughs: a listing, with a season in words.
+  markets: {
+    request: () => socrata("data.ny.gov", "qq4h-8p86", { $where: "county in('Kings','Queens','New York','Bronx','Richmond')", $order: "market_name", $limit: "500" }),
+    accept: "application/json",
+    normalize(body, { sid }) {
+      const rows = JSON.parse(body);
+      if (!Array.isArray(rows)) throw new Error("not an array");
+      return rows
+        .filter((r) => r?.market_name && boroughOf(r.county))
+        .map((r) => {
+          const b = boroughOf(r.county);
+          const id = `${plain(r.market_name, 120)}|${plain(r.market_location ?? r.address_line_1, 120)}`;
+          // Only these fields are copied; contact names and phone numbers are not.
+          return {
+            key: `${sid}:${id}`,
+            sid,
+            nativeId: id,
+            type: "community_opportunity",
+            title: plain(r.market_name, 120),
+            excerpt: plain(`${r.market_location ?? r.address_line_1 ?? ""}. ${r.operation_hours ?? ""}${r.operation_season ? `, ${r.operation_season}` : ""}.${r.snap_status === "Y" ? " Takes SNAP/EBT." : ""}`, 240),
+            url: httpsUrl(r.market_link?.url) ?? "https://data.ny.gov/d/qq4h-8p86",
+            published: null,
+            start: null,
+            end: null,
+            // The season is free text ("July 18-November 21"): never turned into exact reminders.
+            dateKind: "ambiguous",
+            status: "listed",
+            geo: { scope: "borough", boroughs: [b] },
+            facts: { place: plain(r.market_location ?? r.address_line_1, 120), hours: plain(r.operation_hours, 80), season: plain(r.operation_season, 80), snap: r.snap_status === "Y", yearRound: r.operation_months_code === "YR" },
+          };
+        });
+    },
+  },
+
+  // NYC Parks public events for the next 14 days. The park id's first letter
+  // gives the borough (M, X, B, Q, R); events in places without a park id are
+  // placed by their coordinates inside the city's published borough boundaries.
+  parks: {
+    request: (src) => socrata("data.cityofnewyork.us", "w3wp-dpdi", { $order: "starttime,guid", $limit: String(src.limit) }),
+    lookups: { boroughs: () => socrata("data.cityofnewyork.us", "gthc-hcne", { $select: "boroname,simplify_preserve_topology(the_geom,0.0005) as g" }) },
+    accept: "application/json",
+    normalize(body, { sid, lookups }) {
+      const rows = JSON.parse(body);
+      if (!Array.isArray(rows)) throw new Error("not an array");
+      const shapes = parseBoroughShapes(lookups?.boroughs);
+      const PARK = Object.fromEntries(Object.entries(BOROUGHS).map(([b, v]) => [v.parks, b]));
+      return rows
+        .filter((r) => r?.guid && r.title && r.starttime)
+        .map((r) => {
+          const ids = String(r.parkids ?? "").split(/[,\s]+/).filter(Boolean);
+          let b = ids.map((id) => PARK[id[0]]).find(Boolean) ?? null;
+          if (!b && r.coordinates) {
+            const [lat, lon] = String(r.coordinates).split(",").map(Number);
+            b = boroughAt(shapes, lon, lat);
+          }
+          const cats = String(r.categories ?? "").split("|").map((c) => plain(c, 40)).filter(Boolean);
+          return {
+            key: `${sid}:${r.guid}`,
+            sid,
+            nativeId: String(r.guid),
+            type: "community_opportunity",
+            title: plain(r.title, 140),
+            excerpt: plain(r.description, 280),
+            url: httpsUrl(r.link?.url) ?? "https://www.nycgovparks.org/events",
+            published: null,
+            start: localToIso(r.starttime),
+            end: localToIso(r.endtime),
+            dateKind: "exact",
+            status: "active",
+            geo: { scope: "borough", boroughs: b ? [b] : [] },
+            facts: { place: plain(r.parknames || r.location, 120), location: plain(r.location, 120), categories: cats, registration: httpsUrl(r.registration_url?.url), free: !/\$\d/.test(String(r.description ?? "")) },
+          };
+        })
+        .filter((r) => r.geo.boroughs.length);
+    },
+    partial: (records, src) => records.length >= src.limit,
+  },
+
+  // CPSC product recalls from the last 60 days, nationwide (they apply in New
+  // York City too). Matching is by product kind only, so the page always says
+  // "check your model" and never "your product is recalled".
+  cpsc: {
+    request: (src, { now }) => `https://www.saferproducts.gov/RestWebServices/Recall?format=json&RecallDateStart=${ymd(now - src.windowDays * DAY)}`,
+    accept: "application/json",
+    normalize(body, { sid }) {
+      const rows = JSON.parse(body);
+      if (!Array.isArray(rows)) throw new Error("not an array");
+      return rows
+        .filter((r) => r?.RecallNumber && r.Title)
+        .map((r) => {
+          const products = (r.Products ?? []).slice(0, 4).map((p) => ({ name: plain(p.Name, 160), type: plain(p.Type, 80), model: plain(p.Model, 80) || null, units: plain(p.NumberOfUnits, 30) || null }));
+          return {
+            key: `${sid}:${r.RecallNumber}`,
+            sid,
+            nativeId: String(r.RecallNumber),
+            type: "product_advisory",
+            title: plain(r.Title, 200),
+            excerpt: plain(r.Description, 280),
+            url: httpsUrl(r.URL) ?? "https://www.cpsc.gov/Recalls",
+            published: localToIso(String(r.RecallDate ?? "").slice(0, 10)),
+            start: String(r.RecallDate ?? "").slice(0, 10) || null,
+            end: null,
+            dateKind: "date",
+            status: "announced",
+            geo: { scope: "national", boroughs: Object.keys(BOROUGHS) },
+            facts: { products, hazard: plain(r.Hazards?.[0]?.Name, 200), remedy: (r.RemedyOptions ?? []).map((o) => plain(o.Option, 30)).filter(Boolean), kinds: productKinds(`${r.Title} ${products.map((p) => `${p.name} ${p.type}`).join(" ")}`) },
+          };
+        });
+    },
+  },
+
   // A FRED graph CSV: the latest official observation, with the one before it.
   fred: {
     request: (src, { now }) => `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${src.series}&cosd=${ymd(now - 800 * DAY)}`,
@@ -346,11 +455,35 @@ const ADAPTERS = {
   },
 };
 
-export const PROVIDERS = {
-  coned: { name: "Con Edison", boroughs: ["MN", "BX", "BK", "QN", "SI"] },
-  kedny: { name: "National Grid (Brooklyn, Staten Island, parts of Queens)", boroughs: ["BK", "SI", "QN"] },
-  kedli: { name: "National Grid Long Island (including the Rockaways)", boroughs: ["QN"] },
-};
+// Borough polygons from NYC Open Data, as [{ b, rings: [[lon, lat], ...][] }].
+export function parseBoroughShapes(text) {
+  try {
+    const rows = JSON.parse(text ?? "[]");
+    return rows
+      .map((r) => ({ b: boroughOf(r.boroname), geom: r.g ?? r.the_geom }))
+      .filter((r) => r.b && r.geom?.coordinates)
+      .map(({ b, geom }) => ({ b, polys: geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates }));
+  } catch {
+    return [];
+  }
+}
+function inRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+export function boroughAt(shapes, lon, lat) {
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  for (const { b, polys } of shapes ?? []) {
+    for (const [outer, ...holes] of polys) if (inRing(outer, lon, lat) && !holes.some((h) => inRing(h, lon, lat))) return b;
+  }
+  return null;
+}
+
 function PROVIDER_OF(company) {
   const c = String(company ?? "");
   if (/consolidated edison|con ed/i.test(c) && !/orange/i.test(c)) return "coned";
@@ -464,20 +597,20 @@ export const SOURCES = [
     retention: "The latest figures and the ones before, as published.",
   },
   {
-    id: "bls-nyc-electric",
-    name: "Electricity prices, New York area (price index)",
+    id: "bls-nyc-cpi",
+    name: "Consumer prices, New York area",
     publisher: "U.S. Bureau of Labor Statistics, via FRED",
     domain: "costs",
     kind: "official_government",
     adapter: "fred",
-    series: "CUURA101SEHF01",
-    label: "Electricity price index, New York–Newark–Jersey City area",
+    series: "CUURA101SA0",
+    label: "Consumer prices (all items), New York–Newark–Jersey City area",
     measure: "index",
     unit: "index",
     dateMeans: "month the prices were collected",
-    topics: ["electricity"],
+    topics: ["prices"],
     geography: "New York–Newark–Jersey City metro area",
-    cadence: "monthly",
+    cadence: "monthly, about two weeks after the month ends",
     pollMinutes: 1440,
     freshMinutes: 75 * 1440,
     terms: "https://fred.stlouisfed.org/legal/",
@@ -522,9 +655,28 @@ export const SOURCES = [
     attribution: "NYS Department of Agriculture and Markets",
     retention: "Market name, place, season and hours as published.",
   },
+  {
+    id: "cpsc-recalls",
+    name: "Product recalls, last 60 days",
+    publisher: "U.S. Consumer Product Safety Commission (CPSC)",
+    domain: "things",
+    kind: "official_government",
+    adapter: "cpsc",
+    windowDays: 60,
+    maxEvents: 300,
+    topics: ["recalls", "safety"],
+    geography: "United States (recalls apply nationwide)",
+    cadence: "several recalls a week, usually on Thursdays",
+    pollMinutes: 720,
+    freshMinutes: 3 * 1440,
+    terms: "https://www.cpsc.gov/Recalls/CPSC-Recalls-Application-Program-Interface-API-Information",
+    permittedUses: "US government work, public domain. Show and store; link to the official recall notice.",
+    attribution: "U.S. Consumer Product Safety Commission",
+    retention: "Recall title, products, hazard, remedy and a 280-character excerpt, for 60 days.",
+  },
 ].map((s) => ({ language: "en", timezone: TZ, credentials: "none (public, keyless)", owner: "JustVisualNews maintainers", onboarding: "active", status: "active", ...s }));
 
-export const allowHosts = () => new Set(["api.weather.gov", "api-endpoint.mta.info", "data.cityofnewyork.us", "data.ny.gov", "fred.stlouisfed.org"]);
+export const allowHosts = () => new Set(["www.saferproducts.gov", "api.weather.gov", "api-endpoint.mta.info", "data.cityofnewyork.us", "data.ny.gov", "fred.stlouisfed.org"]);
 
 // ------------------------------------------------------------------ validation
 
@@ -582,9 +734,19 @@ export async function ingestSource(src, prev, { now, offline, fetchImpl, resolve
     // The source says nothing changed: a successful check, no new versions.
     return keep({ lastCheck: iso, lastSuccess: iso, failures: 0, error: null, errorKind: null, state: "ok", stats: { notModified: true } });
   }
+  // Reference data some adapters need (borough boundaries). A failed lookup
+  // only narrows what can be placed; it never stops the source.
+  const lookups = {};
+  for (const [name, url] of Object.entries(adapter.lookups ?? {})) {
+    try {
+      lookups[name] = offline
+        ? await readFile(path.join(FIXTURES, `${src.id}.${name}.json`), "utf8")
+        : (await safeFetch(url(src, { now }), { allowHosts: allowHosts(), accept: "application/json", fetchImpl, resolve, wait })).text;
+    } catch {}
+  }
   let records;
   try {
-    records = adapter.normalize(res.text, { sid: src.id, src, now });
+    records = adapter.normalize(res.text, { sid: src.id, src, now, lookups });
   } catch (e) {
     return keep({ lastCheck: iso, failures: (prevH.failures ?? 0) + 1, error: `could not read the document: ${e.message.slice(0, 120)}`, errorKind: "parse", state: "degraded" });
   }

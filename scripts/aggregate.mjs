@@ -20,6 +20,8 @@ import { writeHistory } from "./history.mjs";
 import { writeWeekly } from "./weekly.mjs";
 import { writeBriefing } from "./briefing.mjs";
 import { writeHousehold } from "./household.mjs";
+import { writeFamily } from "./family.mjs";
+import { redis } from "../api/vote.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -322,6 +324,13 @@ export async function aggregate({ fixturesDir = null } = {}) {
     await writeHousehold({ offline: Boolean(fixturesDir) });
   } catch (e) {
     console.warn(`household: ${e.message}`);
+  }
+  // Family Intelligence Feed (New York City pilot): public notices, rates and
+  // events. Same rule: it can fail without stopping anything else.
+  try {
+    await writeFamily({ offline: Boolean(fixturesDir), db: fixturesDir ? null : redis() });
+  } catch (e) {
+    console.warn(`family: ${e.message}`);
   }
   await writeTrending(stories, { offline: Boolean(fixturesDir) }).catch((e) => console.warn(`trending: ${e.message}`));
   return stories.length;
