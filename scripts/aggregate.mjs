@@ -18,6 +18,7 @@ import { writeGame } from "./game.mjs";
 import { writeHistory } from "./history.mjs";
 import { writeWeekly } from "./weekly.mjs";
 import { writeBriefing } from "./briefing.mjs";
+import { writeHousehold } from "./household.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/data/news.json");
@@ -314,6 +315,13 @@ export async function aggregate({ fixturesDir = null } = {}) {
   await writeWeekly(digests, { offline: Boolean(fixturesDir) });
   await writeHistory(stories, { offline: Boolean(fixturesDir) });
   await writeGame(stories, { offline: Boolean(fixturesDir) });
+  // Official fuel, energy, grocery and rate figures for "For My Life". A failure
+  // here must never stop the news from updating.
+  try {
+    await writeHousehold({ offline: Boolean(fixturesDir) });
+  } catch (e) {
+    console.warn(`household: ${e.message}`);
+  }
   return stories.length;
 }
 

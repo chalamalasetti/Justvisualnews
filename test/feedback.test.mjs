@@ -29,3 +29,29 @@ test("feedback API counts answers, and a follow-up reason only adds the reason",
     delete process.env.KV_REST_API_TOKEN;
   }
 });
+
+test("For My Life feedback counts rule and reason only, and rejects anything else", async () => {
+  const calls = [];
+  process.env.KV_REST_API_URL = "https://redis.test";
+  process.env.KV_REST_API_TOKEN = "t";
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    calls.push(JSON.parse(opts.body));
+    return { ok: true, json: async () => JSON.parse(opts.body).map(() => ({ result: 1 })) };
+  };
+  const statuses = [];
+  try {
+    const res = { writeHead: (s) => (statuses.push(s), res), end: () => {} };
+    await handler({ method: "POST", url: "/api/feedback", headers: {}, body: { area: "life", domain: "fuel", rule: "fuel@1", reason: "not-apply", gallons: "40-60" } }, res);
+    await handler({ method: "POST", url: "/api/feedback", headers: {}, body: { area: "life", domain: "fuel", reason: "my car is red" } }, res);
+    assert.deepEqual(statuses, [200, 400]);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0][0][1], /^feedback:life:\d{4}-\d{2}-\d{2}$/);
+    assert.equal(calls[0][0][2], "fuel@1:not-apply");
+    assert.doesNotMatch(JSON.stringify(calls), /40-60/);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+  }
+});

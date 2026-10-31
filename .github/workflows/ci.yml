@@ -28,3 +28,7 @@ jobs:
       - name: Live before-and-after check
         continue-on-error: true
         run: node scripts/compare-check.mjs
+      # For My Life: the official fuel, energy, grocery and rate figures (FRED).
+      - name: Live household figures check
+        continue-on-error: true
+        run: node scripts/household.mjs
