@@ -320,7 +320,7 @@ test("unknown is not none, and actions only change state when asked", () => {
   const a = setAction({}, "fuel", "saved", "Check stations", NOW);
   assert.equal(a.fuel.state, "saved");
   assert.throws(() => setAction({}, "fuel", "completed-by-us", ""));
-  assert.deepEqual(FLAGS, { r2: true, r3: false });
+  assert.deepEqual(FLAGS, { r2: true, r3: true });
 });
 
 test("household.json from fixtures: every series parsed, with evidence ids and year-over-year", async () => {

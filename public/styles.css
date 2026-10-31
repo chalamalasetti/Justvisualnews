@@ -2187,3 +2187,23 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) { .life-tabs [role="tab"] { transition: none; } }
 .life-more > summary { cursor: pointer; }
+/* For My Life R3: plan, bills, history, read-aloud, sharing */
+.life-in select { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 16px; }
+.life-in[hidden] { display: none; }
+.life-plan .brief-actions, .life-bills .brief-actions, .life-share .brief-actions { justify-content: flex-start; }
+.life-dates, .life-history { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.life-dates li, .life-history li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); line-height: 1.45; }
+.life-dates li small, .life-history li small { flex-basis: 100%; color: var(--muted); }
+.life-dates li.official { border-left: 3px solid var(--line); }
+.life-dates li .chip { margin-left: auto; }
+.life-bill { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg); }
+.life-bill .lc-h { margin: 0; }
+.life-bills details { margin-top: 12px; }
+.life-bills details summary { cursor: pointer; font-weight: 700; }
+.life-bills details li { margin: 6px 0; }
+.life-voice { justify-content: flex-start; align-items: center; }
+.life-voice select { padding: 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
+.life-share input[type="text"] { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 13px ui-monospace, monospace; }
+.life-join { margin-bottom: 16px; }
+.life-tabs [role="tab"][hidden] { display: none; }
+.life-dates li > b { flex-basis: 100%; }
