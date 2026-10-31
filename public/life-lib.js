@@ -12,7 +12,7 @@
 // known → wording from fixed templates, each sentence citing its evidence.
 // No AI writes or guesses anything here.
 
-export const FLAGS = { r2: true, r3: false };
+export const FLAGS = { r2: true, r3: true };
 export const PROFILE_KEY = "household";
 export const SEEN_KEY = "lifeSeen";
 export const HIDDEN_KEY = "lifeHidden";
@@ -166,7 +166,8 @@ export function saveProfile(profile, storage = globalThis.localStorage) {
 }
 
 export function deleteProfile(storage = globalThis.localStorage) {
-  for (const k of [PROFILE_KEY, SEEN_KEY, HIDDEN_KEY, ACTIONS_KEY, WATCH_KEY]) {
+  // R3 keys too: dates, bills, history, the share link and the read-aloud language.
+  for (const k of [PROFILE_KEY, SEEN_KEY, HIDDEN_KEY, ACTIONS_KEY, WATCH_KEY, "lifeDates", "lifeBills", "lifeHistory", "lifeShare", "lifeVoiceLang"]) {
     try {
       storage?.removeItem(k);
     } catch {}

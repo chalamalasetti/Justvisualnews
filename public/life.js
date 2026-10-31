@@ -1,9 +1,11 @@
 // For My Life (life.html): what the official numbers and today's news may mean
 // for the reader's household. Everything personal stays in this browser; the
-// rules and sums are in life-lib.js. Tabs: Briefing, Watchlist, Scenarios, Profile.
+// rules and sums are in life-lib.js. Tabs: Briefing, Watchlist, Scenarios,
+// Plan, History, Profile (Plan, History, read-aloud and sharing: life-r3-ui.js).
 
 import * as L from "./life-lib.js";
 import { syncFollows } from "./remind.js";
+import { createR3 } from "./life-r3-ui.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, children = []) {
@@ -27,6 +29,7 @@ const store = {
 };
 
 const state = { data: null, briefing: null, failed: false, profile: L.loadProfile(), seen: null, story: null };
+const r3 = createR3({ el, chip, store, L, getState: () => state, renderAll, showTab });
 
 const APPLY = {
   applies: { icon: "●", text: "Applies to you" },
@@ -91,6 +94,7 @@ function sendFeedback(ins, reason) {
 function saveProfile(next) {
   state.profile = next;
   L.saveProfile(next);
+  r3.schedulePush();
   renderAll();
 }
 
@@ -223,13 +227,13 @@ function insightCard(ins, evidence, index) {
     drawer(ins, evidence),
     el("p", { className: "brief-actions life-controls" }, [
       chip(watch.includes(ins.domain) ? "✓ Watching" : "👀 Watch", () => {
-        store.set(L.WATCH_KEY, watch.includes(ins.domain) ? watch.filter((x) => x !== ins.domain) : [...watch, ins.domain]);
+        r3.save(L.WATCH_KEY, watch.includes(ins.domain) ? watch.filter((x) => x !== ins.domain) : [...watch, ins.domain]);
         syncFollows();
         renderAll();
       }, { ariaPressed: String(watch.includes(ins.domain)) }),
       ins.next.text !== "No action needed."
         ? chip(actions[ins.domain]?.state === "saved" ? "✓ Step saved" : "📌 Save step", () => {
-            store.set(L.ACTIONS_KEY, L.setAction(actions, ins.domain, "saved", ins.next.text));
+            r3.save(L.ACTIONS_KEY, L.setAction(actions, ins.domain, "saved", ins.next.text));
             renderAll();
           })
         : null,
@@ -325,6 +329,7 @@ function renderBriefing() {
   const comp = L.completeness(state.profile);
   const changed = L.changedSince(state.seen, state.data);
   const today = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  if (L.FLAGS.r3) r3.record(r);
 
   const head = el("header", { className: "life-head" }, [
     el("p", { className: "lc-h", textContent: today }),
@@ -343,7 +348,7 @@ function renderBriefing() {
       : null,
   ]);
 
-  const sections = [intro(), storyPanel(), head];
+  const sections = [L.FLAGS.r3 ? r3.joinCard() : null, intro(), storyPanel(), head];
   if (!r.covered) {
     sections.push(
       el("section", { className: "life-gaps" }, [
@@ -367,6 +372,7 @@ function renderBriefing() {
   const refsInOrder = [...r.insights, ...r.more, ...r.checked].flatMap((i) => i.claims.flatMap((c) => c.refs)).filter((x) => evidence[x]);
   for (const ref of refsInOrder) if (!index.has(ref)) index.set(ref, index.size + 1);
   if (verified.paragraphs.length) {
+    if (L.FLAGS.r3) sections.push(r3.readAloud(r, verified.paragraphs.map((p) => p.map((x) => x.text).join(" ")).join(" ")));
     sections.push(
       el("section", { className: "life-story-text", ariaLabel: "Your briefing" }, [
         ...verified.paragraphs.map((p) => el("p", {}, p.flatMap((s) => [s.text, " ", ...refMarks(s.refs, index), " "]))),
@@ -438,7 +444,7 @@ function renderWatch() {
         el("span", { className: "life-ico", ariaHidden: "true", textContent: meta.icon }),
         el("div", {}, [el("h3", { textContent: meta.name })]),
         chip(on ? "✓ Watching" : "Watch", () => {
-          store.set(L.WATCH_KEY, on ? watch.filter((x) => x !== d) : [...watch, d]);
+          r3.save(L.WATCH_KEY, on ? watch.filter((x) => x !== d) : [...watch, d]);
           syncFollows();
           renderWatch();
         }, { ariaPressed: String(on) }),
@@ -500,8 +506,8 @@ function renderWatch() {
             el("li", {}, [
               el("span", { textContent: `${L.DOMAINS[k]?.icon ?? ""} ${a.text}` }),
               el("span", { className: "brief-actions" }, [
-                a.state === "done" ? el("b", { textContent: "✓ You marked this done" }) : chip("Mark done", () => (store.set(L.ACTIONS_KEY, L.setAction(actions, k, "done", a.text)), renderWatch())),
-                chip("Remove", () => (store.set(L.ACTIONS_KEY, L.setAction(actions, k, "dismissed", a.text)), renderWatch())),
+                a.state === "done" ? el("b", { textContent: "✓ You marked this done" }) : chip("Mark done", () => (r3.save(L.ACTIONS_KEY, L.setAction(actions, k, "done", a.text)), renderWatch())),
+                chip("Remove", () => (r3.save(L.ACTIONS_KEY, L.setAction(actions, k, "dismissed", a.text)), renderWatch())),
               ]),
             ]),
           ),
@@ -636,13 +642,14 @@ function renderProfile() {
   const keys = (group) => Object.keys(L.FIELDS).filter((k) => L.FIELDS[k].group === group && (!L.FIELDS[k].when || L.FIELDS[k].when(state.profile)));
   const basicDone = L.completeness(state.profile);
   const exportBtn = chip("⬇ Download my answers", () => {
-    const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), profile: state.profile, watch: store.get(L.WATCH_KEY, []), actions: store.get(L.ACTIONS_KEY, {}) }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), profile: state.profile, watch: store.get(L.WATCH_KEY, []), actions: store.get(L.ACTIONS_KEY, {}), dates: store.get("lifeDates", []), bills: store.get("lifeBills", []), history: store.get("lifeHistory", []) }, null, 2)], { type: "application/json" });
     const a = el("a", { href: URL.createObjectURL(blob), download: "for-my-life-profile.json" });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
-  const del = chip("🗑 Delete everything", () => {
-    if (!confirm("Delete your answers, watchlist and saved steps from this device?")) return;
+  const del = chip("🗑 Delete everything", async () => {
+    if (!confirm("Delete your answers, watchlist, saved steps, dates, bills and history from this device? If you share your household, the shared copy is deleted too.")) return;
+    await r3.forget();
     L.deleteProfile();
     store.set("lifeIntroDone", false);
     state.profile = L.emptyProfile();
@@ -652,7 +659,7 @@ function renderProfile() {
   panel.replaceChildren(
     el("section", { className: "life-privacy" }, [
       el("h2", { textContent: "About your household" }),
-      el("p", { textContent: "Everything here is optional. Skip anything; ranges are fine. Your answers are saved only in this browser on this device, and the matching runs here too: nothing you enter is sent to us or anyone else. Clearing your browser data removes it. Feedback buttons send only which card it was and your reason." }),
+      el("p", { textContent: `Everything here is optional. Skip anything; ranges are fine. Your answers are saved only in this browser on this device, and the matching runs here too: nothing you enter is sent to us or anyone else${L.FLAGS.r3 ? ", unless you choose to share your household, and then it is encrypted so we can't read it" : ""}. Clearing your browser data removes it. Feedback buttons send only which card it was and your reason.` }),
       el("p", { className: "lc-note", textContent: `${basicDone.done} of ${basicDone.of} basic answers given.` }),
     ]),
     el("form", { className: "life-form", onsubmit: (e) => e.preventDefault() }, [
@@ -660,13 +667,15 @@ function renderProfile() {
       el("details", { className: "life-details", open: basicDone.details > 0 }, [el("summary", { textContent: "Make it more precise (optional details, all ranges)" }), ...keys("detail").map(fieldControl)]),
     ]),
     el("p", { className: "lc-note", textContent: "Work picks the jobs figures for your field. Ages decide whether childcare and tuition prices are shown. Nothing here predicts anything about your own job, pay or eligibility." }),
+    L.FLAGS.r3 ? r3.shareSection() : null,
     el("p", { className: "brief-actions" }, [el("button", { type: "button", className: "chip on", textContent: "See my briefing", onclick: () => showTab("briefing") }), exportBtn, del]),
   );
 }
 
 // ------------------------------------------------------------ tabs & load
 
-const TABS = ["briefing", "watch", "scenarios", "profile"];
+const TABS = L.FLAGS.r3 ? ["briefing", "watch", "scenarios", "plan", "history", "profile"] : ["briefing", "watch", "scenarios", "profile"];
+if (!L.FLAGS.r3) for (const t of ["plan", "history"]) $(`tab-${t}`).hidden = true;
 function showTab(name) {
   for (const t of TABS) {
     const on = t === name;
@@ -694,6 +703,10 @@ function renderAll() {
   renderBriefing();
   renderWatch();
   renderScenarios();
+  if (L.FLAGS.r3) {
+    r3.renderPlan();
+    r3.renderHistory();
+  }
   renderProfile();
 }
 
@@ -705,9 +718,11 @@ async function load() {
   state.briefing = briefing ?? state.briefing;
   if (state.seen === null) state.seen = visit();
   renderAll();
+  if (L.FLAGS.r3) r3.pullShared();
 }
 
 const m = /^#n-([\w-]+)$/.exec(location.hash);
 if (m) state.story = m[1];
 if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
 load();
+if (L.FLAGS.r3) r3.checkJoin();
