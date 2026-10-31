@@ -1411,7 +1411,7 @@ body.today {
 
 /* Trending & coming up: upcoming events with countdowns and what people are searching for. */
 .trending { margin: 12px var(--gap) 0; scroll-margin-top: 72px; }
-.topic-on .features, .topic-on .mood, .topic-on .potd, .topic-on #briefing { display: none; }
+.topic-on .features, .topic-on .features-tools, .topic-on .mood, .topic-on .potd, .topic-on #briefing, .topic-on #following, .topic-on #moment { display: none; }
 .topic-on .hero { margin-top: 12px; }
 .trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .trend-head .mood-label { margin-bottom: 7px; }
