@@ -115,9 +115,9 @@ test("FI07 an NWS update referencing an earlier alert stays one event, with line
 
 test("FI08 a neighbouring district is not a match", async () => {
   const data = await fixtureData();
-  const ev = data.events["nyc-permits"].find((e) => e.nativeId === "fixture-2"); // BK07
+  const ev = data.events["nyc-permits"].find((e) => e.nativeId.startsWith("fixture-2|")); // BK07
   assert.equal(F.insightFor("streets@1", ev, watchOf(BK), NOW).applicability, "not_applicable");
-  const own = data.events["nyc-permits"].find((e) => e.nativeId === "fixture-1"); // BK06
+  const own = data.events["nyc-permits"].find((e) => e.nativeId.startsWith("fixture-1|")); // BK06
   assert.equal(F.insightFor("streets@1", own, watchOf(BK), NOW).applicability, "confirmed_match");
   // Borough only: possible, and it asks for the district.
   const b = F.insightFor("streets@1", own, watchOf({ city: "nyc", borough: "BK" }), NOW);

@@ -20,6 +20,7 @@
 // shows them as stale instead of "nothing changed".
 
 import { readFile, writeFile, rename } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { safeFetch, FetchError } from "./safe-fetch.mjs";
@@ -240,10 +241,12 @@ const ADAPTERS = {
             .map((n) => `${b}${String(n).padStart(2, "0")}`);
           const closure = r.street_closure_type && r.street_closure_type !== "N/A" ? plain(r.street_closure_type, 60) : null;
           const community = COMMUNITY_TYPES.includes(r.event_type);
+          // One permit can list several days or places, each as its own row.
+          const id = `${r.event_id}|${String(r.start_date_time).slice(0, 16)}|${createHash("sha256").update(String(r.event_location ?? "")).digest("hex").slice(0, 8)}`;
           return {
-            key: `${sid}:${r.event_id}`,
+            key: `${sid}:${id}`,
             sid,
-            nativeId: String(r.event_id),
+            nativeId: id,
             type: community ? "community_opportunity" : "disruption",
             title: plain(r.event_name, 140),
             excerpt: plain(`${r.event_type ?? "Event"} at ${r.event_location ?? "a city location"}.${closure ? ` Street closure: ${closure}.` : ""}`, 280),
@@ -707,7 +710,7 @@ export async function ingestSource(src, prev, { now, offline, fetchImpl, resolve
   const keep = (patch) => ({ events: prevEvents, health: healthOf(src, prevH, patch) });
   if (src.status === "paused") return keep({ state: "paused" });
   if (!offline && prevH.lastCheck && now - Date.parse(prevH.lastCheck) < src.pollMinutes * 60000 && prevH.state !== "degraded") {
-    return keep({}); // not due yet: polite cadence
+    return { ...keep({}), notDue: true }; // not due yet: polite cadence
   }
   const adapter = ADAPTERS[src.adapter];
   let res;
@@ -840,7 +843,11 @@ export async function writeFamily({ offline = false, now = Date.now(), out = OUT
       }),
       events: Object.fromEntries(results.map(({ src, events }) => [src.id, events])),
     };
-    for (const { src, health, events } of results) {
+    for (const { src, health, events, notDue } of results) {
+      if (notDue) {
+        console.log(`family ${src.id}: not due (checked ${health.lastCheck}) · ${events.length} events kept`);
+        continue;
+      }
       const s = health.stats;
       console.log(`family ${src.id}: ${health.state ?? "?"}${health.error ? ` (${health.error})` : ""} · ${events.length} events${s && !s.notModified ? ` · new ${s.new}, changed ${s.changed}, unchanged ${s.unchanged}, revalidate ${s.revalidate}, dropped ${s.dropped}` : ""}${health.quarantined ? ` · quarantined ${health.quarantined}` : ""}`);
     }
