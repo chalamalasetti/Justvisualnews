@@ -3,12 +3,11 @@
 const UA = "JustVisualNews/1.0 (+https://justvisualnews.vercel.app/about.html)";
 const C = (d, q) => `https://api.us.socrata.com/api/catalog/v1?domains=${d}&q=${encodeURIComponent(q)}&limit=10`;
 const urls = process.argv.slice(2).length ? process.argv.slice(2) : [
-  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$limit=2&$offset=100",
-  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$select=categories,count(*)&$group=categories&$order=count(*)%20DESC&$limit=40",
-  "https://data.ny.gov/resource/qq4h-8p86.json?$limit=2&$where=county=%27Kings%27",
-  "https://data.ny.gov/resource/qq4h-8p86.json?$select=county,count(*)&$group=county&$where=county%20in(%27Kings%27,%27Queens%27,%27New%20York%27,%27Bronx%27,%27Richmond%27)",
-  "https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$select=street_closure_type,count(*)&$group=street_closure_type",
-  "https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$limit=2&$where=street_closure_type!=%27N/A%27%20and%20start_date_time>%272026-11-01%27",
+  "https://api.us.socrata.com/api/catalog/v1?domains=data.cityofnewyork.us&q=borough%20boundaries&limit=5",
+  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$select=count(*),count(parkids),count(coordinates),count(location)",
+  "https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$select=parkids,parknames,location,starttime,endtime,registration_url&$where=parkids%20is%20not%20null&$limit=3",
+  "https://www.saferproducts.gov/RestWebServices/Recall?format=json&RecallDateStart=2026-10-01",
+  "https://data.cityofnewyork.us/resource/gthc-hcne.json?$select=boroname,boro_code&$limit=5",
 ];
 for (const u of urls) {
   try {
@@ -22,11 +21,4 @@ for (const u of urls) {
   } catch (e) {
     console.log(`\n===== FAIL ${e.message} ${u}`);
   }
-}
-for (const id of ["CUURA101SEHF01", "CUURA101SEHF02", "CUURA101SA0", "APUS12A72610", "APUS12A72620", "APUS12A74714", "CUUSA101SEHF01"]) {
-  try {
-    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { "user-agent": UA } });
-    const rows = (await res.text()).trim().split("\n");
-    console.log(`\n===== FRED ${id} ${res.status} rows=${rows.length} last=${rows.slice(-3).join(" | ")}`);
-  } catch (e) { console.log(`FRED ${id} failed ${e.message}`); }
 }
