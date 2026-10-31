@@ -274,6 +274,12 @@ export function createR3({ el, chip, store, L, getState, renderAll, showTab }) {
     const s = S.loadShare();
     const msg = el("p", { className: "lc-note", ariaLive: "polite", textContent: syncNote });
     const what = "Shares your answers, dates, bills, saved steps and watched topics. History stays on each device.";
+    if (!s && !S.newSharesAllowed())
+      return el("section", { className: "life-card life-share" }, [
+        el("h3", { textContent: "👪 Share with your household" }),
+        el("p", { textContent: "New share links are paused for locked households. A link today can both see and change the shared copy, and we don't yet have view-only links that our server can enforce, so we won't offer a permission switch that wouldn't hold." }),
+        el("p", { className: "lc-note", textContent: "Meanwhile, an encrypted backup (in the private lock settings below) moves your household to another browser, opened with your recovery key." }),
+      ]);
     if (!s)
       return el("section", { className: "life-card life-share" }, [
         el("h3", { textContent: "👪 Share with your household" }),
@@ -298,6 +304,7 @@ export function createR3({ el, chip, store, L, getState, renderAll, showTab }) {
     return el("section", { className: "life-card life-share" }, [
       el("h3", { textContent: "👪 Shared household" }),
       el("p", { textContent: `This device is sharing. ${what} Changes sync when you make them and when you open this page.` }),
+      el("p", { className: "lc-note", textContent: "Anyone with the link can see and change the shared copy. Your PIN protects only this browser's copy: locking, or changing your PIN, doesn't stop the link. Only “Stop sharing for everyone” does." }),
       input,
       el("p", { className: "brief-actions" }, [
         chip("Copy link", async () => {

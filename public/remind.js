@@ -4,6 +4,7 @@
 
 import { loadFollows } from "./follow.js";
 import { loadPlaces, placeLabel } from "./places-lib.js";
+import { privateStorage } from "./private-storage.js";
 
 const KEY = "briefingPush";
 const $ = (id) => document.getElementById(id);
@@ -61,12 +62,15 @@ export function followList() {
   return [...follows, ...places];
 }
 
+// For My Life topics the reader watches. null while the household is behind
+// the private lock and locked in this tab: then we don't know, so the server
+// keeps the topics it already has instead of being told "none".
 export function lifeTopics() {
   try {
-    const v = JSON.parse(localStorage.getItem("lifeWatch") || "[]");
+    const v = JSON.parse(privateStorage.getItem("lifeWatch") || "[]");
     return Array.isArray(v) ? v.filter((t) => typeof t === "string").slice(0, 12) : [];
-  } catch {
-    return [];
+  } catch (e) {
+    return e?.name === "VaultLocked" ? null : [];
   }
 }
 
@@ -91,7 +95,7 @@ function showState() {
   followsNote.textContent = n
     ? `New photos on the ${n} ${n === 1 ? "thing" : "things"} you follow and your places`
     : "Follow a story, place or person from any briefing card (or add My places) and we'll tell you when there's news";
-  const life = lifeTopics().length;
+  const life = lifeTopics()?.length ?? 0;
   if (life) followsNote.textContent += `, plus new official figures for ${life} For My Life topic${life === 1 ? "" : "s"}`;
   if (on) {
     morningBox.checked = !!on.time;
@@ -121,7 +125,7 @@ async function upload(sub, choice) {
       breaking: choice.breaking,
       follows: choice.follows ? followList() : [],
       // For My Life topics the reader watches: names only, never the household profile.
-      life: choice.follows ? lifeTopics() : [],
+      life: choice.follows ? lifeTopics() ?? undefined : [],
       max: choice.max,
     }),
   });

@@ -27,6 +27,14 @@ const TYPES = {
   ".xml": "application/rss+xml; charset=utf-8",
 };
 
+// Page-specific headers from vercel.json with a plain path (the private page's
+// Content-Security-Policy), so running it here behaves like the live site.
+const EXTRA_HEADERS = Object.fromEntries(
+  JSON.parse(await readFile(path.resolve(ROOT, "../vercel.json"), "utf8"))
+    .headers.filter((h) => /^\/[\w.-]+\.html$/.test(h.source))
+    .map((h) => [h.source, Object.fromEntries(h.headers.filter((x) => x.key !== "Cache-Control").map((x) => [x.key.toLowerCase(), x.value]))]),
+);
+
 const server = http.createServer(async (req, res) => {
   let urlPath;
   try {
@@ -45,6 +53,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       "content-type": TYPES[path.extname(file)] ?? "application/octet-stream",
       "cache-control": "no-cache",
+      ...EXTRA_HEADERS[urlPath],
     });
     res.end(await readFile(file));
   } catch {

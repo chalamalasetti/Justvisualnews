@@ -24,6 +24,8 @@ export const FLAGS = {
   sourcesOff: [],
 };
 
+import { privateStorage } from "./private-storage.js";
+
 export const WATCH_KEY = "familyWatch";
 export const SEEN_KEY = "familySeen";
 export const HIDDEN_KEY = "familyHidden";
@@ -254,20 +256,20 @@ export function setField(w, key, v, { now = Date.now(), provenance = "user_confi
   }
   return { version: (w?.version ?? 0) + 1, fields };
 }
-export function loadWatch(storage = globalThis.localStorage) {
+export function loadWatch(storage = privateStorage) {
   try {
     const w = JSON.parse(storage?.getItem(WATCH_KEY) ?? "null");
     if (w && typeof w === "object" && w.fields && typeof w.fields === "object") return w;
   } catch {}
   return emptyWatch();
 }
-export const saveWatch = (w, storage = globalThis.localStorage) => {
+export const saveWatch = (w, storage = privateStorage) => {
   try {
     storage?.setItem(WATCH_KEY, JSON.stringify(w));
   } catch {}
 };
 // Delete everything this feature keeps on the device.
-export function deleteAll(storage = globalThis.localStorage) {
+export function deleteAll(storage = privateStorage) {
   for (const k of KEYS) {
     try {
       storage?.removeItem(k);

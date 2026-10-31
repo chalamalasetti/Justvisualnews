@@ -2,7 +2,8 @@
 // reader's household. Pure functions, so every rule is tested
 // (test/life.test.mjs) and runs the same in the browser and in Node.
 //
-// Privacy: the profile lives in this browser's localStorage only. The rules,
+// Privacy: the profile lives only in this browser (privateStorage: plain
+// localStorage, or the PIN-locked encrypted vault when that's on). The rules,
 // the sums and the wording all run here, on the device. Nothing about the
 // household is sent to the server; feedback sends only the rule and a reason.
 //
@@ -13,6 +14,8 @@
 // No AI writes or guesses anything here.
 
 export const FLAGS = { r2: true, r3: true };
+import { privateStorage } from "./private-storage.js";
+
 export const PROFILE_KEY = "household";
 export const SEEN_KEY = "lifeSeen";
 export const HIDDEN_KEY = "lifeHidden";
@@ -151,7 +154,7 @@ export function setField(profile, key, v, { provenance = "user_entered", now = D
   return { version: (profile?.version ?? 0) + 1, fields };
 }
 
-export function loadProfile(storage = globalThis.localStorage) {
+export function loadProfile(storage = privateStorage) {
   try {
     const p = JSON.parse(storage?.getItem(PROFILE_KEY) ?? "null");
     if (p && typeof p === "object" && p.fields && typeof p.fields === "object") return p;
@@ -159,13 +162,13 @@ export function loadProfile(storage = globalThis.localStorage) {
   return emptyProfile();
 }
 
-export function saveProfile(profile, storage = globalThis.localStorage) {
+export function saveProfile(profile, storage = privateStorage) {
   try {
     storage?.setItem(PROFILE_KEY, JSON.stringify(profile));
   } catch {}
 }
 
-export function deleteProfile(storage = globalThis.localStorage) {
+export function deleteProfile(storage = privateStorage) {
   // R3 keys too: dates, bills, history, the share link and the read-aloud language.
   for (const k of [PROFILE_KEY, SEEN_KEY, HIDDEN_KEY, ACTIONS_KEY, WATCH_KEY, "lifeDates", "lifeBills", "lifeHistory", "lifeShare", "lifeVoiceLang"]) {
     try {
