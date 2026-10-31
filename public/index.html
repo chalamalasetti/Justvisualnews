@@ -40,16 +40,38 @@
     <nav class="cats" id="cats" aria-label="Categories"></nav>
     <time class="clock" id="clock"><span class="clock-day"></span><span class="clock-time"></span></time>
     <span class="updated" id="updated" hidden></span>
-    <a class="caption-toggle map-link" href="map.html" aria-label="News map" title="News map">🗺<span class="lbl">Map</span></a>
-    <a class="caption-toggle map-link" href="week.html" aria-label="This week in 10 photos" title="This week in 10 photos">★<span class="lbl">Week</span></a>
+    <a class="caption-toggle map-link hide-phone" href="map.html" aria-label="News map" title="News map">🗺<span class="lbl">Map</span></a>
+    <a class="caption-toggle map-link hide-phone" href="week.html" aria-label="This week in 10 photos" title="This week in 10 photos">★<span class="lbl">Week</span></a>
     <a class="today-link" href="today.html" title="Today in 10 photos"><span class="play" aria-hidden="true">▶</span>10<span class="lbl">photos today</span></a>
     <button class="caption-toggle bell-btn" id="bellBtn" type="button" aria-label="Notifications" title="Notifications" hidden>🔔<span class="bell-dot" id="bellDot" hidden></span></button>
-    <button class="caption-toggle install-chip" id="installBtn" type="button" hidden>Get the app</button>
+    <button class="caption-toggle install-chip" id="installBtn" type="button" aria-label="Get the app" hidden><span class="ico" aria-hidden="true">📲</span><span class="lbl">Get the app</span></button>
     <button class="caption-toggle" id="captionToggle" aria-pressed="true" aria-label="Show headlines" title="Show headlines">Aa</button>
     <button class="caption-toggle theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀</button>
   </header>
 
   <section id="trending" class="trending" aria-label="Trending and coming up" hidden></section>
+  <div class="features-tools" id="featuresTools"><span class="mood-label ft-title">✨ Explore</span></div>
+  <nav class="features" aria-label="More ways to see the news">
+    <a class="feature f-cal" href="calendar.html"><span class="f-ico" aria-hidden="true">📅</span><span class="f-txt"><b>Calendar</b><span>Holidays, festivals &amp; world events</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-life" href="life.html"><span class="f-ico" aria-hidden="true">🏠</span><span class="f-txt"><b>For My Life</b><span>What the news means for your household</span></span><span class="f-new">NEW</span></a>
+    <a class="feature f-ba" href="before.html"><span class="f-ico" aria-hidden="true">🛰</span><span class="f-txt"><b>Before &amp; after</b><span>Places from space, around the news</span></span></a>
+    <a class="feature f-places" href="places.html" id="placesCard"><span class="f-ico" aria-hidden="true">🏡</span><span class="f-txt"><b>My places</b><span>Your hometown, anywhere in the world</span></span></a>
+    <a class="feature f-local" href="local.html" id="localCard"><span class="f-ico" aria-hidden="true">📍</span><span class="f-txt"><b data-i18n="localT">Local</b><span data-i18n="localS">News &amp; weather for your zip</span></span></a>
+    <a class="feature f-play" href="play.html"><span class="f-ico" aria-hidden="true">🌍</span><span class="f-txt"><b data-i18n="playT">Guess Where?</b><span data-i18n="playS">Daily photo game · keep your streak</span></span></a>
+    <a class="feature f-globe" href="globe.html"><span class="f-ico" aria-hidden="true">🪐</span><span class="f-txt"><b data-i18n="globeT">Earth Pulse</b><span data-i18n="globeS">Live 3D globe of the news</span></span></a>
+    <a class="feature f-tv" href="tv.html"><span class="f-ico" aria-hidden="true">📺</span><span class="f-txt"><b data-i18n="tvT">World TV</b><span data-i18n="tvS">The news as a screensaver</span></span></a>
+    <a class="feature f-time" href="time.html"><span class="f-ico" aria-hidden="true">⏳</span><span class="f-txt"><b data-i18n="timeT">Time machine</b><span data-i18n="timeS">Scrub back through the month</span></span></a>
+    <a class="feature f-reel" href="reel.html"><span class="f-ico" aria-hidden="true">🎬</span><span class="f-txt"><b data-i18n="reelT">World in 60s</b><span data-i18n="reelS">Today as a vertical reel</span></span></a>
+    <a class="feature f-today" href="today.html"><span class="f-ico" aria-hidden="true">▶</span><span class="f-txt"><b data-i18n="todayT">Today in 10</b><span data-i18n="todayS">The day in ten photos</span></span></a>
+    <a class="feature f-week" href="week.html"><span class="f-ico" aria-hidden="true">★</span><span class="f-txt"><b>This week</b><span>The week in ten photos</span></span></a>
+    <a class="feature f-map" href="map.html"><span class="f-ico" aria-hidden="true">🗺</span><span class="f-txt"><b data-i18n="mapT">News map</b><span data-i18n="mapS">Where today's photos are from</span></span></a>
+    <button class="feature f-remind" id="remindCard" type="button" hidden><span class="f-ico" aria-hidden="true">🔔</span><span class="f-txt"><b>Notifications</b><span id="remindState">Briefing, breaking news, follows</span></span></button>
+    <a class="feature f-about" href="about.html"><span class="f-ico" aria-hidden="true">🧭</span><span class="f-txt"><b data-i18n="aboutT">How we pick stories</b><span data-i18n="aboutS">Sources, ranking, corrections</span></span></a>
+    <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b data-i18n="widgetT">Get the widget</b><span data-i18n="widgetS">Put us on your site, free</span></span></a>
+    <label class="feature f-lang"><span class="f-ico" aria-hidden="true">🌐</span><span class="f-txt"><b data-i18n="lang">Language</b><select id="langPick" aria-label="Language"></select></span></label>
+  </nav>
+  <section id="following" class="brief follow" aria-label="Stories you follow" hidden></section>
+  <section id="briefing" class="brief" aria-labelledby="briefTitle" hidden></section>
 
   <section id="moment" class="moment" aria-label="Today" hidden>
     <div class="mo-head">
@@ -59,31 +81,11 @@
     <div class="mo-row"></div>
     <p class="mo-credit-line" hidden>Picture and history from <a href="https://en.wikipedia.org/wiki/Main_Page" target="_blank" rel="noopener">Wikipedia</a> and <a href="https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day" target="_blank" rel="noopener">Wikimedia Commons</a> · weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
   </section>
-  <section id="following" class="brief follow" aria-label="Stories you follow" hidden></section>
-  <section id="briefing" class="brief" aria-labelledby="briefTitle" hidden></section>
 
   <div id="mood" class="mood pending">
     <span class="mood-label" data-i18n="mood">The last 24 hours in colour</span>
     <div id="moodStrip" class="mood-strip" role="img" aria-label="A strip made of the main colour of each news photo from the last 24 hours"></div>
   </div>
-  <nav class="features" aria-label="More ways to see the news">
-    <a class="feature f-cal" href="calendar.html"><span class="f-ico" aria-hidden="true">📅</span><span class="f-txt"><b>Calendar</b><span>Holidays, festivals &amp; world events</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-life" href="life.html"><span class="f-ico" aria-hidden="true">🏠</span><span class="f-txt"><b>For My Life</b><span>What the news means for your household</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-ba" href="before.html"><span class="f-ico" aria-hidden="true">🛰</span><span class="f-txt"><b>Before &amp; after</b><span>Places from space, around the news</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-places" href="places.html" id="placesCard"><span class="f-ico" aria-hidden="true">🏡</span><span class="f-txt"><b>My places</b><span>Your hometown, anywhere in the world</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-local" href="local.html" id="localCard"><span class="f-ico" aria-hidden="true">📍</span><span class="f-txt"><b data-i18n="localT">Local</b><span data-i18n="localS">News &amp; weather for your zip</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-play" href="play.html"><span class="f-ico" aria-hidden="true">🌍</span><span class="f-txt"><b data-i18n="playT">Guess Where?</b><span data-i18n="playS">Daily photo game · keep your streak</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-globe" href="globe.html"><span class="f-ico" aria-hidden="true">🪐</span><span class="f-txt"><b data-i18n="globeT">Earth Pulse</b><span data-i18n="globeS">Live 3D globe of the news</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-tv" href="tv.html"><span class="f-ico" aria-hidden="true">📺</span><span class="f-txt"><b data-i18n="tvT">World TV</b><span data-i18n="tvS">The news as a screensaver</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-time" href="time.html"><span class="f-ico" aria-hidden="true">⏳</span><span class="f-txt"><b data-i18n="timeT">Time machine</b><span data-i18n="timeS">Scrub back through the month</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-reel" href="reel.html"><span class="f-ico" aria-hidden="true">🎬</span><span class="f-txt"><b data-i18n="reelT">World in 60s</b><span data-i18n="reelS">Today as a vertical reel</span></span><span class="f-new">NEW</span></a>
-    <a class="feature f-today" href="today.html"><span class="f-ico" aria-hidden="true">▶</span><span class="f-txt"><b data-i18n="todayT">Today in 10</b><span data-i18n="todayS">The day in ten photos</span></span></a>
-    <a class="feature f-map" href="map.html"><span class="f-ico" aria-hidden="true">🗺</span><span class="f-txt"><b data-i18n="mapT">News map</b><span data-i18n="mapS">Where today's photos are from</span></span></a>
-    <button class="feature f-remind" id="remindCard" type="button" hidden><span class="f-ico" aria-hidden="true">🔔</span><span class="f-txt"><b>Notifications</b><span id="remindState">Briefing, breaking news, follows</span></span></button>
-    <a class="feature f-about" href="about.html"><span class="f-ico" aria-hidden="true">🧭</span><span class="f-txt"><b data-i18n="aboutT">How we pick stories</b><span data-i18n="aboutS">Sources, ranking, corrections</span></span></a>
-    <a class="feature f-widget" href="widget.html"><span class="f-ico" aria-hidden="true">🧩</span><span class="f-txt"><b data-i18n="widgetT">Get the widget</b><span data-i18n="widgetS">Put us on your site, free</span></span></a>
-    <label class="feature f-lang"><span class="f-ico" aria-hidden="true">🌐</span><span class="f-txt"><b data-i18n="lang">Language</b><select id="langPick" aria-label="Language"></select></span></label>
-  </nav>
   <section class="potd" id="potd" hidden aria-label="Photo of the day">
     <span class="mood-label">🏆 Photo of the day · tap ♡ on any photo to vote</span>
     <div class="potd-row" id="potdRow"></div>
@@ -93,7 +95,13 @@
   <p id="status" class="sr-only" role="status"></p>
   <p id="empty" class="empty" hidden>No pictures yet. The first update is on its way.</p>
   <footer class="site-foot">
-    <a href="about.html">How we pick stories</a> · <a href="about.html#sources">Our sources</a> · <a href="about.html#corrections">Corrections</a> · <span>Every photo belongs to the outlet named on it.</span>
+    <nav class="foot-map" aria-label="Everything on Just Visual News">
+      <div><b>Every day</b><a href="today.html">Today in 10</a><a href="week.html">This week</a><a href="reel.html">World in 60s</a><a href="calendar.html">Calendar</a></div>
+      <div><b>Explore</b><a href="map.html">News map</a><a href="globe.html">Earth Pulse</a><a href="before.html">Before &amp; after</a><a href="time.html">Time machine</a><a href="tv.html">World TV</a></div>
+      <div><b>For you</b><a href="life.html">For My Life</a><a href="places.html">My places</a><a href="local.html">Local</a><a href="play.html">Guess Where?</a></div>
+      <div><b>About</b><a href="about.html">How we pick stories</a><a href="about.html#sources">Our sources</a><a href="about.html#corrections">Corrections</a><a href="widget.html">Get the widget</a></div>
+    </nav>
+    <p>Every photo belongs to the outlet named on it.</p>
   </footer>
 
   <dialog id="viewer" class="viewer" aria-label="Story">
