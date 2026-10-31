@@ -1400,6 +1400,75 @@ body.today {
   .f-mv[data-d="1"]::before { content: "▼"; }
 }
 
+/* Header clock: today's day, date and time in the reader's own time zone. */
+.clock { display: inline-flex; align-items: baseline; gap: 6px; flex-shrink: 0; color: var(--fg); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clock-day { color: var(--muted); font-weight: 500; }
+.trend-clock { display: none; }
+@media (max-width: 600px) {
+  .bar .clock { display: none; }
+  .trend-clock { display: inline-flex; font-size: 12px; }
+}
+
+/* Trending & coming up: upcoming events with countdowns and what people are searching for. */
+.trending { margin: 12px var(--gap) 0; scroll-margin-top: 72px; }
+.topic-on .features, .topic-on .features-tools, .topic-on .mood, .topic-on .potd, .topic-on #briefing, .topic-on #following, .topic-on #moment { display: none; }
+.topic-on .hero { margin-top: 12px; }
+.trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.trend-head .mood-label { margin-bottom: 7px; }
+.trend-note { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.trend-note a { color: var(--fg); font-weight: 600; text-decoration: none; }
+.trend-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 2px 2px 4px; margin: 0 -2px; }
+.trend-row::-webkit-scrollbar { display: none; }
+.trend {
+  position: relative;
+  flex: 0 0 200px;
+  height: 128px;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  padding: 0;
+  background: linear-gradient(135deg, #312e81, #9d174d);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.trend:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.trend:active { transform: scale(0.98); }
+.trend.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.trend img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s; }
+.trend img.loaded { opacity: 1; }
+.trend::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.1) 60%, rgba(0, 0, 0, 0.3)); }
+.trend-emoji { position: absolute; right: 10px; top: 28px; font-size: 46px; line-height: 1; opacity: 0.9; }
+.trend-badge { position: absolute; z-index: 1; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #111; font-size: 11px; font-weight: 700; }
+.trend-badge.soon { background: var(--accent); color: #fff; }
+.trend-badge.hot { background: #f59e0b; color: #111; }
+.trend-txt { position: absolute; z-index: 1; left: 10px; right: 10px; bottom: 9px; display: flex; flex-direction: column; line-height: 1.25; }
+.trend-txt b { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.trend-txt span { font-size: 11.5px; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.topic-panel { margin-top: 10px; padding: 14px 16px; border-radius: var(--radius); background: var(--chip); }
+.topic-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.topic-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.topic-head .caption-toggle { font-size: 13px; }
+.topic-panel p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.topic-links { display: flex; gap: 14px; }
+.topic-links a { color: var(--fg); font-weight: 600; text-decoration: none; }
+.topic-links a:hover { text-decoration: underline; }
+.topic-news { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 10px; }
+.topic-news a { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: var(--chip); color: var(--fg); text-decoration: none; font-size: 13px; line-height: 1.3; }
+.topic-news a:hover { background: var(--chip-hover); }
+.topic-news img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+.topic-news span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.topic-news b { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+@media (max-width: 600px) {
+  .trend { flex-basis: 64%; height: 120px; }
+  .trend-note { display: none; }
+}
+
 /* Time machine */
 .time-dial { max-width: 1100px; margin: 0 auto; padding: 22px 16px 8px; display: grid; grid-template-columns: 1fr auto; gap: 14px 20px; align-items: end; }
 .time-date b { display: block; font-size: clamp(26px, 5vw, 40px); letter-spacing: -0.02em; line-height: 1.1; }

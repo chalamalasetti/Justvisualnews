@@ -5,6 +5,7 @@ import { isVeiled, veil } from "./calm.js";
 import { LANGS, lang, setLang, t, apply as applyLang, translatedLink } from "./i18n.js";
 import { showVotes, loadVotes } from "./votes.js";
 import { loadPlaces, tagOf } from "./places-lib.js";
+import { loadTrending, activeTopic, onTopicChange, renderTrending } from "./trending.js";
 
 const ICONS = {
   all: "✦",
@@ -112,7 +113,8 @@ function el(tag, props = {}, children = []) {
 }
 
 function renderCats(categories) {
-  const active = new URLSearchParams(location.search).get("c") || "all";
+  const params = new URLSearchParams(location.search);
+  const active = params.get("c") || (params.get("t") ? "" : "all");
   cats.replaceChildren(
     ...["all", ...categories].map((c) =>
       el("button", {
@@ -123,7 +125,9 @@ function renderCats(categories) {
         onclick: () => {
           const url = new URL(location);
           c === "all" ? url.searchParams.delete("c") : url.searchParams.set("c", c);
+          url.searchParams.delete("t");
           history.replaceState(null, "", url);
+          renderTrending();
           renderCats(categories);
           renderWall();
         },
@@ -206,9 +210,14 @@ function renderMood() {
 
 function renderWall() {
   const c = new URLSearchParams(location.search).get("c");
-  visible = stories.filter((s) => !broken.has(s.id) && (!c || (c === "good" ? s.good : s.category === c)));
-  empty.hidden = visible.length > 0;
-  status.textContent = `${visible.length} pictures${c ? ` in ${c}` : ""}`;
+  // A trending topic picked in the strip shows only its photos, in the order the topic lists them.
+  const topic = activeTopic();
+  const byId = topic && new Map(stories.map((s) => [s.id, s]));
+  visible = topic
+    ? topic.storyIds.map((id) => byId.get(id)).filter((s) => s && !broken.has(s.id))
+    : stories.filter((s) => !broken.has(s.id) && (!c || (c === "good" ? s.good : s.category === c)));
+  empty.hidden = visible.length > 0 || Boolean(topic);
+  status.textContent = `${visible.length} pictures${topic ? ` about ${topic.label}` : c ? ` in ${c}` : ""}`;
   renderMood();
 
   const [top, ...rest] = visible;
@@ -219,7 +228,7 @@ function renderWall() {
     const glow = el("div", { className: "glow", ariaHidden: "true" });
     glow.style.backgroundImage = cssUrl(top.image);
     const tile = makeTile(top, 0, drop);
-    tile.append(el("span", { className: "kicker", textContent: c ? `${t("topStory", "Top")} · ${t(c, c)}` : t("topStory", "Top story") }));
+    tile.append(el("span", { className: "kicker", textContent: topic ? `${topic.emoji ?? "🔥"} ${topic.label}` : c ? `${t("topStory", "Top")} · ${t(c, c)}` : t("topStory", "Top story") }));
     hero.replaceChildren(glow, tile);
   } else {
     hero.replaceChildren();
@@ -498,7 +507,9 @@ function openShared() {
   if (i === -1 && visible !== stories) {
     const url = new URL(location);
     url.searchParams.delete("c");
+    url.searchParams.delete("t");
     history.replaceState(null, "", url);
+    renderTrending();
     renderCats(categories);
     renderWall();
     i = visible.findIndex((s) => s.id === id);
@@ -512,10 +523,16 @@ function openShared() {
 }
 
 renderSkeletons();
+onTopicChange(() => {
+  renderCats(categories);
+  renderWall();
+});
+loadTrending().then(() => activeTopic() && renderWall());
 load();
 setInterval(renderUpdated, 60 * 1000);
 // Pick up fresh stories while the app stays open.
 setInterval(load, 10 * 60 * 1000);
+setInterval(loadTrending, 30 * 60 * 1000);
 
 // Get the app. Chrome and Edge (Windows, Mac, Android) hand us an install prompt,
 // which the Install button opens; everywhere else, and whenever the prompt isn't

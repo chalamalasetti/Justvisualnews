@@ -14,6 +14,7 @@ import { placeOf } from "./places.mjs";
 import { tone } from "./tone.mjs";
 import { addLooks, previousNews } from "./colors.mjs";
 import { markRevisions } from "./revisions.mjs";
+import { writeTrending } from "./trending.mjs";
 import { writeGame } from "./game.mjs";
 import { writeHistory } from "./history.mjs";
 import { writeWeekly } from "./weekly.mjs";
@@ -322,6 +323,7 @@ export async function aggregate({ fixturesDir = null } = {}) {
   } catch (e) {
     console.warn(`household: ${e.message}`);
   }
+  await writeTrending(stories, { offline: Boolean(fixturesDir) }).catch((e) => console.warn(`trending: ${e.message}`));
   return stories.length;
 }
 
