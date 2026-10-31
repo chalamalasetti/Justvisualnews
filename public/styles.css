@@ -2423,3 +2423,7 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .fam-toast { position: sticky; top: 64px; z-index: 5; margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: var(--fg); color: var(--bg); }
 .fam-watch-card .life-field .brief-actions { justify-content: flex-start; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .fam-toast { transition: none; } }
+.fam-zip-row { align-items: center; }
+.fam-zip, .fam-select { font: inherit; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line, #8884); background: var(--bg); color: var(--fg); min-height: 40px; }
+.fam-zip { width: 9ch; letter-spacing: 0.08em; }
+.fam-select { max-width: 100%; }

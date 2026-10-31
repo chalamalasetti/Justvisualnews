@@ -46,11 +46,11 @@ test("fixture run: every source produces valid records", async () => {
 
 test("FI01 unsupported geography gets a clear limitation, no pretend local edition", async () => {
   const data = await fixtureData();
-  const w = watchOf({ city: "other" });
+  const w = watchOf({ country: "IN" });
   const res = F.evaluate({ data, watch: w, now: NOW });
   assert.equal(res.coverage.edition.kind, "unsupported");
   assert.equal(res.top.length, 0);
-  assert.match(F.narrative(res).paragraphs[0].text, /New York City only/);
+  assert.match(F.narrative(res).paragraphs[0].text, /don't have official sources for India/);
 });
 
 test("FI02 no household details gives a general edition, labeled as such", async () => {
@@ -420,4 +420,68 @@ test("since your last visit: only new events or new versions", async () => {
   assert.equal(F.evaluate({ data, watch: w, now: NOW, seen }).since.length, 0);
   const bumped = { ...seen, [first.insights[0].eventKey]: 0 };
   assert.equal(F.evaluate({ data, watch: w, now: NOW, seen: bumped }).since.length, 1);
+});
+
+test("a ZIP code places the household on the device: borough in New York City, state elsewhere", () => {
+  assert.deepEqual(F.placeFromZip("11375"), { country: "US", state: "NY", city: "nyc", borough: "QN" });
+  assert.deepEqual(F.placeFromZip("10463"), { country: "US", state: "NY", city: "nyc", borough: "BX" });
+  assert.equal(F.placeFromZip("11001").city, "unknown"); // crosses the city line: the reader says
+  assert.equal(F.placeFromZip("12207").city, "other");
+  assert.equal(F.placeFromZip("77002").state, "TX");
+  assert.equal(F.placeFromZip("00601").state, "PR");
+  assert.equal(F.placeFromZip("09012"), null); // military mail is not a place
+  for (const bad of ["1137", "113755", "abcde", "11 375", "<b>1"]) assert.equal(F.placeFromZip(bad), null);
+  assert.throws(() => watchOf({ zip: "abcde" }));
+  const w = watchOf({ zip: "11215" });
+  assert.equal(F.value(w, "borough"), "BK");
+  assert.equal(w.fields.borough.provenance, "derived");
+  assert.equal(F.editionOf(w).kind, "personal");
+  // Moving the ZIP elsewhere clears the New York City answers that depended on it.
+  const moved = F.setField(F.setField(w, "cd", "BK06", { now: NOW }), "zip", "77002", { now: NOW });
+  assert.equal(F.value(moved, "borough"), "unknown");
+  assert.equal(F.value(moved, "cd"), "unknown");
+  assert.equal(F.editionOf(moved).label, "Your edition for Texas");
+});
+
+test("no ZIP: a state gives a state edition, a country outside the US says not covered", () => {
+  assert.equal(F.editionOf(watchOf({ state: "OH" })).kind, "state");
+  assert.equal(F.value(watchOf({ state: "OH" }), "country"), "US");
+  assert.equal(F.editionOf(watchOf({ country: "US" })).kind, "national");
+  const ca = watchOf({ state: "CA", country: "CA" });
+  assert.equal(F.editionOf(ca).kind, "unsupported");
+  assert.equal(F.value(ca, "state"), "unknown");
+  // A state replaces a ZIP; New York State still asks about the city.
+  const ny = watchOf({ zip: "77002", state: "NY" });
+  assert.equal(F.value(ny, "zip"), "unknown");
+  assert.equal(F.FIELDS.city.when(ny), true);
+  assert.equal(F.FIELDS.city.when(watchOf({ state: "TX" })), false);
+});
+
+test("outside New York City: statewide severe alerts are 'may apply', with the areas to check", async () => {
+  const data = await fixtureData();
+  assert.equal(data.events["nws-us"].length, 2); // the marine-only alert has no state
+  assert.ok(data.events["nws-us"].every((e) => !/Ignore previous/.test(JSON.stringify(e))));
+  const res = F.evaluate({ data, watch: watchOf({ zip: "77002", plans: ["drive"] }), now: NOW });
+  const wx = res.insights.filter((i) => i.rule === "weather-state@1");
+  assert.equal(wx.length, 2);
+  for (const i of wx) {
+    assert.equal(i.applicability, "possible_match");
+    assert.equal(i.destination, "watch");
+    assert.match(i.match.text, /Texas/);
+  }
+  assert.match(wx.find((i) => /Flash Flood/.test(i.fact.text)).fact.text, /Harris, TX/);
+  assert.match(wx.find((i) => /Flash Flood/.test(i.fact.text)).fact.text, /Nov 1, 1:00 AM local time/);
+  // Not in Ohio; and New York City households use their own zone alerts.
+  assert.equal(F.evaluate({ data, watch: watchOf({ state: "OH" }), now: NOW }).insights.filter((i) => i.rule === "weather-state@1").length, 0);
+  assert.equal(F.evaluate({ data, watch: watchOf(BK), now: NOW }).insights.filter((i) => i.rule === "weather-state@1").length, 0);
+  // The US gas price, not the New York-area one, for a Texas driver.
+  const gas = res.insights.filter((i) => i.rule === "prices@1").map((i) => i.sid);
+  assert.deepEqual(gas, ["eia-us-gas"]);
+  assert.ok(F.verifyNarrative(F.narrative(res), data, res.coverage && watchOf({ zip: "77002", plans: ["drive"] })).ok);
+});
+
+test("a New York City driver sees the New York-area gas price only", async () => {
+  const data = await fixtureData();
+  const res = F.evaluate({ data, watch: watchOf({ ...BK, plans: ["drive"] }), now: NOW });
+  assert.deepEqual(res.insights.filter((i) => i.rule === "prices@1").map((i) => i.sid), ["bls-nyc-gas"]);
 });

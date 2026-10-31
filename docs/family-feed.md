@@ -1,4 +1,4 @@
-# Family Intelligence Feed (R1, New York City pilot)
+# Family Intelligence Feed (R1: New York City in full, the rest of the US by state)
 
 `/life.html#family`, the "🧭 Family feed" tab of For My Life. It watches official public sources, connects what changed to the household's own watch list, and explains what deserves attention.
 
@@ -7,6 +7,20 @@ Every update goes to one destination (**Act**, **Plan**, **Watch**, **Discover**
 ## Pilot geography
 
 New York City, the five boroughs. Places are canonical ids: borough (`MN BX BK QN SI`), community district (`BK06`), NWS forecast zone (`NYZ072`…, Queens has two). Anyone choosing "Somewhere else" gets a plain "not covered yet", never a pretend local edition. With no watch list, the page shows a labeled general New York City edition.
+
+## ZIP code, state or country
+
+The Our places card starts with a ZIP code. It is checked on the device against fixed tables in `family-lib.js` (`placeFromZip`): the first three digits give the state (USPS prefixes), and a New York City ZIP gives its borough. Nothing is looked up online and the ZIP never leaves the device. ZIPs that cross the city line (11001, 11040) ask whether the reader lives in the city. Military mail prefixes are not places. Places worked out this way are marked `provenance: "derived"` and the reader can change them.
+
+No ZIP? The reader picks a state, or a country outside the US. Editions:
+
+| Given | Edition | What it watches |
+|---|---|---|
+| A New York City ZIP or borough | personal | everything below |
+| New York City, no borough; or nothing yet | general | citywide alerts, rate cases, area prices |
+| A ZIP or state outside the city | state | NWS severe and extreme alerts for the state (`nws-us`, always "may apply": we know the state, not the county), the US gas price (`eia-us-gas`), recalls; New York, New Jersey, Connecticut and Pennsylvania also get the New York-area figures |
+| The US, no state | national | US gas price, recalls |
+| Another country | not covered yet | nothing: no sources yet |
 
 ## How it maps to the spec
 
@@ -39,6 +53,8 @@ The spec assumes a database, accounts and a job queue. This site is a static bui
 | BLS consumer prices, New York area | FRED `CUURA101SA0` | costs | public, credit BLS and FRED | Monthly area average |
 | NYC Parks events, next 14 days | NYC Open Data `w3wp-dpdi` (+ borough boundaries `gthc-hcne`) | community | NYC Open Data terms | Borough from park id or coordinates |
 | NYS farmers' markets | data.ny.gov `qq4h-8p86` | community | data.ny.gov terms | Seasons in words, never exact reminders |
+| NWS severe and extreme alerts, all states | `api.weather.gov/alerts/active?severity=Extreme,Severe` | services | US government, public domain | State from the alert's zone and county codes; marine-only alerts dropped |
+| EIA gasoline price, US | FRED `GASREGW` | costs | public, credit EIA and FRED | Weekly national average |
 | CPSC recalls, last 60 days | `saferproducts.gov/RestWebServices/Recall` | things | US government, public domain | Matched by product kind only: "check your model" |
 
 Checked and left out: the NYC Parks RSS feed and Brooklyn Public Library (automated-access challenges, not bypassed), NYPL (no feed), NYC 311 (needs a registered key), BLS New York-area electricity and gas price series (stop at December 2024), NYC DOE school calendars (no machine-readable feed), NHTSA vehicle recalls (per-vehicle lookups would send the reader's car to a third party).
