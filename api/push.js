@@ -2,11 +2,13 @@
 // picks any of three kinds:
 //   - "Your 3-minute briefing is ready" once a day at a time they choose
 //   - big breaking stories (a new event many newsrooms are leading with)
-//   - new photos on the stories, places, people and sections they follow
+//   - new photos on the stories, places, people and sections they follow, and new
+//     official figures on the For My Life topics they watch (topic names only:
+//     the household profile never leaves the reader's device)
 // Alerts (the last two) are never sent between 10pm and 7am local time, and are
 // capped at a daily number the reader picks.
 //   GET    /api/push              { enabled, publicKey }
-//   POST   /api/push              { subscription, tz, time: "07:30" | null, breaking, follows: [...], max } saves or updates
+//   POST   /api/push              { subscription, tz, time: "07:30" | null, breaking, follows: [...], life: ["fuel", ...], max } saves or updates
 //   DELETE /api/push              { endpoint } stops it
 //   GET    /api/push?send=1       sends every notification that's due now (called every 15 min
 //                                 by .github/workflows/briefing-push.yml); safe to call any time
@@ -31,6 +33,25 @@ const QUIET_FROM = 22 * 60;
 const QUIET_TO = 7 * 60;
 export const MAX_CHOICES = [1, 3, 5];
 const FOLLOW_TYPES = new Set(["story", "place", "name", "topic"]);
+export const LIFE_TOPICS = { fuel: "Fuel", energy: "Home energy", groceries: "Grocery prices", rates: "Interest rates", work: "Jobs", housing: "Rent & home costs", education: "Childcare & tuition", currency: "Currencies" };
+// Figures that don't carry news for a topic watcher on their own (context series).
+const LIFE_SKIP = new Set(["crude", "cpi", "unemployment", "insurance"]);
+
+export const cleanLife = (list) => (Array.isArray(list) ? [...new Set(list.filter((t) => typeof t === "string" && LIFE_TOPICS[t]))] : []);
+
+// New official figures on the watched topics since the last alert. Only topic
+// names are known here, so the alert says what was published, never what it
+// means for the household; the page works that out on the device.
+export function lifeNews(topics, household, sent = []) {
+  const done = new Set(sent);
+  const fresh = [];
+  for (const src of household?.sources ?? []) {
+    if (!topics.includes(src.domain) || LIFE_SKIP.has(src.id) || src.industry) continue;
+    const ev = household.series?.[src.id]?.latest?.evidence;
+    if (ev && !done.has(ev)) fresh.push({ src, ev });
+  }
+  return fresh;
+}
 
 const idOf = (endpoint) => createHash("sha256").update(endpoint).digest("hex").slice(0, 24);
 
@@ -175,7 +196,7 @@ export async function sendDue(db, { origin, now = Date.now(), send = webpush.sen
   const subs = [];
   for (let i = 0; i + 1 < (flat ?? []).length; i += 2) subs.push([flat[i], JSON.parse(flat[i + 1])]);
   const morning = subs.filter(([, s]) => isDue(s, now));
-  const alerting = subs.filter(([, s]) => (s.breaking || s.follows?.length) && !isQuiet(s.tz, now) && alertsLeft(s, now) > 0);
+  const alerting = subs.filter(([, s]) => (s.breaking || s.follows?.length || s.life?.length) && !isQuiet(s.tz, now) && alertsLeft(s, now) > 0);
   const out = { checked: subs.length, sent: 0, removed: 0, breaking: null };
   if (!morning.length && !alerting.length) return out;
 
@@ -251,6 +272,43 @@ export async function sendDue(db, { origin, now = Date.now(), send = webpush.sen
       );
     }
   }
+
+  // 4. For My Life: one digest per run when watched official figures update.
+  const watchers = subs.filter(([, s]) => s.life?.length && !s.gone);
+  if (watchers.length) {
+    const household = await data(origin, "household.json");
+    if (household?.series) {
+      await Promise.all(
+        watchers.map(async ([id, s]) => {
+          const fresh = lifeNews(s.life, household, s.lifeSent ?? []);
+          const all = Object.values(household.series).map((x) => x.latest?.evidence).filter(Boolean);
+          // First run after turning this on: today's figures are the baseline, not news.
+          if (!s.lifeSent) {
+            s.lifeSent = all;
+            await db(["HSET", SUBS, id, JSON.stringify(s)]);
+            return;
+          }
+          if (!fresh.length || isQuiet(s.tz, now) || alertsLeft(s, now) <= 0) return;
+          // Claim the exact set first so overlapping runs or retries can't send it twice.
+          const key = createHash("sha256").update(`${id}|${fresh.map((f) => f.ev).sort().join(",")}`).digest("hex").slice(0, 24);
+          const [claimed] = await db(["SET", `push:life:${key}`, "1", "NX", "EX", String(3 * 86400)]);
+          if (claimed !== "OK") return;
+          const topics = [...new Set(fresh.map((f) => LIFE_TOPICS[f.src.domain]))];
+          await deliver(
+            id,
+            s,
+            {
+              title: `New official figures: ${topics.join(", ")}`,
+              body: "See what they may mean for your household.",
+              url: "/life.html?from=push",
+              tag: "life",
+            },
+            { ...counted(s), lifeSent: [...new Set([...(s.lifeSent ?? []), ...all])].slice(-400) },
+          );
+        }),
+      );
+    }
+  }
   return out;
 }
 
@@ -278,10 +336,11 @@ export default async function handler(req, res) {
       const time = body.time ?? null;
       if ((time !== null && !validTime(time)) || !validZone(body.tz)) return reply(400, { error: "bad time" });
       const follows = cleanFollows(body.follows);
+      const life = cleanLife(body.life);
       const breaking = body.breaking === true;
       const max = MAX_CHOICES.includes(body.max) ? body.max : 3;
       const id = idOf(sub.endpoint);
-      if (!time && !breaking && !follows.length) {
+      if (!time && !breaking && !follows.length && !life.length) {
         await db(["HDEL", SUBS, id]);
         return reply(200, { ok: true, off: true });
       }
@@ -300,6 +359,8 @@ export default async function handler(req, res) {
         tz: body.tz,
         breaking,
         follows,
+        life,
+        ...(life.length && old.lifeSent && { lifeSent: old.lifeSent }),
         max,
         // Follow alerts only cover stories from now on, not a backlog.
         fsince: old.fsince ?? Date.now(),
@@ -307,7 +368,7 @@ export default async function handler(req, res) {
         ...(old.sent && { sent: old.sent }),
       };
       await db(["HSET", SUBS, id, JSON.stringify(saved)]);
-      return reply(200, { ok: true, time, breaking, follows: follows.length, max });
+      return reply(200, { ok: true, time, breaking, follows: follows.length, life: life.length, max });
     }
     reply(405, { error: "method" });
   } catch {

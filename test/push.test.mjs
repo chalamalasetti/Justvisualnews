@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import handler, { isDue, localNow, validTime, validZone, sendDue, isQuiet, alertsLeft, cleanFollows, followMatches, pickBreaking, followNews } from "../api/push.js";
+import handler, { isDue, localNow, validTime, validZone, sendDue, isQuiet, alertsLeft, cleanFollows, followMatches, pickBreaking, followNews, cleanLife, lifeNews } from "../api/push.js";
 
 // 2026-10-30 12:10 UTC = 07:10 in Chicago (CDT), 12:10 in London (GMT).
 const NOW = Date.parse("2026-10-30T12:10:00Z");
@@ -62,7 +62,7 @@ function fakeDb(subs, store = new Map()) {
   return async (...cmds) =>
     cmds.map(([op, key, ...rest]) => {
       if (op === "GET") return store.get(key) ?? null;
-      if (op === "SET") return store.set(key, rest[0]) && "OK";
+      if (op === "SET") return rest.includes("NX") && store.has(key) ? null : store.set(key, rest[0]) && "OK";
       if (op === "HGETALL") return [...subs].flat();
       if (op === "HSET") return subs.set(rest[0], rest[1]) && 1;
       if (op === "HDEL") return subs.delete(rest[0]) ? 1 : 0;
@@ -165,7 +165,7 @@ test("saving settings: everything off removes the reader", async () => {
   try {
     const subscription = { endpoint: "https://push/z", keys: { p256dh: "p", auth: "a" } };
     const on = await run({ subscription, tz: "America/Chicago", time: null, breaking: true, follows: [{ type: "topic", value: "science" }], max: 5 });
-    assert.deepEqual(on, { ok: true, time: null, breaking: true, follows: 1, max: 5 });
+    assert.deepEqual(on, { ok: true, time: null, breaking: true, follows: 1, life: 0, max: 5 });
     const off = await run({ subscription, tz: "America/Chicago", time: null, breaking: false, follows: [] });
     assert.deepEqual(off, { ok: true, off: true });
     assert.ok(calls.some((c) => c[0] === "HDEL"));
@@ -174,4 +174,43 @@ test("saving settings: everything off removes the reader", async () => {
     delete process.env.KV_REST_API_URL;
     delete process.env.KV_REST_API_TOKEN;
   }
+});
+
+test("For My Life alerts: topic names only, a baseline first, then one digest per new figure, never twice", async () => {
+  assert.deepEqual(cleanLife(["fuel", "fuel", "gold", 3, "rates"]), ["fuel", "rates"]);
+  const household = (gasDate) => ({
+    sources: [
+      { id: "gas", domain: "fuel" },
+      { id: "crude", domain: "fuel" },
+      { id: "fed", domain: "rates" },
+      { id: "jobs_health", domain: "work", industry: "healthcare" },
+    ],
+    series: {
+      gas: { latest: { evidence: `ev_gas_${gasDate}` } },
+      crude: { latest: { evidence: "ev_crude_2026-10-29" } },
+      fed: { latest: { evidence: "ev_fed_2026-10-30" } },
+      jobs_health: { latest: { evidence: "ev_jobs_health_2026-09-01" } },
+    },
+  });
+  assert.deepEqual(lifeNews(["fuel"], household("2026-10-26"), []).map((f) => f.ev), ["ev_gas_2026-10-26"]);
+
+  const subs = new Map([["w", JSON.stringify({ subscription: { endpoint: "https://push/w" }, time: null, tz: "America/Chicago", max: 3, life: ["fuel"] })]]);
+  const db = fakeDb(subs);
+  let hh = household("2026-10-26");
+  const data = async (_, file) => (file === "household.json" ? hh : { items: [] });
+  const got = [];
+  const send = async (s, payload) => got.push(JSON.parse(payload));
+  await sendDue(db, { origin: "http://x", now: LATER, send, data });
+  assert.equal(got.length, 0, "turning it on sets a baseline; no instant ping");
+  hh = household("2026-11-02");
+  await sendDue(db, { origin: "http://x", now: LATER + 60_000, send, data });
+  assert.equal(got.length, 1);
+  assert.equal(got[0].title, "New official figures: Fuel");
+  assert.doesNotMatch(JSON.stringify(got[0]), /\$|gallon|household profile/);
+  await sendDue(db, { origin: "http://x", now: LATER + 120_000, send, data });
+  // A retry that lost its saved state still can't resend: the claim key holds.
+  const s = JSON.parse(subs.get("w"));
+  subs.set("w", JSON.stringify({ ...s, lifeSent: ["ev_gas_2026-10-26"] }));
+  await sendDue(db, { origin: "http://x", now: LATER + 180_000, send, data });
+  assert.equal(got.length, 1, "sent once");
 });

@@ -61,6 +61,15 @@ export function followList() {
   return [...follows, ...places];
 }
 
+export function lifeTopics() {
+  try {
+    const v = JSON.parse(localStorage.getItem("lifeWatch") || "[]");
+    return Array.isArray(v) ? v.filter((t) => typeof t === "string").slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+
 function summary(on) {
   const parts = [];
   if (on.time) parts.push(`briefing at ${clock(on.time)}`);
@@ -82,6 +91,8 @@ function showState() {
   followsNote.textContent = n
     ? `New photos on the ${n} ${n === 1 ? "thing" : "things"} you follow and your places`
     : "Follow a story, place or person from any briefing card (or add My places) and we'll tell you when there's news";
+  const life = lifeTopics().length;
+  if (life) followsNote.textContent += `, plus new official figures for ${life} For My Life topic${life === 1 ? "" : "s"}`;
   if (on) {
     morningBox.checked = !!on.time;
     if (on.time) timeInput.value = on.time;
@@ -109,6 +120,8 @@ async function upload(sub, choice) {
       time: choice.time,
       breaking: choice.breaking,
       follows: choice.follows ? followList() : [],
+      // For My Life topics the reader watches: names only, never the household profile.
+      life: choice.follows ? lifeTopics() : [],
       max: choice.max,
     }),
   });
@@ -149,7 +162,7 @@ async function turnOff() {
 
 // When the reader follows or unfollows something, keep the server's copy in step.
 let syncTimer;
-function syncFollows() {
+export function syncFollows() {
   const on = saved();
   if (!supported || !on?.follows || Notification.permission !== "granted") return;
   clearTimeout(syncTimer);

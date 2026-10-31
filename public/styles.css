@@ -2186,3 +2186,4 @@ button.feature { border: 0; font: inherit; text-align: left; cursor: pointer; }
   .life-head h2 { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .life-tabs [role="tab"] { transition: none; } }
+.life-more > summary { cursor: pointer; }

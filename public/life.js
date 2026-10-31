@@ -3,6 +3,7 @@
 // rules and sums are in life-lib.js. Tabs: Briefing, Watchlist, Scenarios, Profile.
 
 import * as L from "./life-lib.js";
+import { syncFollows } from "./remind.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, children = []) {
@@ -103,7 +104,14 @@ function questionBox(ins) {
     el(
       "p",
       { className: "brief-actions" },
-      f.options.map((o) => chip(o.label, () => saveProfile(L.setField(state.profile, q.field, o.value)))),
+      f.options.map((o) =>
+        chip(o.label, () => {
+          // A multiple-choice answer adds to what's there; it never replaces other answers.
+          const cur = L.value(state.profile, q.field);
+          const v = f.multi ? [...new Set([...(Array.isArray(cur) ? cur : []), o.value])] : o.value;
+          saveProfile(L.setField(state.profile, q.field, v));
+        }),
+      ),
     ),
   ]);
 }
@@ -164,6 +172,7 @@ function drawer(ins, evidence) {
       : null,
     el("h4", { textContent: "From your profile" }),
     el("p", { className: "lc-note" }, fields.length ? fields.map((k) => `${L.FIELDS[k].label}: ${L.labelOf(k, L.value(state.profile, k))}`).join(" · ") : "Nothing. This is the general picture."),
+    ins.policyStatus ? el("p", { className: "lc-note", textContent: "Policy status: not verified. Headlines can't tell us whether a proposal has become law, or who qualifies." }) : null,
     ins.unknowns.length ? [el("h4", { textContent: "What we don't know" }), el("ul", {}, ins.unknowns.map((u) => el("li", { textContent: u })))] : null,
     el("p", { className: "lc-note" }, [`${CONF[ins.confidence]}. ${ins.confidenceWhy} Rule ${ins.rule}.`]),
   ]);
@@ -215,6 +224,7 @@ function insightCard(ins, evidence, index) {
     el("p", { className: "brief-actions life-controls" }, [
       chip(watch.includes(ins.domain) ? "✓ Watching" : "👀 Watch", () => {
         store.set(L.WATCH_KEY, watch.includes(ins.domain) ? watch.filter((x) => x !== ins.domain) : [...watch, ins.domain]);
+        syncFollows();
         renderAll();
       }, { ariaPressed: String(watch.includes(ins.domain)) }),
       ins.next.text !== "No action needed."
@@ -282,9 +292,9 @@ function storyPanel() {
 function intro() {
   if (store.get("lifeIntroDone", false) || L.answered(state.profile).length) return null;
   return el("section", { className: "lc-setup-card life-intro" }, [
-    el("div", { className: "lc-mega", ariaHidden: "true", textContent: "⛽💡🛒🏦" }),
+    el("div", { className: "lc-mega", ariaHidden: "true", textContent: "⛽💡🛒🏦🏠💼🎓" }),
     el("h2", { textContent: "See what the news means for your household" }),
-    el("p", { textContent: "Answer a few quick questions (all optional, ranges are fine) and we'll show what changed in fuel, energy, grocery prices and interest rates, whether it reaches you, and whether anything needs doing." }),
+    el("p", { textContent: "Answer a few quick questions (all optional, ranges are fine) and we'll show what changed in fuel, energy, groceries, interest rates, rent, jobs in your field, childcare and tuition, and currencies, whether it reaches you, and whether anything needs doing." }),
     el("p", { className: "brief-actions" }, [
       el("button", { type: "button", className: "chip on", textContent: "Set it up (1 minute)", onclick: () => showTab("profile") }),
       chip("Just show the general picture", () => {
@@ -354,7 +364,7 @@ function renderBriefing() {
   // The short story, through the verifier: a paragraph that fails is left out.
   const verified = L.verifyNarrative(L.narrative(r), { evidence, numbers: r.numbers }).narrative;
   const index = new Map();
-  const refsInOrder = [...r.insights, ...r.checked].flatMap((i) => i.claims.flatMap((c) => c.refs)).filter((x) => evidence[x]);
+  const refsInOrder = [...r.insights, ...r.more, ...r.checked].flatMap((i) => i.claims.flatMap((c) => c.refs)).filter((x) => evidence[x]);
   for (const ref of refsInOrder) if (!index.has(ref)) index.set(ref, index.size + 1);
   if (verified.paragraphs.length) {
     sections.push(
@@ -367,6 +377,13 @@ function renderBriefing() {
     sections.push(el("p", { className: "life-since", textContent: "Nothing in the official figures qualifies for your briefing right now. No action needed." }));
   }
   sections.push(el("div", { className: "life-cards" }, r.insights.map((i) => insightCard(i, evidence, index))));
+  if (r.more.length)
+    sections.push(
+      el("details", { className: "life-more" }, [
+        el("summary", { className: "lc-section", textContent: `More for you (${r.more.length})` }),
+        el("div", { className: "life-cards" }, r.more.map((i) => insightCard(i, evidence, index))),
+      ]),
+    );
   if (r.checked.length)
     sections.push(
       el("section", { className: "life-checked" }, [
@@ -403,13 +420,26 @@ function renderWatch() {
   const changed = new Set(L.changedSince(state.seen, state.data) ?? []);
   const rows = Object.entries(L.DOMAINS).map(([d, meta]) => {
     const on = watch.includes(d);
-    const srcs = state.data.sources.filter((s) => s.domain === d && state.data.series[s.id]);
+    const industry = L.value(state.profile, "industry");
+    const picked = L.value(state.profile, "currencies");
+    const fx = new Set(Array.isArray(picked) ? picked.map((c) => L.FX[c]?.id) : [L.FX[L.CURRENCY[L.value(state.profile, "country")]]?.id ?? "fx_eur"]);
+    const srcs = state.data.sources.filter(
+      (s) =>
+        s.domain === d &&
+        state.data.series[s.id] &&
+        // Jobs: your field (or all employers) plus the jobless rate. Currencies: the ones you picked.
+        (!s.industry || s.industry === industry || (s.industry === "all" && !state.data.sources.some((x) => x.industry === industry))) &&
+        (s.domain !== "currency" || fx.has(s.id)),
+    );
+    const since = state.seen?.at ? Date.parse(state.seen.at) : null;
+    const stories = on ? (L.newsByDomain(state.briefing)[d] ?? []).slice(0, 3) : [];
     return el("article", { className: "life-card" }, [
       el("header", { className: "life-card-head" }, [
         el("span", { className: "life-ico", ariaHidden: "true", textContent: meta.icon }),
         el("div", {}, [el("h3", { textContent: meta.name })]),
         chip(on ? "✓ Watching" : "Watch", () => {
           store.set(L.WATCH_KEY, on ? watch.filter((x) => x !== d) : [...watch, d]);
+          syncFollows();
           renderWatch();
         }, { ariaPressed: String(on) }),
       ]),
@@ -433,11 +463,33 @@ function renderWatch() {
             }),
           )
         : null,
+      stories.length
+        ? el(
+            "ul",
+            { className: "life-sources" },
+            stories.map((n) =>
+              el("li", {}, [
+                el("a", { href: n.sources?.[0]?.link ?? "#", target: "_blank", rel: "noopener", textContent: n.title }),
+                ` · ${n.sources?.[0]?.source ?? ""}`,
+                since && n.latest && Date.parse(n.latest) > since ? el("span", { className: "brief-new", textContent: "NEW" }) : null,
+              ]),
+            ),
+          )
+        : null,
     ]);
   });
+  let push = null;
+  try {
+    push = JSON.parse(localStorage.getItem("briefingPush") || "null");
+  } catch {}
   const saved = Object.entries(actions).filter(([, a]) => a.state !== "dismissed");
   panel.replaceChildren(
-    el("p", { className: "lc-note", textContent: "Watch a topic to see its official figures here, with what's new since you last looked. Updates are in-app only for now." }),
+    el("p", { className: "lc-note", textContent: "Watch a topic to see its official figures and related news here, with what's new since you last looked." }),
+    el("p", { className: "life-since" }, [
+      push?.follows
+        ? "🔔 You'll get a notification when a watched topic gets new official figures (at most one at a time, never overnight, and never with your answers in it)."
+        : ["🔔 Want a notification when watched figures update? Turn on “Stories and places I follow” under ", el("a", { href: "./?notify", textContent: "Notifications" }), ". It only ever says which topic updated, never anything from your answers."],
+    ]),
     el("div", { className: "life-cards" }, rows),
     el("h3", { className: "lc-section", textContent: "Saved steps" }),
     saved.length
@@ -607,7 +659,7 @@ function renderProfile() {
       ...keys("basic").map(fieldControl),
       el("details", { className: "life-details", open: basicDone.details > 0 }, [el("summary", { textContent: "Make it more precise (optional details, all ranges)" }), ...keys("detail").map(fieldControl)]),
     ]),
-    el("p", { className: "lc-note", textContent: "Work and ages are saved for updates on jobs and schooling, which aren't switched on yet. Today they don't change anything you see." }),
+    el("p", { className: "lc-note", textContent: "Work picks the jobs figures for your field. Ages decide whether childcare and tuition prices are shown. Nothing here predicts anything about your own job, pay or eligibility." }),
     el("p", { className: "brief-actions" }, [el("button", { type: "button", className: "chip on", textContent: "See my briefing", onclick: () => showTab("briefing") }), exportBtn, del]),
   );
 }
