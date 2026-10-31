@@ -78,7 +78,11 @@ npm test
 3. For news that refreshes on its own: in the Vercel project open **Settings → Git → Deploy Hooks**, name it `refresh`, branch `main`, click **Create Hook**, and copy the URL.
 4. In this GitHub repo open **Settings → Secrets and variables → Actions → New repository secret**, name it `VERCEL_DEPLOY_HOOK`, paste the URL, and save.
 
-The "Refresh news on Vercel" workflow then rebuilds the site every 30 minutes (about 48 builds a day, under the Hobby plan's 100 per day). You can also run it by hand from the **Actions** tab.
+The "Refresh news on Vercel" workflow requests a fresh build at minutes 7 and 37 of every hour (UTC), about 48 scheduled builds a day. GitHub schedules are best-effort and can be delayed or skipped; this is not an exact 30-minute guarantee. Check current Vercel build limits for your plan, including builds from code pushes. You can also run it by hand from the **Actions** tab.
+
+The workflow now waits up to 15 minutes for a newer, nonempty `data/news.json` on the production site. A missing deploy-hook secret, rejected request, or stale production dataset fails the workflow instead of reporting a false success. A green run confirms fresh production news, not just acceptance of a deployment request. If it fails, inspect Vercel build/deployment logs, production branch/domain settings, and quota limits. The browser checks for fresh data every 10 minutes; reloading can pick up a completed deployment sooner.
+
+Enable GitHub Actions failure notifications if you want to receive refresh-failure alerts. For a strict refresh SLA, use a scheduler with delivery monitoring and persistent ingestion/storage rather than depending solely on scheduled site rebuilds.
 
 GitHub Pages still works as a fallback: set **Settings → Pages → Source** to **GitHub Actions** and run "Publish to GitHub Pages (manual)" from the Actions tab.
 
@@ -102,3 +106,4 @@ Ready-to-paste posts for Hacker News, Reddit, Product Hunt, X and LinkedIn, with
 Add an entry to `feeds.json`. Categories show up as filter buttons automatically; give a new category an icon in `ICONS` at the top of `public/app.js` and a place in `CATEGORY_ORDER` in `scripts/aggregate.mjs`.
 
 Only use feeds a publisher offers publicly. Every picture links back to the original story and credits the source. The aggregator keeps at most 25 pictures per feed, skips logos and tiny thumbnails, and drops repeats of the same story across sources. Each pull request's CI run includes a "Live feed check" step that lists which feeds answered and how many pictures each gave.
+
