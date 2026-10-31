@@ -20,21 +20,47 @@ function init(strip) {
   const save = () => {
     saveOrder(localStorage, current(), defaults);
     reset.disabled = sameOrder(current(), defaults);
+    fold();
+  };
+
+  // Folding: the strip shows two rows of cards (three on phones), in the
+  // reader's order, and "All N" opens the rest. Arranging always shows all.
+  const OPEN = "cardsOpen";
+  let open = false;
+  try {
+    open = localStorage.getItem(OPEN) === "1";
+  } catch {}
+  const fold = () => {
+    if (!more) return;
+    const shown = cards().filter((el) => !el.hidden);
+    const cols = getComputedStyle(strip).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+    const rows = matchMedia("(max-width: 600px)").matches ? 3 : 2;
+    const limit = cols * rows;
+    const folding = !open && !arranging() && shown.length > limit;
+    shown.forEach((el, i) => el.classList.toggle("f-folded", folding && i >= limit));
+    more.hidden = arranging() || shown.length <= limit;
+    more.textContent = open ? "Show fewer ▴" : `All ${shown.length} ▾`;
+    more.setAttribute("aria-expanded", String(open));
   };
 
   place(arrange(defaults, loadOrder(localStorage)));
 
-  // The tool row under the strip.
-  const bar = document.createElement("div");
+  // The tool row above the strip: its title, then Show all and Arrange.
+  const bar = document.getElementById("featuresTools") || document.createElement("div");
   bar.className = "features-tools";
-  bar.innerHTML = `
-    <span class="ft-hint" hidden>Drag the cards, or use the arrows. Your order stays on this device.</span>
+  bar.insertAdjacentHTML(
+    "beforeend",
+    `<span class="ft-hint" hidden>Drag the cards, or use the arrows. Your order stays on this device.</span>
     <button type="button" class="ft-btn ft-reset" hidden>Reset order</button>
-    <button type="button" class="ft-btn ft-toggle" aria-pressed="false">⇅ Arrange cards</button>`;
-  strip.after(bar);
+    <button type="button" class="ft-btn ft-more" aria-expanded="false" aria-controls="featuresStrip" hidden></button>
+    <button type="button" class="ft-btn ft-toggle" aria-pressed="false">⇅ Arrange</button>`,
+  );
+  if (!bar.isConnected) strip.before(bar);
+  strip.id ||= "featuresStrip";
   const hint = bar.querySelector(".ft-hint");
   const reset = bar.querySelector(".ft-reset");
   const toggle = bar.querySelector(".ft-toggle");
+  const more = bar.querySelector(".ft-more");
   reset.disabled = sameOrder(current(), defaults);
 
   // Arrow buttons on every card, only shown while arranging.
@@ -52,8 +78,9 @@ function init(strip) {
   const setMode = (on) => {
     strip.classList.toggle("arranging", on);
     toggle.setAttribute("aria-pressed", String(on));
-    toggle.textContent = on ? "Done" : "⇅ Arrange cards";
+    toggle.textContent = on ? "Done" : "⇅ Arrange";
     hint.hidden = reset.hidden = !on;
+    fold();
     for (const el of cards()) {
       el.querySelectorAll(".f-mv").forEach((b) => (b.tabIndex = on ? 0 : -1));
     }
@@ -62,6 +89,17 @@ function init(strip) {
   setMode(false);
 
   toggle.addEventListener("click", () => setMode(!arranging()));
+  more.addEventListener("click", () => {
+    open = !open;
+    try {
+      if (open) localStorage.setItem(OPEN, "1");
+      else localStorage.removeItem(OPEN);
+    } catch {}
+    fold();
+  });
+  addEventListener("resize", fold);
+  // Some cards (notifications) appear only once the browser says they can work.
+  new MutationObserver(fold).observe(strip, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   reset.addEventListener("click", () => {
     place(defaults);
     save();

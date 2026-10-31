@@ -498,10 +498,23 @@ body.captions .viewer .title { display: block; }
   .cats button .ico { font-size: 18px; }
 }
 
+.site-foot .foot-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin-bottom: 18px; text-align: left; line-height: 1.5; }
+.foot-map div { display: flex; flex-direction: column; gap: 6px; }
+.foot-map b { color: var(--fg); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.foot-map a { color: var(--muted); text-decoration: none; }
+.foot-map a:hover { color: var(--fg); text-decoration: underline; }
+.install-chip .ico { display: none; }
+
 @media (max-width: 600px) {
   :root { --gap: 6px; --radius: 10px; }
+  /* The tiles under Trending carry Map and Week on phones, so the header fits one row. */
+  .bar .hide-phone { display: none; }
+  .bar .caption-toggle { padding-left: 10px; padding-right: 10px; }
+  .install-chip .lbl { display: none; }
+  .install-chip .ico { display: inline; }
+  .site-foot .foot-map { grid-template-columns: 1fr 1fr; }
   /* Phones: brand and toggles on top, a full-width row of labelled categories below. */
-  .bar { flex-wrap: wrap; gap: 8px 10px; padding: 8px 10px; }
+  .bar { flex-wrap: wrap; gap: 8px 6px; padding: 8px 10px; }
   .brand { margin-right: auto; }
   .cats { order: 3; flex-basis: 100%; margin: 0 -10px; padding: 2px 10px 4px; }
   .cats button { padding: 6px 12px; }
@@ -1328,20 +1341,18 @@ body.today {
   .globe-hint { bottom: auto; top: 70px; }
 }
 
-/* Feature strip on the home page: the games, globe, TV and more, one tap away. */
+/* Feature tiles on the home page, right under Trending: a grid that shows two
+   rows (three on phones) in the reader's order, with "All N" for the rest. */
 .features {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px;
-  margin: 12px var(--gap) 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-  padding-bottom: 2px;
+  margin: 0 var(--gap);
 }
-.features::-webkit-scrollbar { display: none; }
+.feature.f-folded { display: none; }
 .feature {
   position: relative;
-  flex: 1 0 210px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1368,20 +1379,29 @@ body.today {
 .f-txt b { font-size: 15px; }
 .f-txt span { font-size: 12px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .f-new { position: absolute; top: 7px; right: 8px; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.95); color: #111; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; }
+.f-week { background: linear-gradient(135deg, #ca8a04, #7c3aed); }
 @media (max-width: 600px) {
-  .feature { flex: 0 0 72%; }
+  /* Phones: two compact tiles per row. */
+  .features { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .feature { gap: 9px; padding: 10px; min-height: 58px; }
+  .f-ico { font-size: 22px; }
+  .f-txt b { font-size: 14px; }
+  .f-txt span { font-size: 11px; }
+  .f-new { top: -5px; right: 6px; }
 }
 
 /* Arranging the feature cards (card-order.js). */
-.features-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin: 6px var(--gap) 0; }
+.features-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 8px; margin: 14px var(--gap) 7px; }
+.features-tools .ft-title { margin: 0 auto 0 0; }
+.ft-more { color: var(--fg); }
 .ft-hint { flex: 1 1 220px; color: var(--muted); font-size: 13px; }
 .ft-btn { border: 0; border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .ft-btn:hover { background: var(--chip-hover); color: var(--fg); }
 .ft-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); padding: 6px 16px; font-size: 13px; }
 .ft-btn:disabled { opacity: 0.4; cursor: default; background: transparent; }
 .f-move { display: none; }
-.features.arranging { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
-.features.arranging .feature { flex: 1 1 230px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: 2px dashed rgba(255, 255, 255, 0.45); outline-offset: -4px; }
+.features.arranging { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.features.arranging .feature { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: 2px dashed rgba(255, 255, 255, 0.45); outline-offset: -4px; }
 .features.arranging .feature:hover { transform: none; }
 .features.arranging .feature.dragging { cursor: grabbing; opacity: 0.75; transform: scale(1.03); box-shadow: var(--shadow-hover); z-index: 2; }
 .features.arranging .f-new { display: none; }
@@ -1393,8 +1413,7 @@ body.today {
 .f-mv[data-d="1"]::before { content: "▶"; }
 .features.arranging .feature:first-child .f-mv[data-d="-1"], .features.arranging .feature:last-child .f-mv[data-d="1"] { visibility: hidden; }
 @media (max-width: 600px) {
-  .features.arranging { flex-direction: column; }
-  .features.arranging .feature { flex: 0 0 auto; }
+  .features.arranging { grid-template-columns: 1fr; }
   .f-mv { width: 40px; height: 40px; }
   .f-mv[data-d="-1"]::before { content: "▲"; }
   .f-mv[data-d="1"]::before { content: "▼"; }
