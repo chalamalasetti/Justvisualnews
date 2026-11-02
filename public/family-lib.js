@@ -108,6 +108,16 @@ export const PROVIDERS = {
 
 export const SUBWAY_LINES = ["1", "2", "3", "4", "5", "6", "7", "A", "C", "E", "B", "D", "F", "M", "G", "J", "Z", "L", "N", "Q", "R", "W", "GS", "FS", "H", "SI"];
 const LINE_LABEL = { GS: "42 St Shuttle", FS: "Franklin Av Shuttle", H: "Rockaway Park Shuttle", SI: "Staten Island Railway" };
+// Commuter rail lines, as "<railroad>:<GTFS route id>" (MTA's published route ids).
+export const RAIL_LINES = RAIL_LINES_TABLE;
+// MTA bus route codes: B, BX, M, Q, S (local and Select Bus Service "+"),
+// express BM, BXM, QM, SIM, X. A code, like a ZIP, never free text.
+export const BUS_RE = /^(B|BX|M|Q|S|BM|BXM|QM|SIM|X)\d{1,3}[A-Z]?\+?$/;
+export const busCode = (s) => {
+  const c = String(s ?? "").trim().toUpperCase().replace(/\s+/g, "").replace(/-?SBS$/, "+");
+  return BUS_RE.test(c) ? c : null;
+};
+const routeLabel = (l) => (RAIL_LINES[l] ? RAIL_LINES[l] : BUS_RE.test(l) ? `the ${l} bus` : LINE_LABEL[l] ?? `the ${l}`);
 
 // Product kinds a household can watch for recalls. Matching is by words in the
 // recall's title and product names; it can only ever say "check your model".
@@ -123,6 +133,9 @@ export const PRODUCT_KINDS = {
   clothing: { label: "Children's sleepwear and clothing", words: /\b(sleepwear|pajamas?|hoodies?|garments?|clothing)\b/i },
   alarms: { label: "Smoke and CO alarms", words: /\b(smoke alarms?|smoke detectors?|carbon monoxide|co alarms?)\b/i },
 };
+// The major food allergens US and UK labels must declare. Recalls name them
+// as "undeclared"; the reader's choices stay on the device.
+export const ALLERGENS = { peanut: "Peanuts", treenut: "Tree nuts", milk: "Milk", egg: "Eggs", wheat: "Wheat or gluten", soy: "Soy", fish: "Fish", shellfish: "Shellfish", sesame: "Sesame" };
 export const productKinds = (text) => Object.entries(PRODUCT_KINDS).filter(([, k]) => k.words.test(String(text ?? ""))).map(([id]) => id);
 
 // ------------------------------------------------------------------ watch list
@@ -135,8 +148,8 @@ const AGES = [opt("0-4", "Under 5"), opt("5-12", "5–12"), opt("13-17", "13–1
 export const CARDS = {
   places: { icon: "📍", title: "Our places", blurb: "Where you live and where you go, so local notices reach the right household.", enables: ["Weather alerts for your area", "Street events and closures in your district", "Things to do in your borough"] },
   people: { icon: "👪", title: "Our people", blurb: "Age bands and stages only. No names or birthdays.", enables: ["Kids' and seniors' activities", "Which events suit your household"] },
-  things: { icon: "🧰", title: "Our things", blurb: "Kinds of products in your home. We match recalls by kind, never by your model.", enables: ["Product recalls worth checking"] },
-  services: { icon: "🔌", title: "Our services", blurb: "Your utility companies and the subway lines you use.", enables: ["Approved utility rate changes", "Subway alerts and planned work on your lines"] },
+  things: { icon: "🧰", title: "Our things", blurb: "Kinds of products in your home, and food allergies to watch for. We match recalls by kind, never by your model or brand.", enables: ["Product recalls worth checking", "Food recalls for undeclared allergens"] },
+  services: { icon: "🔌", title: "Our services", blurb: "Your utility companies and the subway, bus and train lines you use.", enables: ["Approved utility rate changes", "Subway, bus, LIRR and Metro-North alerts on your lines"] },
   plans: { icon: "🗓", title: "Our plans", blurb: "What's coming up for you, so related changes rank higher.", enables: ["Gas prices if you drive", "New York prices if you're budgeting", "More things to do if you're looking for outings"] },
   interests: { icon: "✨", title: "Our interests", blurb: "Activities you enjoy, for the Discover picks.", enables: ["Parks events and markets that fit"] },
 };
@@ -163,9 +176,14 @@ export const FIELDS = {
   ages: { card: "people", label: "Who lives with you (ages)", multi: true, options: AGES },
   stages: { card: "people", label: "Stages", multi: true, options: [opt("preschool", "Preschool"), opt("school", "School (K–12)"), opt("college", "College"), opt("working", "Working"), opt("retired", "Retired")] },
   products: { card: "things", label: "Products in your home", multi: true, options: Object.entries(PRODUCT_KINDS).map(([k, v]) => opt(k, v.label)) },
+  // Fixed choices only, kept on this device (and inside the lock, when it's on).
+  allergens: { card: "things", label: "Food allergies to watch recalls for", multi: true, options: Object.entries(ALLERGENS).map(([k, v]) => opt(k, v)).concat([opt("none", "None of these")]) },
   electric: { card: "services", label: "Electricity company", options: [opt("coned", "Con Edison"), opt("pseg", "PSEG Long Island (Rockaways)"), opt("included", "Included in rent"), opt("none", "None")] },
   gas: { card: "services", label: "Gas company", options: [opt("coned", "Con Edison"), opt("kedny", "National Grid (Brooklyn, SI, Queens)"), opt("kedli", "National Grid Long Island (Rockaways)"), opt("included", "Included in rent"), opt("none", "No gas service")] },
   lines: { card: "services", label: "Subway lines you use", multi: true, options: SUBWAY_LINES.map((l) => opt(l, LINE_LABEL[l] ?? l)) },
+  // Up to eight route codes such as B62, M15+ or SIM1C, checked against the pattern above.
+  buses: { card: "services", label: "Bus routes you use", input: "codes", multi: true, max: 8, normalize: busCode, placeholder: "e.g. B62", help: { text: "Route codes only, like B62, M15+ or QM2. Stays on this device." } },
+  rail: { card: "services", label: "LIRR and Metro-North lines you use", multi: true, options: Object.entries(RAIL_LINES).map(([k, v]) => opt(k, v)) },
   plans: { card: "plans", label: "Coming up", multi: true, options: [opt("drive", "We drive regularly"), opt("budget", "Watching the household budget"), opt("outings", "Looking for things to do"), opt("moving", "Moving within the city")] },
   interests: {
     card: "interests",
@@ -192,6 +210,13 @@ export function setField(w, key, v, { now = Date.now(), provenance = "user_confi
   const vals = [v].flat().filter((x) => x != null && x !== "" && x !== "unknown").map((x) => (key === "zip" ? String(x).trim() : x));
   if (key === "zip") {
     if (vals.length && !placeFromZip(vals[0])) throw new Error("not a US ZIP code we recognize");
+  } else if (FIELDS[key].input === "codes") {
+    for (let i = 0; i < vals.length; i++) {
+      const c = FIELDS[key].normalize(vals[i]);
+      if (!c) throw new Error(`not a route code: ${vals[i]}`);
+      vals[i] = c;
+    }
+    if (vals.length > FIELDS[key].max) throw new Error(`at most ${FIELDS[key].max}`);
   } else {
     const allowed = new Set(optionsOf(key, w).map((o) => o.value));
     if (vals.some((x) => !allowed.has(x))) throw new Error(`not an option for ${key}`);
@@ -372,7 +397,7 @@ export const DESTINATIONS = {
 const r = (applicability, matched, reason, extra = {}) => ({ applicability, matched, reason, ...extra });
 const NO = (reason) => r("not_applicable", [], reason);
 const boroughName = (b) => BOROUGHS[b]?.name ?? b;
-const lineList = (ls) => ls.map((l) => LINE_LABEL[l] ?? `the ${l}`).join(", ").replace(/, ([^,]*)$/, " and $1");
+const lineList = (ls) => ls.map(routeLabel).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 const INTEREST_WORDS = {
   fitness: /fitness|exercise|yoga|running|jogging|dance|shape up/i,
@@ -444,19 +469,21 @@ export const RULES = {
 
   "transit@1": {
     domain: "services",
-    sources: ["mta-subway"],
+    sources: ["mta-subway", "mta-bus", "mta-lirr", "mta-mnr"],
     needs: ["lines"],
     match(ev, w) {
-      const lines = [value(w, "lines")].flat().filter((l) => l !== "unknown");
-      if (!lines.length) return r("insufficient_information", [], "Add the lines you use to see their alerts.", { missing: ["lines"] });
-      const hit = (ev.geo.routes ?? []).filter((l) => lines.includes(l));
-      return hit.length ? r("confirmed_match", ["lines"], `It's on ${lineList(hit)}, which you use.`, { hit }) : NO("Not on your lines.");
+      const field = ev.sid === "mta-bus" ? "buses" : ev.sid === "mta-subway" ? "lines" : "rail";
+      const mine = ["lines", "buses", "rail"].flatMap((f) => [value(w, f)].flat().filter((l) => l !== "unknown").map((l) => [f, l]));
+      if (!mine.length) return r("insufficient_information", [], "Add the lines you use to see their alerts.", { missing: [field] });
+      const hit = (ev.geo.routes ?? []).filter((l) => mine.some(([, x]) => x === l));
+      if (!hit.length) return value(w, field) === "unknown" ? r("insufficient_information", [], `Add the ${field === "buses" ? "bus routes" : field === "rail" ? "LIRR or Metro-North lines" : "subway lines"} you use to see these alerts.`, { missing: [field] }) : NO("Not on your lines.");
+      return r("confirmed_match", [...new Set(mine.filter(([, x]) => hit.includes(x)).map(([f]) => f))], `It's on ${lineList(hit)}, which you use.`, { hit });
     },
     destination(ev, m, now) {
       if (ev.type === "disruption" && isOngoing(ev, now)) return "act";
       return isFuture(ev, now) ? "plan" : "fyi";
     },
-    fact: (ev) => `${ev.title.replace(/\s*\n\s*/g, " ")} (MTA${ev.start ? `, ${when(ev)}` : ""}).`,
+    fact: (ev) => `${ev.title.replace(/\s*\n\s*/g, " ")} (${{ "mta-lirr": "LIRR", "mta-mnr": "Metro-North" }[ev.sid] ?? "MTA"}${ev.start ? `, ${when(ev)}` : ""}).`,
     interpretation: (ev) => ({
       text: ev.type === "disruption" ? "Trips on this line may take longer right now." : `Trips on this line ${ev.facts.periods > 1 ? `will run differently during ${ev.facts.periods} periods` : "will run differently while the work lasts"}.`,
       uncertainty: "The MTA updates service changes often; times can shift.",
@@ -617,7 +644,7 @@ export function score(ins, ev, now) {
   const profile = ins.applicability === "confirmed_match" ? 1 : ins.applicability === "possible_match" ? 0.5 : 0;
   const spec = ev.geo.scope === "district" && !ins.matched.includes("cd") ? 0.5 : SPECIFIC[ev.geo.scope] ?? 0.2;
   const t = isOngoing(ev, now) ? 1 : startsWithin(ev, now, 2) ? 0.9 : startsWithin(ev, now, 7) ? 0.6 : isFuture(ev, now) ? 0.3 : 0.2;
-  const prio = ins.matched.some((f) => ["interests", "plans", "products", "lines"].includes(f)) ? 1 : 0;
+  const prio = ins.matched.some((f) => ["interests", "plans", "products", "lines", "buses", "rail", "allergens", "ages"].includes(f)) ? 1 : 0;
   return Math.round((0.35 * profile + 0.25 * spec + 0.2 * t + 0.2 * prio) * 100) / 100;
 }
 

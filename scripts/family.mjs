@@ -217,7 +217,7 @@ const ADAPTERS = {
   gtfsAlerts: {
     request: (src) => src.endpoint,
     accept: "application/json",
-    normalize(body, { sid, now }) {
+    normalize(body, { sid, now, src }) {
       const j = JSON.parse(body);
       if (!Array.isArray(j?.entity)) throw new Error("no entity array");
       const en = (t) => t?.translation?.find((x) => x.language === "en")?.text ?? t?.translation?.[0]?.text ?? "";
@@ -226,7 +226,8 @@ const ADAPTERS = {
         .map((e) => {
           const a = e.alert;
           const m = a["transit_realtime.mercury_alert"] ?? {};
-          const routes = [...new Set((a.informed_entity ?? []).map((x) => x.route_id).filter((r) => typeof r === "string" && /^[A-Z0-9]{1,3}$/.test(r)))].sort();
+          const routeOk = new RegExp(src.routeRe ?? "^[A-Z0-9]{1,3}$");
+          const routes = [...new Set((a.informed_entity ?? []).map((x) => x.route_id).filter((r) => typeof r === "string" && routeOk.test(r)).map((r) => `${src.routePrefix ?? ""}${r}`))].sort();
           const periods = (a.active_period ?? []).map((p) => ({ start: Number(p.start) || null, end: Number(p.end) || null })).filter((p) => p.start);
           // The period happening now, or the next one.
           const nowS = now / 1000;
@@ -240,7 +241,7 @@ const ADAPTERS = {
             type: planned ? "service_schedule_change" : "disruption",
             title: plain(en(a.header_text), 200),
             excerpt: plain(en(a.description_text), 280),
-            url: "https://www.mta.info/alerts",
+            url: src.alertsUrl ?? "https://www.mta.info/alerts",
             published: epochToIso(m.created_at),
             start: next ? epochToIso(next.start) : null,
             end: next?.end ? epochToIso(next.end) : null,
@@ -420,6 +421,91 @@ const ADAPTERS = {
     partial: (records, src) => records.length >= src.limit,
   },
 
+  // AirNow air quality forecasts and the latest reading, by reporting area
+  // (the pipe-delimited "reportingarea.dat" file the EPA publishes hourly).
+  // Kept: every forecast and reading for the New York City area, and anywhere
+  // else in the US only days forecast or measured at "Unhealthy for Sensitive
+  // Groups" or worse, so the file stays small and every record means something.
+  airnow: {
+    ext: "dat",
+    request: () => "https://files.airnowtech.org/airnow/today/reportingarea.dat",
+    accept: "text/plain, */*",
+    types: /text\/plain|octet-stream|binary/,
+    normalize(body, { sid, src }) {
+      const lines = String(body).split(/\r?\n/).filter((l) => l.includes("|"));
+      if (lines.length < 10) throw new Error("too few lines");
+      const best = new Map();
+      for (const l of lines) {
+        const c = l.split("|");
+        if (c.length < 15) continue;
+        const [issue, valid, time, tz, , type, primary, area, st, , , param, aqiRaw, cat, action, discussion] = c;
+        if (primary !== "Y" || !["F", "O"].includes(type) || !STATES[st]) continue;
+        const level = AQ_LEVELS.indexOf(cat);
+        if (level < 0) continue;
+        const local = src.localAreas.includes(`${area}|${st}`);
+        if (!local && level < 2) continue;
+        const date = mdyToIso(valid);
+        if (!date) continue;
+        const k = `${area}|${st}|${date}|${type}`;
+        const aqi = /^\d+$/.test(aqiRaw) ? Number(aqiRaw) : null;
+        const prev = best.get(k);
+        if (prev && (prev.level > level || (prev.level === level && (prev.aqi ?? 0) >= (aqi ?? 0)))) continue;
+        best.set(k, { area, st, date, type, time, tz, issue: mdyToIso(issue), param, aqi, level, cat, action: action === "Yes", discussion: plain(discussion, 280), local, agency: plain(c[16], 120) });
+      }
+      return [...best.values()].map((x) => ({
+        key: `${sid}:${x.area}|${x.st}|${x.date}|${x.type}`,
+        sid,
+        nativeId: `${x.area}|${x.st}|${x.date}|${x.type}`,
+        type: "disruption",
+        title: `${x.type === "F" ? "Air quality forecast" : "Air quality now"}: ${x.cat} in ${plain(x.area, 80)}`,
+        excerpt: x.discussion || `${x.param} is the main pollutant${x.aqi != null ? ` (AQI ${x.aqi})` : ""}.`,
+        url: "https://www.airnow.gov/",
+        published: x.issue,
+        start: x.date,
+        end: null,
+        dateKind: "date",
+        status: x.type === "F" ? "forecast" : "observed",
+        geo: x.local ? { scope: "metro", states: [x.st], boroughs: Object.keys(BOROUGHS), area: plain(x.area, 80) } : { scope: "state", states: [x.st], boroughs: [], area: plain(x.area, 80) },
+        facts: { kind: x.type === "F" ? "forecast" : "reading", area: plain(x.area, 80), state: x.st, date: x.date, pollutant: plain(x.param, 20), aqi: x.aqi != null ? String(x.aqi) : null, category: x.cat, level: x.level, actionDay: x.action, agency: x.agency },
+      }));
+    },
+  },
+
+  // FDA food recalls (openFDA enforcement reports) from the last 60 days. The
+  // states come from the recall's own distribution text; "nationwide" means all.
+  // The recalling firm is a business; nothing about any person is copied.
+  openfda: {
+    request: (src, { now }) => `https://api.fda.gov/food/enforcement.json?search=report_date:[${ymd(now - src.windowDays * DAY).replace(/-/g, "")}+TO+${ymd(now + DAY).replace(/-/g, "")}]&sort=report_date:desc&limit=${src.limit}`,
+    accept: "application/json",
+    normalize(body, { sid }) {
+      const j = JSON.parse(body);
+      if (!Array.isArray(j?.results)) throw new Error("no results array");
+      return j.results
+        .filter((r) => r?.recall_number && r.product_description)
+        .map((r) => {
+          const where = statesIn(r.distribution_pattern);
+          const reason = plain(r.reason_for_recall, 300);
+          const date = ymdOf(r.report_date);
+          return {
+            key: `${sid}:${r.recall_number}`,
+            sid,
+            nativeId: String(r.recall_number),
+            type: "product_advisory",
+            title: plain(`${r.recalling_firm ?? "A company"} recalls ${r.product_description}`, 200),
+            excerpt: reason,
+            url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+            published: date,
+            start: ymdOf(r.recall_initiation_date) ?? date,
+            end: null,
+            dateKind: "date",
+            status: /terminated|completed/i.test(r.status ?? "") ? "ended" : "announced",
+            geo: where.nationwide ? { scope: "national", states: [], nationwide: true, boroughs: Object.keys(BOROUGHS) } : { scope: "state", states: where.states, boroughs: where.states.includes("NY") ? Object.keys(BOROUGHS) : [] },
+            facts: { classification: plain(r.classification, 20), reason, product: plain(r.product_description, 200), firm: plain(r.recalling_firm, 100), distribution: plain(r.distribution_pattern, 200), allergens: allergensIn(reason), baby: /\b(infant|baby|toddler|formula)\b/i.test(`${r.product_description} ${reason}`), reported: date, recallStatus: plain(r.status, 30) },
+          };
+        });
+    },
+  },
+
   // CPSC product recalls from the last 60 days, nationwide (they apply in New
   // York City too). Matching is by product kind only, so the page always says
   // "check your model" and never "your product is recalled".
@@ -540,6 +626,52 @@ export function parseCsvColumns(text) {
   }
   for (const rows of Object.values(cols)) rows.sort((a, b) => a.date.localeCompare(b.date));
   return cols;
+}
+
+// AirNow's categories, lowest first.
+export const AQ_LEVELS = ["Good", "Moderate", "Unhealthy for Sensitive Groups", "Unhealthy", "Very Unhealthy", "Hazardous"];
+// "11/01/26" → "2026-11-01".
+export function mdyToIso(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(String(s ?? "").trim());
+  return m ? `20${m[3]}-${m[1]}-${m[2]}` : null;
+}
+// "20261021" → "2026-10-21".
+const ymdOf = (s) => (/^\d{8}$/.test(String(s ?? "")) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : null);
+
+// States named in a recall's distribution text ("Distributed in NY, NJ and
+// Pennsylvania", "nationwide", "all 50 states").
+const STATE_BY_NAME = Object.fromEntries(Object.entries(STATES).map(([k, v]) => [v.toLowerCase(), k]));
+export function statesIn(text) {
+  const t = String(text ?? "");
+  if (/nation\s*-?\s*wide|all 50 states|throughout the (us|u\.s\.|united states)|across the (us|u\.s\.|united states)|\bUSA?\b(?! and)(?!\s*territor)/i.test(t) && !/\b(only|limited to)\b/i.test(t)) return { nationwide: true, states: [] };
+  const found = new Set();
+  for (const [name, code] of Object.entries(STATE_BY_NAME)) if (new RegExp(`\\b${name.replace(/\./g, "\\.")}\\b`, "i").test(t)) found.add(code);
+  for (const m of t.matchAll(/\b([A-Z]{2})\b/g)) if (STATES[m[1]] && !["IN", "OR", "ME", "OK", "HI"].includes(m[1])) found.add(m[1]);
+  // Two-letter codes that are also words count only in a list ("IN, OH, MI").
+  for (const m of t.matchAll(/(?:^|[,;(]\s*|\band\s+)(IN|OR|ME|OK|HI)(?=\s*(?:[,;.)]|and\b|$))/g)) found.add(m[1]);
+  // "Washington, DC" is not Washington State.
+  if (found.has("WA") && /washington,?\s*d\.?\s*c/i.test(t) && !/washington state|\bWA\b|washington(?!,?\s*d\.?\s*c)/i.test(t)) found.delete("WA");
+  // "Virginia" inside "West Virginia" is not Virginia.
+  if (found.has("VA") && !/(?<!west )virginia|\bVA\b/i.test(t)) found.delete("VA");
+  return { nationwide: false, states: [...found].sort() };
+}
+
+// The major food allergens named as undeclared in a recall reason.
+export const ALLERGEN_WORDS = {
+  peanut: /peanut/i,
+  treenut: /tree nut|almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|coconut/i,
+  milk: /\bmilk|dairy|whey|casein|lactose/i,
+  egg: /\beggs?\b/i,
+  wheat: /wheat|gluten/i,
+  soy: /\bsoy/i,
+  fish: /\bfish|anchov|salmon|tuna|cod\b/i,
+  shellfish: /shellfish|shrimp|crab|lobster|crustacean/i,
+  sesame: /sesame/i,
+};
+export function allergensIn(reason) {
+  const t = String(reason ?? "");
+  if (!/undeclared|allergen|not declared|may contain/i.test(t)) return [];
+  return Object.entries(ALLERGEN_WORDS).filter(([, re]) => re.test(t)).map(([k]) => k);
 }
 
 // Borough polygons from NYC Open Data, as [{ b, rings: [[lon, lat], ...][] }].
