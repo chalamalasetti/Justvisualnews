@@ -566,6 +566,24 @@ export const RULES = {
     next: (ev) => ({ text: "See the official series.", url: ev.url }),
   },
 
+  // BLS average prices for everyday groceries, US city average. Never a store
+  // price: there is no free, licensed source of store-level prices.
+  "groceries@1": {
+    domain: "costs",
+    sources: ["bls-us-groceries"],
+    needs: ["plans"],
+    match(ev, w) {
+      const country = value(w, "country");
+      if (country !== "unknown" && country !== "US") return NO("It's a US figure.");
+      if (has(w, "plans", "budget")) return r("possible_match", ["plans"], "You said you're watching the household budget.");
+      return r("insufficient_information", [], "Context for every US household.", { missing: ["plans"] });
+    },
+    destination: (ev, m) => (m.applicability === "possible_match" && Math.abs(Number(ev.facts.yoyPct ?? 0)) >= 10 ? "watch" : "fyi"),
+    fact: (ev) => `${ev.title}: $${ev.facts.value} on average in US cities in ${monthOf(ev.facts.date)}${ev.facts.yoyPct != null ? `, ${ev.facts.yoyPct.replace(/^-/, "")}% ${Number(ev.facts.yoyPct) < 0 ? "lower" : "higher"} than a year before` : ""} (BLS).`,
+    interpretation: () => ({ text: "This is a national average across city stores; what you pay depends on your store, brand and area.", uncertainty: "A US average, not your own grocery bill." }),
+    next: (ev) => ({ text: "See the official series.", url: ev.url }),
+  },
+
   "recalls@1": {
     domain: "things",
     sources: ["cpsc-recalls"],

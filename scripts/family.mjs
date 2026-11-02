@@ -453,50 +453,94 @@ const ADAPTERS = {
     },
   },
 
+  // Several FRED series in one graph CSV (one column each): one record per
+  // series, each with its latest observation, the one before and a year ago.
+  fredMany: {
+    ext: "csv",
+    request: (src, { now }) => `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${src.items.map((i) => i.series).join(",")}&cosd=${ymd(now - 800 * DAY)}`,
+    accept: "text/csv",
+    types: /csv|text\/plain|octet-stream/,
+    normalize(body, { sid, src }) {
+      const cols = parseCsvColumns(body);
+      const out = [];
+      for (const item of src.items) {
+        const rows = cols[item.series] ?? [];
+        if (!rows.length) continue;
+        out.push(fredRecord(sid, { ...src, ...item }, rows));
+      }
+      if (!out.length) throw new Error("no series in the file");
+      return out;
+    },
+  },
+
   // A FRED graph CSV: the latest official observation, with the one before it.
   fred: {
+    ext: "csv",
     request: (src, { now }) => `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${src.series}&cosd=${ymd(now - 800 * DAY)}`,
     accept: "text/csv",
     types: /csv|text\/plain|octet-stream/,
     normalize(body, { sid, src }) {
       const rows = parseCsv(body);
       if (!rows.length) throw new Error("no rows");
-      const last = rows.at(-1);
-      const prev = rows.at(-2) ?? null;
-      const ago = rows.find((r) => r.date === `${Number(last.date.slice(0, 4)) - 1}${last.date.slice(4)}`) ?? null;
-      const pct = (a, b) => (a && b ? (Math.round((a / b - 1) * 1000) / 10).toFixed(1) : null);
-      return [
-        {
-          key: `${sid}:${src.series}`,
-          sid,
-          nativeId: src.series,
-          type: "price_observation",
-          title: src.label,
-          excerpt: `${src.publisher}, ${src.dateMeans}.`,
-          url: `https://fred.stlouisfed.org/series/${src.series}`,
-          published: null,
-          start: last.date,
-          end: null,
-          dateKind: "date",
-          status: "observed",
-          geo: src.scope === "national" ? { scope: "national", boroughs: [] } : { scope: "metro", boroughs: Object.keys(BOROUGHS) },
-          facts: {
-            series: src.series,
-            kind: src.measure,
-            unit: src.unit,
-            date: last.date,
-            value: String(last.value),
-            prevDate: prev?.date ?? null,
-            prevValue: prev ? String(prev.value) : null,
-            yearAgoValue: ago ? String(ago.value) : null,
-            changePct: pct(last.value, prev?.value),
-            yoyPct: pct(last.value, ago?.value),
-          },
-        },
-      ];
+      return [fredRecord(sid, src, rows)];
     },
   },
 };
+
+// One FRED series as a price observation: the latest value, the one before
+// it and the value a year earlier (when there is one).
+function fredRecord(sid, src, rows) {
+  const last = rows.at(-1);
+  const prev = rows.at(-2) ?? null;
+  const ago = rows.find((r) => r.date === `${Number(last.date.slice(0, 4)) - 1}${last.date.slice(4)}`) ?? null;
+  const pct = (a, b) => (a && b ? (Math.round((a / b - 1) * 1000) / 10).toFixed(1) : null);
+  return {
+    key: `${sid}:${src.series}`,
+    sid,
+    nativeId: src.series,
+    type: "price_observation",
+    title: src.label,
+    excerpt: `${src.publisher}, ${src.dateMeans}.`,
+    url: `https://fred.stlouisfed.org/series/${src.series}`,
+    published: null,
+    start: last.date,
+    end: null,
+    dateKind: "date",
+    status: "observed",
+    geo: src.scope === "national" ? { scope: "national", boroughs: [] } : { scope: "metro", boroughs: Object.keys(BOROUGHS) },
+    facts: {
+      series: src.series,
+      kind: src.measure,
+      item: src.item ?? null,
+      unit: src.unit,
+      date: last.date,
+      value: String(last.value),
+      prevDate: prev?.date ?? null,
+      prevValue: prev ? String(prev.value) : null,
+      yearAgoValue: ago ? String(ago.value) : null,
+      changePct: pct(last.value, prev?.value),
+      yoyPct: pct(last.value, ago?.value),
+    },
+  };
+}
+
+// A FRED graph CSV with one or more series columns → { series: [{date, value}] }.
+export function parseCsvColumns(text) {
+  const lines = String(text).split(/\r?\n/).filter(Boolean);
+  const head = (lines.shift() ?? "").split(",").map((h) => h.trim());
+  const cols = Object.fromEntries(head.slice(1).map((h) => [h, []]));
+  for (const line of lines) {
+    const cells = line.split(",");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cells[0] ?? "")) continue;
+    head.slice(1).forEach((h, i) => {
+      const raw = cells[i + 1];
+      const value = Number(raw);
+      if (raw != null && raw.trim() !== "" && raw.trim() !== "." && Number.isFinite(value)) cols[h].push({ date: cells[0], value });
+    });
+  }
+  for (const rows of Object.values(cols)) rows.sort((a, b) => a.date.localeCompare(b.date));
+  return cols;
+}
 
 // Borough polygons from NYC Open Data, as [{ b, rings: [[lon, lat], ...][] }].
 export function parseBoroughShapes(text) {
@@ -705,6 +749,34 @@ export const SOURCES = [
     retention: "The latest figures and the ones before, as published.",
   },
   {
+    id: "bls-us-groceries",
+    name: "Grocery prices, US city average",
+    publisher: "U.S. Bureau of Labor Statistics, via FRED",
+    domain: "costs",
+    kind: "official_government",
+    adapter: "fredMany",
+    scope: "national",
+    measure: "price",
+    dateMeans: "month the prices were collected",
+    items: [
+      { series: "APU0000708111", item: "eggs", label: "Eggs, grade A large, per dozen", unit: "USD/dozen" },
+      { series: "APU0000709112", item: "milk", label: "Milk, whole, per gallon", unit: "USD/gallon" },
+      { series: "APU0000702111", item: "bread", label: "Bread, white, per pound", unit: "USD/lb" },
+      { series: "APU0000706111", item: "chicken", label: "Chicken, whole, per pound", unit: "USD/lb" },
+      { series: "APU0000703112", item: "beef", label: "Ground beef, 100% beef, per pound", unit: "USD/lb" },
+      { series: "APU0000711211", item: "bananas", label: "Bananas, per pound", unit: "USD/lb" },
+    ],
+    topics: ["groceries", "prices"],
+    geography: "United States (city average)",
+    cadence: "monthly, about two weeks after the month ends",
+    pollMinutes: 1440,
+    freshMinutes: 75 * 1440,
+    terms: "https://fred.stlouisfed.org/legal/",
+    permittedUses: FRED_TERMS,
+    attribution: "BLS, via FRED",
+    retention: "The latest figures and the ones before, as published.",
+  },
+  {
     id: "nyc-parks-events",
     name: "NYC Parks events, next 14 days",
     publisher: "NYC Department of Parks & Recreation, via NYC Open Data",
@@ -798,7 +870,7 @@ export async function ingestSource(src, prev, { now, offline, fetchImpl, resolve
   const adapter = ADAPTERS[src.adapter];
   let res;
   try {
-    if (offline) res = { status: 200, text: await readFile(path.join(FIXTURES, `${src.id}.${src.adapter === "fred" ? "csv" : "json"}`), "utf8"), headers: new Headers() };
+    if (offline) res = { status: 200, text: await readFile(path.join(FIXTURES, `${src.id}.${adapter.ext ?? "json"}`), "utf8"), headers: new Headers() };
     else {
       res = await safeFetch(adapter.request(src, { now }), {
         allowHosts: allowHosts(),
