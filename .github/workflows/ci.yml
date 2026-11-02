@@ -36,3 +36,7 @@ jobs:
       - name: Live family feed check
         continue-on-error: true
         run: node scripts/family.mjs
+      # TEMPORARY probe of candidate family-feed sources (removed before merge).
+      - name: Probe candidate family sources
+        continue-on-error: true
+        run: node scripts/family-probe.mjs
