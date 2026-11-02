@@ -109,7 +109,7 @@ export const PROVIDERS = {
 export const SUBWAY_LINES = ["1", "2", "3", "4", "5", "6", "7", "A", "C", "E", "B", "D", "F", "M", "G", "J", "Z", "L", "N", "Q", "R", "W", "GS", "FS", "H", "SI"];
 const LINE_LABEL = { GS: "42 St Shuttle", FS: "Franklin Av Shuttle", H: "Rockaway Park Shuttle", SI: "Staten Island Railway" };
 // Commuter rail lines, as "<railroad>:<GTFS route id>" (MTA's published route ids).
-export const RAIL_LINES = RAIL_LINES_TABLE;
+export const RAIL_LINES = {};
 // MTA bus route codes: B, BX, M, Q, S (local and Select Bus Service "+"),
 // express BM, BXM, QM, SIM, X. A code, like a ZIP, never free text.
 export const BUS_RE = /^(B|BX|M|Q|S|BM|BXM|QM|SIM|X)\d{1,3}[A-Z]?\+?$/;
