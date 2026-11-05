@@ -168,7 +168,7 @@ function head() {
     ["coverage", "📡 Coverage"],
   ];
   return el("div", { className: "life-head" }, [
-    el("p", { className: "lc-h", textContent: "Family Intelligence Feed · New York City in full, the rest of the US by state" }),
+    el("p", { className: "lc-h", textContent: "Family Intelligence Feed · New York City in full, the rest of the US by state, plus the UK and Canada" }),
     el("h2", { textContent: "What changed outside, what it means for you, and what deserves attention" }),
     el("p", { className: "lc-note", textContent: "Official public sources only. Your watch list stays on this device; matching happens here and nothing about your household is sent anywhere." }),
     el("nav", { className: "fam-views", ariaLabel: "Family feed views" }, views.map(([v, t]) => chip(t, () => ((state.view = v), render()), { ariaPressed: String(state.view === v) }))),
@@ -213,7 +213,7 @@ function briefing(res) {
           chip("Open the watch list", () => ((state.view = "watch"), render())),
         ])
       : null,
-    res.questions.length && ["personal", "state"].includes(cov.edition.kind) ? questions(res.questions) : null,
+    res.questions.length && ["personal", "state", "national", "country"].includes(cov.edition.kind) ? questions(res.questions) : null,
     el("div", { className: "life-cards" }, list.map(card)),
     upcoming.length ? el("h3", { className: "lc-h fam-sub", textContent: "Upcoming this week" }) : null,
     upcoming.length ? el("ul", { className: "fam-upcoming" }, upcoming.map((t) => el("li", {}, [el("strong", { textContent: F.dayLabel(t.window.start) }), " ", t.fact.text]))) : null,
@@ -280,6 +280,26 @@ function zipEditor(key, f, cur) {
   ]);
 }
 
+// Route codes (B62, M15+, QM2): checked against a fixed pattern on this device.
+function codesEditor(key, f, cur) {
+  const have = [cur].flat().filter((c) => c !== "unknown");
+  const msg = el("p", { className: "lc-note", role: "status" });
+  const input = el("input", { type: "text", autocomplete: "off", autocapitalize: "characters", maxLength: 8, placeholder: f.placeholder ?? "", className: "fam-zip", ariaLabel: f.label });
+  const add = () => {
+    const c = f.normalize(input.value);
+    if (!c) return (msg.textContent = "That isn't a route code. Use the letters and number on the bus, like B62 or M15+.");
+    if (have.length >= f.max) return (msg.textContent = `Up to ${f.max} routes.`);
+    saveWatch(F.setField(state.watch, key, [...new Set([...have, c])]));
+  };
+  return el("div", { className: "life-field", role: "group", ariaLabel: f.label }, [
+    el("p", { className: "lc-h", textContent: f.label }),
+    el("form", { className: "brief-actions fam-zip-row", onsubmit: (e) => (e.preventDefault(), add()) }, [input, el("button", { type: "submit", className: "chip", textContent: "Add route" })]),
+    have.length ? el("p", { className: "brief-actions" }, have.map((c) => chip(`${c} ✕`, () => saveWatch(F.setField(state.watch, key, have.filter((x) => x !== c))), { ariaLabel: `Remove ${c}` }))) : null,
+    msg,
+    f.help ? el("p", { className: "lc-note", textContent: f.help.text }) : null,
+  ]);
+}
+
 function selectEditor(key, f, cur) {
   const sel = el("select", { className: "fam-select", ariaLabel: f.label, onchange: () => saveWatch(F.setField(state.watch, key, sel.value || null)) }, [
     el("option", { value: "", textContent: "Choose…" }),
@@ -295,6 +315,7 @@ function fieldEditor(key) {
   const cur = F.value(state.watch, key);
   if (f.input === "zip") return zipEditor(key, f, cur);
   if (f.input === "select") return selectEditor(key, f, cur);
+  if (f.input === "codes") return codesEditor(key, f, cur);
   const conf = state.watch.fields[key]?.confirmedAt;
   return el("div", { className: "life-field", role: "group", ariaLabel: f.label }, [
     el("p", { className: "lc-h", textContent: f.label }),
@@ -313,7 +334,7 @@ function fieldEditor(key) {
 function watchView() {
   const w = state.watch;
   return el("div", {}, [
-    el("p", { className: "lc-note", textContent: "Every card is optional. Choices only: no names, birthdays, street addresses, account numbers or free text. A ZIP code (five digits) stays on this device and only places you in a state or borough. Tap a choice again to clear it. Hiding an update never changes these answers; only you can." }),
+    el("p", { className: "lc-note", textContent: "Every card is optional. Choices only: no names, birthdays, street addresses, account numbers or free text. A ZIP code (five digits) and bus route codes stay on this device; the ZIP only places you in a state or borough. Tap a choice again to clear it. Hiding an update never changes these answers; only you can." }),
     el("div", { className: "life-cards" }, Object.entries(F.CARDS).map(([id, c]) => {
       const keys = Object.keys(F.FIELDS).filter((k) => F.FIELDS[k].card === id);
       const n = F.answered(w, id).length;

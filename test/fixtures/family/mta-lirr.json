@@ -1,0 +1,72 @@
+{
+ "header": {
+  "gtfs_realtime_version": "2.0",
+  "incrementality": "FULL_DATASET",
+  "timestamp": 1793473200
+ },
+ "entity": [
+  {
+   "id": "lmm:planned_work:36094",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793559600,
+      "end": 1793646000
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "LI",
+      "route_id": "12"
+     },
+     {
+      "agency_id": "LI",
+      "route_id": "2"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "No eastbound service between Penn Station and Jamaica overnight for accessibility improvements.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793559000,
+     "updated_at": 1793559600,
+     "alert_type": "Planned - Suspended"
+    }
+   }
+  },
+  {
+   "id": "lmm:alert:9001:1",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793472300
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "LI",
+      "route_id": "9"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "FIXTURE Port Washington Branch trains are running up to 15 minutes late.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793471700,
+     "updated_at": 1793472300,
+     "alert_type": "Delays"
+    }
+   }
+  }
+ ]
+}

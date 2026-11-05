@@ -1,0 +1,68 @@
+{
+ "header": {
+  "gtfs_realtime_version": "2.0",
+  "incrementality": "FULL_DATASET",
+  "timestamp": 1793473200
+ },
+ "entity": [
+  {
+   "id": "lmm:alert:274502:24",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793472600,
+      "end": 1793476200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MNR",
+      "route_id": "1"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "The 6:43pm train from Beacon to Grand Central is operating 15-20 minutes late because of a mechanical issue at Beacon.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793472000,
+     "updated_at": 1793472600,
+     "alert_type": "Delays"
+    }
+   }
+  },
+  {
+   "id": "lmm:alert:274503:1",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793473200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MNR",
+      "route_id": "wassaic"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "FIXTURE Wassaic shuttle notice.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793472600,
+     "updated_at": 1793473200,
+     "alert_type": "Station Notice"
+    }
+   }
+  }
+ ]
+}

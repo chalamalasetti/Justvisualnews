@@ -1,0 +1,45 @@
+{
+ "type": "Feature",
+ "geometry": null,
+ "properties": {
+  "zone": "https://api.weather.gov/zones/forecast/NYZ072",
+  "updated": "2026-10-31T15:30:00-04:00",
+  "periods": [
+   {
+    "number": 1,
+    "name": "This Afternoon",
+    "detailedForecast": "Mostly sunny. Highs in the upper 50s."
+   },
+   {
+    "number": 2,
+    "name": "Tonight",
+    "detailedForecast": "Clear. Lows in the mid 40s."
+   },
+   {
+    "number": 3,
+    "name": "Sunday",
+    "detailedForecast": "FIXTURE Rain and snow likely in the afternoon. Highs around 40. Northwest winds 20 to 25 mph with gusts up to 45 mph."
+   },
+   {
+    "number": 4,
+    "name": "Sunday Night",
+    "detailedForecast": "FIXTURE Snow likely. Lows in the upper 20s."
+   },
+   {
+    "number": 5,
+    "name": "Monday",
+    "detailedForecast": "Mostly sunny. Highs in the mid 40s."
+   },
+   {
+    "number": 6,
+    "name": "Monday Night",
+    "detailedForecast": "Clear. Lows around 35."
+   },
+   {
+    "number": 7,
+    "name": "Tuesday",
+    "detailedForecast": "FIXTURE Thunderstorms likely, past day 3, so not kept."
+   }
+  ]
+ }
+}

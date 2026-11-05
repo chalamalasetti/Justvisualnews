@@ -1,0 +1,131 @@
+{
+ "header": {
+  "gtfs_realtime_version": "2.0",
+  "incrementality": "FULL_DATASET",
+  "timestamp": 1793473200
+ },
+ "entity": [
+  {
+   "id": "lmm:alert:274369:29",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793469600
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTA NYCT",
+      "route_id": "B62"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "B62 buses are not stopping at 21st St/41st Ave in both directions because of construction.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793469000,
+     "updated_at": 1793469600,
+     "alert_type": "Stops Skipped"
+    }
+   }
+  },
+  {
+   "id": "lmm:alert:274491:34",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793471400,
+      "end": 1793559600
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTA NYCT",
+      "route_id": "M12"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "M12 buses are part suspended due to the NYC Marathon road closure at W 58th St/Broadway.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793470800,
+     "updated_at": 1793471400,
+     "alert_type": "Part Suspended"
+    }
+   }
+  },
+  {
+   "id": "lmm:alert:274500:1",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793559600,
+      "end": 1793646000
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTA NYCT",
+      "route_id": "M15+"
+     },
+     {
+      "agency_id": "MTA NYCT",
+      "route_id": "M15"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "FIXTURE M15 and M15 Select Bus Service buses are detoured at E 14th St.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793559000,
+     "updated_at": 1793559600,
+     "alert_type": "Detoured"
+    }
+   }
+  },
+  {
+   "id": "lmm:alert:274501:1",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1793473200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTA NYCT",
+      "route_id": "shuttle"
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "FIXTURE row with a non-route id, dropped.",
+       "language": "en"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1793472600,
+     "updated_at": 1793473200,
+     "alert_type": "Detoured"
+    }
+   }
+  }
+ ]
+}

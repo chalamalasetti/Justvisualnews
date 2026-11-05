@@ -1,0 +1,87 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "a1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "alert_code": "WSW",
+    "alert_type": "warning",
+    "alert_name_en": "snowfall warning",
+    "feature_name_en": "Yellowhead",
+    "province": "AB",
+    "risk_colour_en": "yellow",
+    "publication_datetime": "2026-10-31T14:00:00.000Z",
+    "event_end_datetime": "2026-11-01T23:00:00.000Z",
+    "status_en": "issued"
+   }
+  },
+  {
+   "id": "a2",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "alert_code": "WSW",
+    "alert_type": "warning",
+    "alert_name_en": "snowfall warning",
+    "feature_name_en": "Jasper National Park",
+    "province": "AB",
+    "risk_colour_en": "yellow",
+    "publication_datetime": "2026-10-31T14:00:00.000Z",
+    "event_end_datetime": "2026-11-01T23:00:00.000Z",
+    "status_en": "issued"
+   }
+  },
+  {
+   "id": "a3",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "alert_code": "WDW",
+    "alert_type": "warning",
+    "alert_name_en": "wind warning",
+    "feature_name_en": "City of Toronto",
+    "province": "ON",
+    "risk_colour_en": "yellow",
+    "publication_datetime": "2026-10-31T14:00:00.000Z",
+    "event_end_datetime": "2026-11-01T23:00:00.000Z",
+    "status_en": "issued"
+   }
+  },
+  {
+   "id": "a4",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "alert_code": "FGA",
+    "alert_type": "advisory",
+    "alert_name_en": "fog advisory",
+    "feature_name_en": "Berens River",
+    "province": "MB",
+    "risk_colour_en": "yellow",
+    "publication_datetime": "2026-10-31T14:00:00.000Z",
+    "event_end_datetime": "2026-11-01T23:00:00.000Z",
+    "status_en": "issued"
+   }
+  },
+  {
+   "id": "a5",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "alert_code": "AQW",
+    "alert_type": "warning",
+    "alert_name_en": "air quality warning",
+    "feature_name_en": "Vanderhoof",
+    "province": "BC",
+    "risk_colour_en": "yellow",
+    "publication_datetime": "2026-10-31T14:00:00.000Z",
+    "event_end_datetime": "2026-11-01T23:00:00.000Z",
+    "status_en": "ended"
+   }
+  }
+ ],
+ "numberMatched": 5,
+ "numberReturned": 5
+}

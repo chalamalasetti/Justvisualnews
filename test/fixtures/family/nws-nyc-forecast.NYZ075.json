@@ -1,0 +1,25 @@
+{
+ "type": "Feature",
+ "geometry": null,
+ "properties": {
+  "zone": "https://api.weather.gov/zones/forecast/NYZ072",
+  "updated": "2026-10-31T15:30:00-04:00",
+  "periods": [
+   {
+    "number": 1,
+    "name": "This Afternoon",
+    "detailedForecast": "Sunny."
+   },
+   {
+    "number": 2,
+    "name": "Tonight",
+    "detailedForecast": "Clear."
+   },
+   {
+    "number": 3,
+    "name": "Sunday",
+    "detailedForecast": "FIXTURE Showers and thunderstorms likely. Highs around 50."
+   }
+  ]
+ }
+}
