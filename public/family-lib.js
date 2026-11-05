@@ -55,6 +55,10 @@ export const STATES = {
   PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
   WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto Rico", GU: "Guam", VI: "U.S. Virgin Islands", AS: "American Samoa", MP: "Northern Mariana Islands",
 };
+// Canadian provinces and territories, and the UK's four nations, for the
+// country editions (fixed choices, kept on this device).
+export const CA_PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" };
+export const UK_NATIONS = { "GB-ENG": "England", "GB-SCT": "Scotland", "GB-WLS": "Wales", "GB-NIR": "Northern Ireland" };
 const COUNTRY_CODES =
   "AD AE AF AG AI AL AM AO AQ AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
 const regionName = (() => {
@@ -109,7 +113,12 @@ export const PROVIDERS = {
 export const SUBWAY_LINES = ["1", "2", "3", "4", "5", "6", "7", "A", "C", "E", "B", "D", "F", "M", "G", "J", "Z", "L", "N", "Q", "R", "W", "GS", "FS", "H", "SI"];
 const LINE_LABEL = { GS: "42 St Shuttle", FS: "Franklin Av Shuttle", H: "Rockaway Park Shuttle", SI: "Staten Island Railway" };
 // Commuter rail lines, as "<railroad>:<GTFS route id>" (MTA's published route ids).
-export const RAIL_LINES = {};
+export const RAIL_LINES = {
+  "LIRR:1": "LIRR Babylon Branch", "LIRR:2": "LIRR Hempstead Branch", "LIRR:3": "LIRR Oyster Bay Branch", "LIRR:4": "LIRR Ronkonkoma Branch", "LIRR:5": "LIRR Montauk Branch",
+  "LIRR:6": "LIRR Long Beach Branch", "LIRR:7": "LIRR Far Rockaway Branch", "LIRR:8": "LIRR West Hempstead Branch", "LIRR:9": "LIRR Port Washington Branch", "LIRR:10": "LIRR Port Jefferson Branch",
+  "LIRR:11": "LIRR Belmont Park", "LIRR:12": "LIRR City Terminal Zone (Penn, Grand Central, Atlantic, Jamaica)", "LIRR:13": "LIRR Greenport service",
+  "MNR:1": "Metro-North Hudson Line", "MNR:2": "Metro-North Harlem Line", "MNR:3": "Metro-North New Haven Line", "MNR:4": "Metro-North New Canaan Branch", "MNR:5": "Metro-North Danbury Branch", "MNR:6": "Metro-North Waterbury Branch",
+};
 // MTA bus route codes: B, BX, M, Q, S (local and Select Bus Service "+"),
 // express BM, BXM, QM, SIM, X. A code, like a ZIP, never free text.
 export const BUS_RE = /^(B|BX|M|Q|S|BM|BXM|QM|SIM|X)\d{1,3}[A-Z]?\+?$/;
@@ -159,6 +168,8 @@ export const FIELDS = {
   zip: { card: "places", label: "Your ZIP code", input: "zip", help: { text: "Stays on this device. It only tells us your state and, in New York City, your borough." } },
   state: { card: "places", label: "No ZIP? Your state", input: "select", options: Object.entries(STATES).map(([k, v]) => opt(k, v)), when: (w) => value(w, "zip") === "unknown" && ["unknown", "US"].includes(value(w, "country")) },
   country: { card: "places", label: "Outside the US? Your country", input: "select", options: Object.entries(COUNTRIES).sort((a, b) => (a[0] === "US" ? -1 : b[0] === "US" ? 1 : a[1].localeCompare(b[1]))).map(([k, v]) => opt(k, v)), when: (w) => value(w, "zip") === "unknown" },
+  province: { card: "places", label: "Province or territory", input: "select", options: Object.entries(CA_PROVINCES).map(([k, v]) => opt(k, v)), when: (w) => value(w, "country") === "CA" },
+  nation: { card: "places", label: "Which part of the UK", input: "select", options: Object.entries(UK_NATIONS).map(([k, v]) => opt(k, v)), when: (w) => value(w, "country") === "GB" },
   city: { card: "places", label: "Do you live in New York City?", options: [opt("nyc", "Yes, New York City"), opt("other", "No, somewhere else")], when: (w) => value(w, "zip") === "unknown" && ["unknown", "NY"].includes(value(w, "state")) && ["unknown", "US"].includes(value(w, "country")) },
   borough: { card: "places", label: "Borough", options: Object.entries(BOROUGHS).map(([k, v]) => opt(k, v.name)), when: (w) => value(w, "city") === "nyc" },
   cd: {
@@ -250,6 +261,10 @@ export function setField(w, key, v, { now = Date.now(), provenance = "user_confi
       }
     } else for (const k of ["country", "state", "city", "borough"]) if (fields[k]?.from === "zip") delete fields[k];
   }
+  if ((key === "state" || key === "zip") && vals.length) {
+    delete fields.province;
+    delete fields.nation;
+  }
   if (key === "state" && vals.length) {
     delete fields.zip;
     derive("country", "US");
@@ -257,6 +272,10 @@ export function setField(w, key, v, { now = Date.now(), provenance = "user_confi
       derive("city", "other");
       clearNyc();
     } else if (fields.city?.from === "zip") delete fields.city;
+  }
+  if (key === "country") {
+    if (vals[0] !== "CA") delete fields.province;
+    if (vals[0] !== "GB") delete fields.nation;
   }
   if (key === "country" && vals.length) {
     delete fields.zip;
@@ -308,6 +327,11 @@ const has = (w, key, v) => [value(w, key)].flat().includes(v);
 // ------------------------------------------------------------------ coverage
 
 export const COVERED = { nyc: "New York City" };
+// Countries outside the US with a national edition, and what each watches.
+export const COUNTRY_EDITIONS = {
+  GB: "UK food allergy alerts and recalls (Food Standards Agency) and England flood warnings (Environment Agency)",
+  CA: "Canadian food and product recalls (Health Canada, CFIA) and weather warnings by province (Environment and Climate Change Canada)",
+};
 // personal (a New York City borough), general (New York City, or nothing given
 // yet), state (a US state: statewide alerts and national figures), national
 // (the US, no state), unsupported (another country: no sources yet).
@@ -315,6 +339,7 @@ export function editionOf(w) {
   const city = value(w, "city");
   const country = value(w, "country");
   const st = value(w, "state");
+  if (COUNTRY_EDITIONS[country]) return { kind: "country", label: `Your edition for ${COUNTRIES[country] ?? country}`, country };
   if (country !== "unknown" && country !== "US") return { kind: "unsupported", label: `Not covered yet in ${COUNTRIES[country] ?? country}`, country };
   if (city !== "nyc" && st !== "unknown") return { kind: "state", label: `Your edition for ${STATES[st]}`, state: st };
   if (city === "other" || (city === "unknown" && country === "US")) return { kind: "national", label: "United States edition" };
@@ -347,8 +372,11 @@ export function coverage(data, w, now = Date.now()) {
   const sources = (data?.sources ?? []).map((s) => ({ ...s, st: sourceStatus(s, now) }));
   const byDomain = {};
   for (const s of sources) (byDomain[s.domain] ??= []).push(s);
-  const problems = sources.filter((s) => !usable(s.st) && s.st !== "paused");
-  return { edition: editionOf(w), sources, byDomain, problems, partial: problems.length > 0, pilot: data?.pilot ?? null, gaps: data?.pilot?.gaps ?? [] };
+  const edition = editionOf(w);
+  const country = edition.kind === "country" ? edition.country : "US";
+  // Only sources that serve this edition's country count as gaps in it.
+  const problems = sources.filter((s) => !usable(s.st) && s.st !== "paused" && (s.country ?? "US") === country);
+  return { edition, sources, byDomain, problems, partial: problems.length > 0, pilot: data?.pilot ?? null, gaps: data?.pilot?.gaps ?? [] };
 }
 
 // ------------------------------------------------------------------ time
@@ -593,6 +621,175 @@ export const RULES = {
     next: (ev) => ({ text: "See the official series.", url: ev.url }),
   },
 
+  // NWS forecast periods that name snow, ice, storms, heat, hard cold or strong
+  // wind in the next three days, for the reader's zone.
+  "forecast@1": {
+    domain: "services",
+    sources: ["nws-nyc-forecast"],
+    needs: ["borough"],
+    match(ev, w) {
+      const b = value(w, "borough");
+      if (b === "unknown") return r("insufficient_information", [], "Add your borough to see the forecast where you live.", { missing: ["borough"] });
+      const mine = value(w, "zone") !== "unknown" ? [value(w, "zone")] : BOROUGHS[b].zones;
+      if (!(ev.geo.zones ?? []).some((z) => mine.includes(z))) return NO(`It's the forecast for ${ZONE_NAMES[ev.geo.zones?.[0]] ?? "another area"}.`);
+      return r("confirmed_match", value(w, "zone") !== "unknown" ? ["borough", "zone"] : ["borough"], `It's the forecast for ${ZONE_NAMES[ev.geo.zones[0]]}, where you live.`);
+    },
+    destination: (ev, m) => (m.applicability === "confirmed_match" ? "plan" : "fyi"),
+    fact: (ev) => `NWS forecast for ${ZONE_NAMES[ev.geo.zones?.[0]] ?? "your area"}, ${ev.facts.period}: ${ev.facts.forecast}`,
+    interpretation: (ev) => ({ text: `Worth planning around: ${ev.facts.notable.join(", ")}.`, uncertainty: "Forecasts a few days out often change; check again the day before." }),
+    next: (ev) => ({ text: "Check the latest forecast before you plan the day.", url: ev.url }),
+  },
+
+  // UK: Food Standards Agency alerts, by nation; allergy alerts match the
+  // reader's listed allergies only.
+  "food-uk@1": {
+    domain: "things",
+    country: "GB",
+    sources: ["fsa-alerts"],
+    needs: ["allergens"],
+    match(ev, w) {
+      const nation = value(w, "nation");
+      if (nation !== "unknown" && ev.geo.nations?.length && !ev.geo.nations.includes(nation)) return NO(`It isn't listed for ${UK_NATIONS[nation]}.`);
+      const where = nation !== "unknown" ? ["nation"] : [];
+      const mine = [value(w, "allergens")].flat().filter((a) => ALLERGENS[a]);
+      const hit = (ev.facts.allergens ?? []).filter((a) => mine.includes(a));
+      if (hit.length) return r("possible_match", ["allergens", ...where], `It's about ${labelOf("allergens", hit).toLowerCase()}, an allergy you listed.`, { hit });
+      if (ev.facts.kind === "AA") return value(w, "allergens") === "unknown" ? r("insufficient_information", [], "Add any food allergies in your household to see allergy alerts.", { missing: ["allergens"] }) : NO("It's about an allergy you didn't list.");
+      return r("possible_match", ["country", ...where], "It's a UK food recall that applies to everyone, not just people with allergies.");
+    },
+    destination: (ev, m) => (m.matched.includes("allergens") ? "act" : "watch"),
+    fact: (ev) => `${ev.title} (Food Standards Agency, ${dayLabel(ev.start)}).`,
+    interpretation: () => ({ text: "Only the products, pack sizes and dates in the notice are affected.", uncertainty: "Check the exact product details in the alert." }),
+    next: (ev) => ({ text: "Check the alert's product details against what you have.", url: ev.url }),
+  },
+
+  // England: Environment Agency flood warnings. We know the country (and
+  // nation), not the town, so this is "may apply", with the counties listed.
+  "floods-uk@1": {
+    domain: "services",
+    country: "GB",
+    sources: ["ea-floods"],
+    needs: ["nation"],
+    match(ev, w) {
+      const nation = value(w, "nation");
+      if (nation !== "unknown" && nation !== "GB-ENG") return NO("Environment Agency warnings are for England.");
+      return r("possible_match", nation === "GB-ENG" ? ["nation"] : ["country"], `It's in ${ev.facts.county || "England"}. Check whether that's near you.`, nation === "unknown" ? { missing: ["nation"] } : {});
+    },
+    destination: (ev) => (ev.facts.level === 1 ? "act" : "watch"),
+    fact: (ev) => `The Environment Agency issued a ${ev.facts.severity.toLowerCase()} for ${ev.facts.area} (${ev.facts.county}).`,
+    interpretation: (ev) => ({ text: ev.facts.level === 1 ? "A severe flood warning means danger to life in that area." : "A flood warning means flooding is expected in that area.", uncertainty: "We don't know your town; the warning area map is the authority." }),
+    next: (ev) => ({ text: "Open the warning area map and follow its advice if you're inside it.", url: ev.url }),
+  },
+
+  // Canada: Health Canada and CFIA recalls. Food by allergen or class, products by kind.
+  "recalls-ca@1": {
+    domain: "things",
+    country: "CA",
+    sources: ["hc-recalls"],
+    needs: ["allergens", "products"],
+    match(ev, w) {
+      if (ev.facts.food) {
+        const mine = [value(w, "allergens")].flat().filter((a) => ALLERGENS[a]);
+        const hit = (ev.facts.allergens ?? []).filter((a) => mine.includes(a));
+        if (hit.length) return r("possible_match", ["allergens"], `It's about ${labelOf("allergens", hit).toLowerCase()}, an allergy you listed.`, { hit });
+        if ((ev.facts.allergens ?? []).length) return value(w, "allergens") === "unknown" ? r("insufficient_information", [], "Add any food allergies in your household to see allergen recalls.", { missing: ["allergens"] }) : NO("It's about an allergy you didn't list.");
+        if (/Class 1/i.test(ev.facts.recallClass)) return r("possible_match", ["country"], "A Class 1 food recall (the most serious) in Canada.");
+        return NO("Not a serious-class food recall or an allergy you listed.");
+      }
+      const mine = [value(w, "products")].flat().filter((p) => p !== "unknown");
+      if (!mine.length) return r("insufficient_information", [], "Add the kinds of products in your home to see recalls worth checking.", { missing: ["products"] });
+      const hit = (ev.facts.kinds ?? []).filter((k) => mine.includes(k));
+      return hit.length ? r("possible_match", ["products"], `You listed ${labelOf("products", hit).toLowerCase()}.`) : NO("Not a kind of product you listed.");
+    },
+    destination: (ev, m) => (m.matched.includes("allergens") ? "act" : "watch"),
+    fact: (ev) => `${ev.title} (Health Canada, ${dayLabel(ev.start)}${ev.facts.recallClass ? `, ${ev.facts.recallClass}` : ""}).`,
+    interpretation: () => ({ text: "Only the brands, sizes and codes in the notice are recalled.", uncertainty: "Check your product against the notice before assuming anything." }),
+    next: (ev) => ({ text: "Check your product against the recall notice.", url: ev.url }),
+  },
+
+  // Canada: ECCC warnings and watches in the reader's province.
+  "weather-ca@1": {
+    domain: "services",
+    country: "CA",
+    sources: ["eccc-alerts"],
+    needs: ["province"],
+    match(ev, w) {
+      const pv = value(w, "province");
+      if (pv === "unknown") return r("insufficient_information", [], "Add your province or territory to see weather warnings.", { missing: ["province"] });
+      if (!(ev.geo.provinces ?? []).includes(pv)) return NO(`It's not in ${CA_PROVINCES[pv]}.`);
+      return r("possible_match", ["province"], `It's for parts of ${CA_PROVINCES[pv]}. Check whether your area is listed.`);
+    },
+    destination: (ev, m) => (m.applicability === "possible_match" ? "watch" : "fyi"),
+    fact: (ev) => `Environment Canada issued a ${ev.facts.event} for ${ev.facts.areas}${ev.facts.areaCount > 12 ? " and more areas" : ""}${ev.end ? `, until ${whenLocal(ev.end)}` : ""}.`,
+    interpretation: () => ({ text: "It covers only the regions listed, which may or may not include yours.", uncertainty: "We know your province, not your town; the warning is the authority." }),
+    next: (ev) => ({ text: "Open Environment Canada's warnings and check your region.", url: ev.url }),
+  },
+
+  // AirNow: New York City's forecast and reading in full; elsewhere, days at
+  // "Unhealthy for Sensitive Groups" or worse anywhere in the reader's state.
+  "air@1": {
+    domain: "services",
+    sources: ["airnow-aq"],
+    needs: ["zip"],
+    applies: (ev) => ev.facts.level >= 2,
+    show: (ev, now) => ms(ev.start) >= now - 1.5 * DAY,
+    match(ev, w) {
+      const city = value(w, "city");
+      const st = value(w, "state");
+      const sensitive = [value(w, "ages")].flat().some((a) => ["0-4", "5-12", "65+"].includes(a));
+      const who = sensitive ? ["ages"] : [];
+      if (ev.geo.scope === "metro") {
+        if (city === "nyc") return r("confirmed_match", ["borough", ...who].filter((f) => value(w, f) !== "unknown"), `It's for the New York City area, where you live${sensitive ? ", and your household includes children or someone 65 or older" : ""}.`);
+        if (city === "unknown" && st === "unknown") return r("insufficient_information", [], "Add your ZIP code or state to see air quality where you live.", { missing: ["zip"] });
+        return NO("It's for New York City.");
+      }
+      if (city === "nyc") return NO("Your edition uses the New York City forecast.");
+      if (st === "unknown") return r("insufficient_information", [], "Add your ZIP code or state to see air quality where you live.", { missing: ["zip"] });
+      if (!(ev.geo.states ?? []).includes(st)) return NO(`It's not in ${STATES[st]}.`);
+      return r("possible_match", [value(w, "zip") !== "unknown" ? "zip" : "state", ...who], `It's for the ${ev.facts.area} area of ${STATES[st]}; check whether that's where you are.`);
+    },
+    destination(ev, m) {
+      if (m.applicability === "confirmed_match" && (ev.facts.level >= 3 || m.matched.includes("ages"))) return "act";
+      return m.applicability === "confirmed_match" ? "plan" : "watch";
+    },
+    fact: (ev) => `AirNow ${ev.facts.kind === "forecast" ? "forecasts" : "measured"} ${ev.facts.category.toLowerCase()} air for ${ev.facts.area} on ${dayLabel(ev.start)}${ev.facts.aqi ? ` (AQI ${ev.facts.aqi}, mostly ${ev.facts.pollutant})` : ` (mostly ${ev.facts.pollutant})`}${ev.facts.actionDay ? "; it's an air quality action day" : ""}.`,
+    interpretation: (ev) => ({
+      text: ev.facts.level >= 3 ? "Everyone may feel effects; children, older adults and people with heart or lung conditions more so." : "Children, older adults and people with heart or lung conditions may feel effects outdoors; most others won't.",
+      uncertainty: ev.facts.kind === "forecast" ? "A forecast for a whole area; air varies by street and hour." : "Preliminary readings that may later be revised.",
+    }),
+    next: () => ({ text: "Check the hourly reading before long time outdoors, and follow the AirNow advice for your group.", url: "https://www.airnow.gov/" }),
+  },
+
+  // FDA food recalls. By state from the recall's own distribution text; an
+  // allergen match is about the allergy, never "your food is recalled".
+  "food@1": {
+    domain: "things",
+    sources: ["fda-food"],
+    needs: ["allergens"],
+    applies: (ev) => ev.status !== "ended",
+    match(ev, w) {
+      const country = value(w, "country");
+      if (country !== "unknown" && country !== "US") return NO("It's a US recall.");
+      const st = value(w, "state");
+      const here = ev.geo.nationwide || (st !== "unknown" && (ev.geo.states ?? []).includes(st));
+      if (st !== "unknown" && !here) return NO(`It wasn't distributed in ${STATES[st]}.`);
+      const where = ev.geo.nationwide ? "It was distributed nationwide" : st !== "unknown" ? `It was distributed in ${STATES[st]}` : "We don't know your state yet";
+      const mine = [value(w, "allergens")].flat().filter((a) => ALLERGENS[a]);
+      const hit = (ev.facts.allergens ?? []).filter((a) => mine.includes(a));
+      const placeField = st !== "unknown" ? [value(w, "zip") !== "unknown" ? "zip" : "state"] : [];
+      if (hit.length) return r("possible_match", ["allergens", ...placeField], `${where}, and it's about ${labelOf("allergens", hit).toLowerCase()}, an allergy you listed.`, { missing: st === "unknown" ? ["zip"] : [], hit });
+      const babies = ev.facts.baby && has(w, "ages", "0-4");
+      if (babies) return r("possible_match", ["ages", ...placeField], `${where}, and it's a baby or toddler food; your household includes a child under 5.`, st === "unknown" ? { missing: ["zip"] } : {});
+      if (/Class I$/.test(ev.facts.classification) && here && st !== "unknown") return r("possible_match", placeField, `${where}. The FDA rates it Class I, its most serious level.`);
+      if (value(w, "allergens") === "unknown" && (ev.facts.allergens ?? []).length) return r("insufficient_information", [], "Add any food allergies in your household to see recalls for undeclared allergens.", { missing: ["allergens"] });
+      return NO("It doesn't match your household's allergies or ages, and it isn't the FDA's most serious class.");
+    },
+    destination: (ev, m) => (m.matched.includes("allergens") && /Class I$/.test(ev.facts.classification) ? "act" : "watch"),
+    fact: (ev) => `${ev.title} (FDA ${ev.facts.classification}, reported ${dayLabel(ev.start)}). Reason: ${ev.facts.reason}`,
+    interpretation: () => ({ text: "Only the products, sizes and codes listed are recalled; the same food from other brands or lots is not.", uncertainty: "FDA reports can come weeks after a recall begins; the firm's notice has the exact codes." }),
+    next: () => ({ text: "Check your kitchen for the brand and lot codes in the recall notice.", url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts" }),
+  },
+
   // BLS average prices for everyday groceries, US city average. Never a store
   // price: there is no free, licensed source of store-level prices.
   "groceries@1": {
@@ -692,7 +889,9 @@ export function evaluate({ data, watch = emptyWatch(), now = Date.now(), seen = 
   const all = [];
   for (const [sid, events] of Object.entries(data?.events ?? {})) {
     if (FLAGS.sourcesOff.includes(sid)) continue;
-    for (const ev of events) for (const [ruleId] of rulesFor(sid)) {
+    // A country edition runs only that country's rules; US editions never run them.
+    const country = cov.edition.kind === "country" ? cov.edition.country : "US";
+    for (const ev of events) for (const [ruleId] of rulesFor(sid).filter(([, rule]) => (rule.country ?? "US") === country)) {
       const ins = insightFor(ruleId, ev, watch, now, srcById[sid]);
       if (ins) all.push(ins);
     }
@@ -724,7 +923,7 @@ function generalPicks(data, now, srcById) {
   const out = [];
   const nobody = emptyWatch();
   const cityWide = setField(nobody, "city", "nyc", { now });
-  for (const sid of ["nws-nyc", "psc-rates", "bls-nyc-cpi", "bls-nyc-gas"]) {
+  for (const sid of ["nws-nyc", "nws-nyc-forecast", "airnow-aq", "psc-rates", "bls-nyc-cpi", "bls-nyc-gas"]) {
     for (const ev of data?.events?.[sid] ?? []) {
       for (const [ruleId, rule] of rulesFor(sid)) {
         if (rule.show && !rule.show(ev, now)) continue;
@@ -747,10 +946,12 @@ function generalPicks(data, now, srcById) {
 export function narrative(result, { now = Date.now() } = {}) {
   const { top, coverage: cov } = result;
   const paras = [];
-  if (cov.edition.kind === "unsupported") return { paragraphs: [{ text: `We don't have official sources for ${COUNTRIES[cov.edition.country] ?? "where you live"} yet, so we won't show a pretend local edition. The feed covers New York City in full and the rest of the US at state level.`, claims: [] }], steps: [], source: "template" };
+  if (cov.edition.kind === "unsupported") return { paragraphs: [{ text: `We don't have official sources for ${COUNTRIES[cov.edition.country] ?? "where you live"} yet, so we won't show a pretend local edition. The feed covers New York City in full, the rest of the US at state level, and national editions for the UK and Canada.`, claims: [] }], steps: [], source: "template" };
   if (!top.length) {
     const text = cov.partial
       ? `Some sources couldn't be checked (${cov.problems.map((s) => s.name).join(", ")}), so we can't say nothing changed for you.`
+      : cov.edition.kind === "country"
+        ? `Nothing in today's official updates for ${COUNTRIES[cov.edition.country]} matches your watch list. Here we watch ${COUNTRY_EDITIONS[cov.edition.country]}.`
       : cov.edition.kind === "general"
         ? "This is the general New York City edition. Add your ZIP code, or your state or country, to see what applies to your household."
         : cov.edition.kind === "state" || cov.edition.kind === "national"

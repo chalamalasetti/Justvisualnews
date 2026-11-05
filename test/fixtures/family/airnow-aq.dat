@@ -1,0 +1,11 @@
+10/31/26|10/30/26||EST|-1|Y|Y|New York City Region|NY|40.8419|-73.8359|OZONE|30|Good|No||New York Dept. of Environmental Conservation
+10/30/26|10/31/26||EST|2|F|Y|New York City Region|NY|40.8419|-73.8359|PM2.5|57|Moderate|No||New York Dept. of Environmental Conservation
+10/31/26|10/31/26|14:00|EST|0|O|Y|New York City Region|NY|40.8419|-73.8359|PM2.5|55|Moderate|No||New York Dept. of Environmental Conservation
+10/31/26|10/31/26|14:00|EST|0|O|N|New York City Region|NY|40.8419|-73.8359|OZONE|23|Good|No||New York Dept. of Environmental Conservation
+10/31/26|11/01/26||EST|3|F|Y|New York City Region|NY|40.8419|-73.8359|PM2.5|104|Unhealthy for Sensitive Groups|Yes|FIXTURE Smoke from fires may raise fine particles on Sunday.|New York Dept. of Environmental Conservation
+10/31/26|11/01/26||EST|3|F|Y|Long Island Region|NY|40.7680|-73.6202|PM2.5|53|Moderate|No||New York Dept. of Environmental Conservation
+10/31/26|10/31/26||PST|1|F|Y|Fresno|CA|36.7468|-119.7726|PM2.5|158|Unhealthy|Yes||San Joaquin Valley APCD
+10/31/26|10/31/26||PST|1|F|N|Fresno|CA|36.7468|-119.7726|OZONE|60|Moderate|No||San Joaquin Valley APCD
+10/31/26|10/31/26|11:00|PST|0|O|Y|Aberdeen|WA|47.1076|-123.7837|PM2.5|43|Good|No||Olympic Region Clean Air Agency
+10/31/26|10/31/26||CST|1|F|Y|Houston|TX|29.7604|-95.3698|OZONE|||No||Texas Commission on Environmental Quality
+10/31/26|10/31/26||CST|1|F|Y|Somewhere|ZZ|0|0|OZONE|120|Unhealthy for Sensitive Groups|No||FIXTURE unknown state, dropped

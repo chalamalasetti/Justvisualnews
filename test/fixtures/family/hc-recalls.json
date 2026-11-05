@@ -1,0 +1,67 @@
+[
+ {
+  "NID": "82892",
+  "Title": "Snow Crab Flavoured Surimi Stick recalled due to undeclared egg and soy",
+  "URL": "https://recalls-rappels.canada.ca/en/alert-recall/fixture-82892",
+  "Organization": "CFIA",
+  "Product": "Snow Crab Flavoured Surimi Stick",
+  "Issue": "Egg - Soy",
+  "What you should do": "FIXTURE",
+  "Category": "Processed",
+  "Recall class": "Class 1",
+  "Last updated": "2026-10-30",
+  "Archived": "0"
+ },
+ {
+  "NID": "82900",
+  "Title": "FIXTURE Enoki mushrooms recalled due to Listeria monocytogenes",
+  "URL": "https://recalls-rappels.canada.ca/en/alert-recall/fixture-82900",
+  "Organization": "CFIA",
+  "Product": "FIXTURE Enoki mushrooms",
+  "Issue": "Microbiological - Listeria",
+  "What you should do": "FIXTURE",
+  "Category": "Produce",
+  "Recall class": "Class 1",
+  "Last updated": "2026-10-29",
+  "Archived": "0"
+ },
+ {
+  "NID": "82901",
+  "Title": "FIXTURE Space heaters recalled due to fire hazard",
+  "URL": "https://recalls-rappels.canada.ca/en/alert-recall/fixture-82901",
+  "Organization": "Consumer product safety",
+  "Product": "FIXTURE Ceramic space heaters",
+  "Issue": "Fire hazard",
+  "What you should do": "FIXTURE",
+  "Category": "Electrical",
+  "Recall class": "",
+  "Last updated": "2026-10-28",
+  "Archived": "0"
+ },
+ {
+  "NID": "82891",
+  "Title": "Equate Ultra Strength Antacid Chewable Tablet: may contain foreign matter (metal fragments)",
+  "URL": "https://recalls-rappels.canada.ca/en/alert-recall/fixture-82891",
+  "Organization": "Drugs and health products",
+  "Product": "Equate Ultra Strength Antacid",
+  "Issue": "Product quality",
+  "What you should do": "FIXTURE",
+  "Category": "Natural health products",
+  "Recall class": "Type II",
+  "Last updated": "2026-10-30",
+  "Archived": "0"
+ },
+ {
+  "NID": "70000",
+  "Title": "FIXTURE old archived recall",
+  "URL": "https://recalls-rappels.canada.ca/en/alert-recall/fixture-70000",
+  "Organization": "CFIA",
+  "Product": "FIXTURE",
+  "Issue": "Milk",
+  "What you should do": "FIXTURE",
+  "Category": "Dairy",
+  "Recall class": "Class 2",
+  "Last updated": "2025-01-01",
+  "Archived": "1"
+ }
+]

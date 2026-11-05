@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { safeFetch, FetchError } from "./safe-fetch.mjs";
 import { mergeSource } from "./family-change.mjs";
 import { parseCsv } from "./household.mjs";
-import { BOROUGHS, ZONES, PROVIDERS, STATES, productKinds } from "../public/family-lib.js";
+import { BOROUGHS, ZONES, PROVIDERS, STATES, CA_PROVINCES, productKinds } from "../public/family-lib.js";
 
 export { BOROUGHS, ZONES, PROVIDERS };
 
@@ -52,13 +52,16 @@ export const PILOT = {
   boroughs: Object.fromEntries(Object.entries(BOROUGHS).map(([k, v]) => [k, { name: v.name, cds: v.cds, zones: v.zones }])),
   // What R1 does not watch, said plainly on the Coverage tab.
   gaps: [
-    "Outside New York City: only severe and extreme weather alerts by state, the US gas price and product recalls. We place a ZIP code by its state, not its county or town, so alerts there are always \"may apply\".",
-    "Outside the US: no sources yet, so other countries get a plain \"not covered yet\".",
-    "Public school calendars and school district notices: no machine-readable feed from the NYC Department of Education was found, so school dates are not covered.",
+    "Outside New York City: severe weather alerts and air quality by state, FDA food recalls by the states they were sold in, US gas and grocery prices and product recalls. We place a ZIP code by its state, not its county or town, so local alerts there are always \"may apply\".",
+    "Outside the US: the UK (Food Standards Agency alerts, England flood warnings) and Canada (Health Canada and CFIA recalls, Environment Canada warnings by province) have national editions. Other countries get a plain \"not covered yet\".",
+    "Public school closures and calendars: no machine-readable feed from the NYC Department of Education (or the state) was found, so school notices are not covered.",
     "Library events (NYPL, Brooklyn and Queens libraries): their sites block automated reading or offer no public feed, so they are not covered.",
+    "Power outages: Con Edison and PSEG Long Island outage maps have no published API or reuse terms, so outages are not covered.",
+    "Drinking water notices: NYC DEP publishes no feed of boil-water or other advisories. EPA's violation records lag by months, so they are left out.",
+    "Emergency alerts: Notify NYC has no working public feed, and USDA meat and poultry recalls (FSIS) block automated access, so neither is included.",
     "Trash, recycling and alternate side parking changes: these come from NYC 311, which needs a registered key, so they are not covered yet.",
-    "Bus service changes: the MTA bus feed is not included yet; subway and Staten Island Railway alerts are.",
-    "Street closures for construction: listed by block without community district, so they are left out to avoid guessing.",
+    "Street closures for construction: NYC DOT publishes them by block (thousands at a time) without community district, so they are left out to avoid guessing.",
+    "Grocery prices: only BLS US city averages. No store's price data is free to reuse, so we never show a store price.",
     "Your exact bill: utility rate changes are the company's overall delivery revenue change approved by the Public Service Commission, not the change on any one plan or bill. PSEG Long Island (the Rockaways' electricity) is not regulated by the PSC and is not covered.",
     "Electricity and piped-gas prices for the New York area: the BLS series for the area stop at December 2024, so only the citywide rate cases and overall New York-area prices are shown.",
     "Emergencies: this is not an emergency alert service. Use Notify NYC and Wireless Emergency Alerts for warnings.",
@@ -421,6 +424,56 @@ const ADAPTERS = {
     partial: (records, src) => records.length >= src.limit,
   },
 
+  // NWS zone forecasts for the city's six zones: only periods in the next three
+  // days whose text names something a household plans around (snow, ice,
+  // storms, heat, hard cold, strong wind). The forecast words are the NWS's own.
+  nwsForecast: {
+    request: () => `https://api.weather.gov/zones/forecast/${Object.keys(ZONES)[0]}/forecast`,
+    lookups: Object.fromEntries(Object.keys(ZONES).slice(1).map((z) => [z, () => `https://api.weather.gov/zones/forecast/${z}/forecast`])),
+    accept: "application/geo+json",
+    normalize(body, { sid, lookups }) {
+      const docs = { [Object.keys(ZONES)[0]]: body, ...lookups };
+      const out = [];
+      let read = 0;
+      for (const [zone, text] of Object.entries(docs)) {
+        let j;
+        try {
+          j = JSON.parse(text ?? "null");
+        } catch {
+          continue;
+        }
+        const p = j?.properties ?? j;
+        if (!Array.isArray(p?.periods)) continue;
+        read++;
+        const issued = p.updated ?? null;
+        for (const per of p.periods.slice(0, 6)) {
+          const words = plain(per.detailedForecast, 400);
+          const notable = notableWeather(words);
+          if (!notable.length) continue;
+          const date = periodDate(per.name, issued);
+          out.push({
+            key: `${sid}:${zone}|${date ?? per.name}|${/night/i.test(per.name) ? "night" : "day"}`,
+            sid,
+            nativeId: `${zone}|${date ?? per.name}|${/night/i.test(per.name) ? "night" : "day"}`,
+            type: "service_schedule_change",
+            title: `${plain(per.name, 40)}: ${notable.join(", ")}`,
+            excerpt: words,
+            url: `https://forecast.weather.gov/MapClick.php?zoneid=${zone}`,
+            published: issued,
+            start: date,
+            end: null,
+            dateKind: date ? "date" : "ambiguous",
+            status: "forecast",
+            geo: { scope: "zone", zones: [zone], boroughs: [ZONES[zone]] },
+            facts: { period: plain(per.name, 40), forecast: words, notable },
+          });
+        }
+      }
+      if (!read) throw new Error("no forecast periods");
+      return out;
+    },
+  },
+
   // AirNow air quality forecasts and the latest reading, by reporting area
   // (the pipe-delimited "reportingarea.dat" file the EPA publishes hourly).
   // Kept: every forecast and reading for the New York City area, and anywhere
@@ -495,14 +548,158 @@ const ADAPTERS = {
             excerpt: reason,
             url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
             published: date,
-            start: ymdOf(r.recall_initiation_date) ?? date,
+            start: date,
             end: null,
             dateKind: "date",
             status: /terminated|completed/i.test(r.status ?? "") ? "ended" : "announced",
             geo: where.nationwide ? { scope: "national", states: [], nationwide: true, boroughs: Object.keys(BOROUGHS) } : { scope: "state", states: where.states, boroughs: where.states.includes("NY") ? Object.keys(BOROUGHS) : [] },
-            facts: { classification: plain(r.classification, 20), reason, product: plain(r.product_description, 200), firm: plain(r.recalling_firm, 100), distribution: plain(r.distribution_pattern, 200), allergens: allergensIn(reason), baby: /\b(infant|baby|toddler|formula)\b/i.test(`${r.product_description} ${reason}`), reported: date, recallStatus: plain(r.status, 30) },
+            facts: { classification: plain(r.classification, 20), reason, product: plain(r.product_description, 200), firm: plain(r.recalling_firm, 100), distribution: plain(r.distribution_pattern, 200), allergens: allergensIn(reason), baby: /\b(infant|baby|toddler|formula)\b/i.test(`${r.product_description} ${reason}`), initiated: ymdOf(r.recall_initiation_date), recallStatus: plain(r.status, 30) },
           };
         });
+    },
+  },
+
+  // UK Food Standards Agency alerts: allergy alerts (AA), product recalls
+  // (PRIN) and food alerts for action (FAFA). An update replaces its alert.
+  fsaAlerts: {
+    request: (src) => `https://data.food.gov.uk/food-alerts/id?_sort=-created&_limit=${src.limit}`,
+    accept: "application/json",
+    normalize(body, { sid, now, src }) {
+      const j = JSON.parse(body);
+      if (!Array.isArray(j?.items)) throw new Error("no items array");
+      const since = ymd(now - src.windowDays * DAY);
+      const latest = new Map();
+      for (const a of j.items) {
+        if (!a?.notation || !a.title || String(a.created ?? "") < since) continue;
+        const base = String(a.notation).replace(/-update-\d+$/i, "");
+        const prev = latest.get(base);
+        if (!prev || String(a.modified ?? a.created) > String(prev.modified ?? prev.created)) latest.set(base, a);
+      }
+      return [...latest.entries()].map(([base, a]) => {
+        const kind = (a.type ?? []).map((t) => String(t).split("/").pop()).find((t) => ["AA", "PRIN", "FAFA"].includes(t)) ?? "Alert";
+        const labels = (a.problem ?? []).flatMap((p) => (p.allergen ?? []).map((x) => plain(x.label, 40)));
+        const nations = [...new Set((a.country ?? []).map((c) => String(c["@id"] ?? "").split("/").pop()).filter((c) => /^GB-(ENG|SCT|WLS|NIR)$/.test(c)))];
+        return {
+          key: `${sid}:${base}`,
+          sid,
+          nativeId: base,
+          type: "product_advisory",
+          title: plain(a.title, 200),
+          excerpt: plain((a.problem ?? []).map((p) => p.riskStatement).join(" "), 280),
+          url: httpsUrl(a.alertURL) ?? "https://www.food.gov.uk/news-alerts/search/alerts",
+          published: String(a.created).slice(0, 10),
+          start: String(a.created).slice(0, 10),
+          end: null,
+          dateKind: "date",
+          status: "announced",
+          geo: { scope: "country", countries: ["GB"], nations, boroughs: [] },
+          facts: { kind, allergens: [...new Set(labels.flatMap((l) => fsaAllergen(l)))], allergenLabels: labels, products: (a.productDetails ?? []).slice(0, 4).map((p) => plain(p.productName, 120)), business: plain(a.reportingBusiness?.commonName, 100), updated: /-update-/i.test(a.notation) },
+        };
+      });
+    },
+  },
+
+  // Environment Agency flood warnings for England: only "Flood warning" and
+  // "Severe flood warning" (levels 2 and 1); flood alerts (3) are left out.
+  eaFloods: {
+    request: () => "https://environment.data.gov.uk/flood-monitoring/id/floods?min-severity=2",
+    accept: "application/json",
+    normalize(body, { sid }) {
+      const j = JSON.parse(body);
+      if (!Array.isArray(j?.items)) throw new Error("no items array");
+      return j.items
+        .filter((f) => f?.floodAreaID && [1, 2].includes(Number(f.severityLevel)))
+        .map((f) => ({
+          key: `${sid}:${f.floodAreaID}`,
+          sid,
+          nativeId: String(f.floodAreaID),
+          type: "disruption",
+          title: `${plain(f.severity, 40)}: ${plain(f.description, 160)}`,
+          excerpt: plain(f.message, 280),
+          url: `https://check-for-flooding.service.gov.uk/target-area/${encodeURIComponent(f.floodAreaID)}`,
+          published: f.timeRaised ? `${String(f.timeRaised).slice(0, 19)}Z` : null,
+          start: f.timeSeverityChanged ? `${String(f.timeSeverityChanged).slice(0, 19)}Z` : null,
+          end: null,
+          dateKind: "exact",
+          status: "active",
+          geo: { scope: "region", countries: ["GB"], nations: ["GB-ENG"], counties: plain(f.floodArea?.county, 160).split(/\s*,\s*/).filter(Boolean), boroughs: [] },
+          facts: { severity: plain(f.severity, 40), level: Number(f.severityLevel), area: plain(f.description, 160), county: plain(f.floodArea?.county, 160), eaArea: plain(f.eaAreaName, 60) },
+        }));
+    },
+  },
+
+  // Health Canada's recalls and safety alerts (one open-data file for all of
+  // Canada): food recalls from the CFIA and consumer product recalls only,
+  // updated in the last 45 days and not archived.
+  hcRecalls: {
+    request: () => "https://recalls-rappels.canada.ca/sites/default/files/opendata-donneesouvertes/HCRSAMOpenData.json",
+    accept: "application/json",
+    normalize(body, { sid, now, src }) {
+      const rows = JSON.parse(body);
+      if (!Array.isArray(rows)) throw new Error("not an array");
+      const since = ymd(now - src.windowDays * DAY);
+      return rows
+        .filter((r) => r?.NID && r.Title && String(r.Archived) === "0" && ["CFIA", "Consumer product safety"].includes(r.Organization) && String(r["Last updated"] ?? "") >= since)
+        .map((r) => {
+          const food = r.Organization === "CFIA";
+          const issue = plain(r.Issue, 120);
+          return {
+            key: `${sid}:${r.NID}`,
+            sid,
+            nativeId: String(r.NID),
+            type: "product_advisory",
+            title: plain(r.Title, 200),
+            excerpt: plain(`${r.Product ?? ""}. ${issue}.`, 280),
+            url: httpsUrl(r.URL) ?? "https://recalls-rappels.canada.ca/en",
+            published: String(r["Last updated"]).slice(0, 10),
+            start: String(r["Last updated"]).slice(0, 10),
+            end: null,
+            dateKind: "date",
+            status: "announced",
+            geo: { scope: "country", countries: ["CA"], boroughs: [] },
+            facts: { food, issue, product: plain(r.Product, 160), category: plain(r.Category, 60), recallClass: plain(r["Recall class"], 20), allergens: food ? Object.entries(ALLERGEN_WORDS).filter(([, re]) => re.test(issue)).map(([k]) => k) : [], kinds: food ? [] : productKinds(`${r.Title} ${r.Product}`) },
+          };
+        });
+    },
+  },
+
+  // Environment and Climate Change Canada weather warnings and watches, grouped
+  // per alert and province with the areas it covers.
+  ecccAlerts: {
+    request: () => "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&skipGeometry=true&limit=2000&properties=alert_code,alert_type,alert_name_en,feature_name_en,province,risk_colour_en,publication_datetime,event_end_datetime,status_en",
+    accept: "application/json, application/geo+json",
+    normalize(body, { sid }) {
+      const j = JSON.parse(body);
+      if (!Array.isArray(j?.features)) throw new Error("no features array");
+      const groups = new Map();
+      for (const f of j.features) {
+        const p = f?.properties;
+        if (!p || !CA_PROVINCES[p.province] || !["warning", "watch"].includes(p.alert_type) || /ended|cancel/i.test(p.status_en ?? "")) continue;
+        const k = `${p.alert_code}|${p.province}|${String(p.event_end_datetime ?? "").slice(0, 13)}`;
+        const g = groups.get(k) ?? { p, areas: new Set(), published: p.publication_datetime };
+        g.areas.add(plain(p.feature_name_en, 80));
+        if (String(p.publication_datetime) > String(g.published)) g.published = p.publication_datetime;
+        groups.set(k, g);
+      }
+      return [...groups.entries()].map(([k, { p, areas, published }]) => {
+        const list = [...areas].sort();
+        return {
+          key: `${sid}:${k}`,
+          sid,
+          nativeId: k,
+          type: "disruption",
+          title: `${plain(p.alert_name_en, 80).replace(/^./, (c) => c.toUpperCase())} in ${CA_PROVINCES[p.province]}`,
+          excerpt: `For ${list.slice(0, 8).join(", ")}${list.length > 8 ? ` and ${list.length - 8} more areas` : ""}.`,
+          url: "https://weather.gc.ca/warnings/index_e.html",
+          published: published ?? null,
+          start: published ?? null,
+          end: p.event_end_datetime ?? null,
+          dateKind: "exact",
+          status: "active",
+          geo: { scope: "province", countries: ["CA"], provinces: [p.province], boroughs: [] },
+          facts: { event: plain(p.alert_name_en, 80), alertType: p.alert_type, colour: plain(p.risk_colour_en, 20), areas: list.slice(0, 12).join(", "), areaCount: list.length },
+        };
+      });
     },
   },
 
@@ -628,6 +825,38 @@ export function parseCsvColumns(text) {
   return cols;
 }
 
+// What in a forecast a household plans around, in the NWS's own words.
+const NOTABLE = [
+  ["snow", /\bsnow|blizzard/i],
+  ["ice", /freezing rain|sleet|\bice\b|icy/i],
+  ["thunderstorms", /thunderstorm/i],
+  ["heavy rain", /heavy rain|rainfall amounts? (?:of )?(?:1|2|3)/i],
+  ["heat", /highs? (?:in the )?(?:upper 80s|90s|100s|around (?:9\d|1\d\d))|heat index/i],
+  ["hard cold", /lows? (?:in the )?(?:single digits|teens|around (?:zero|\d|1\d))\b|below zero|wind chill/i],
+  ["strong wind", /gusts? (?:up to|as high as|around) (?:4\d|5\d|6\d|7\d) mph|winds? (?:\d{2} to )?(?:3[5-9]|[4-9]\d) mph/i],
+];
+export const notableWeather = (text) => NOTABLE.filter(([, re]) => re.test(String(text ?? ""))).map(([k]) => k);
+// "Monday Night" in a forecast issued Sunday 5 pm → the Monday's date.
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+export function periodDate(name, issued) {
+  const iso = String(issued ?? "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const base = new Date(`${iso}T12:00:00Z`);
+  const n = String(name ?? "").toLowerCase();
+  if (/^(today|tonight|this )/.test(n)) return iso;
+  const wd = WEEKDAYS.findIndex((d) => n.startsWith(d));
+  if (wd < 0) return null;
+  const add = (wd - base.getUTCDay() + 7) % 7 || 7;
+  return new Date(base.getTime() + add * DAY).toISOString().slice(0, 10);
+}
+
+// FSA allergen labels → the allergen ids the watch list uses.
+const FSA_ALLERGENS = { gluten: "wheat", wheat: "wheat", milk: "milk", egg: "egg", eggs: "egg", peanut: "peanut", peanuts: "peanut", nuts: "treenut", "tree nuts": "treenut", almond: "treenut", soya: "soy", soy: "soy", sesame: "sesame", fish: "fish", crustaceans: "shellfish", molluscs: "shellfish" };
+const fsaAllergen = (label) => {
+  const l = String(label ?? "").toLowerCase().trim();
+  return FSA_ALLERGENS[l] ? [FSA_ALLERGENS[l]] : Object.entries(FSA_ALLERGENS).filter(([k]) => l.includes(k)).map(([, v]) => v).slice(0, 1);
+};
+
 // AirNow's categories, lowest first.
 export const AQ_LEVELS = ["Good", "Moderate", "Unhealthy for Sensitive Groups", "Unhealthy", "Very Unhealthy", "Hazardous"];
 // "11/01/26" → "2026-11-01".
@@ -737,6 +966,25 @@ export const SOURCES = [
     retention: "Alert type, times, areas and a 320-character excerpt, until the alert ends.",
   },
   {
+    id: "nws-nyc-forecast",
+    name: "Weather forecast: snow, ice, storms, heat and cold ahead",
+    publisher: "National Weather Service (NWS New York, Upton NY)",
+    domain: "services",
+    kind: "official_government",
+    adapter: "nwsForecast",
+    topics: ["weather"],
+    geography: "NWS forecast zones for the five boroughs",
+    cadence: "updated a few times a day",
+    pollMinutes: 120,
+    freshMinutes: 12 * 60,
+    absenceEnds: true,
+    maxEvents: 60,
+    terms: "https://www.weather.gov/disclaimer",
+    permittedUses: "US government work, public domain. Show and store; credit the NWS.",
+    attribution: "National Weather Service",
+    retention: "Zone, day, the forecast words and what in them is notable, until the day passes.",
+  },
+  {
     id: "nws-us",
     name: "Severe weather alerts by state (outside New York City)",
     publisher: "National Weather Service",
@@ -775,6 +1023,114 @@ export const SOURCES = [
     permittedUses: "Free MTA data feeds under the MTA developer terms: show with attribution, no endorsement implied.",
     attribution: "MTA",
     retention: "Lines, times, headline and a 280-character excerpt, while the alert is listed.",
+  },
+  {
+    id: "mta-bus",
+    name: "Bus service alerts",
+    publisher: "Metropolitan Transportation Authority (MTA New York City Transit and MTA Bus)",
+    domain: "services",
+    kind: "service_authority",
+    adapter: "gtfsAlerts",
+    endpoint: "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fbus-alerts.json",
+    routeRe: "^(B|BX|M|Q|S|BM|BXM|QM|SIM|X)\\d{1,3}[A-Z]?\\+?$",
+    topics: ["transit"],
+    geography: "By bus route, citywide (local, Select Bus Service and express)",
+    cadence: "real time; a full list of current and planned alerts",
+    pollMinutes: 25,
+    freshMinutes: 120,
+    absenceEnds: true,
+    maxEvents: 400,
+    terms: "https://www.mta.info/developers/terms-and-conditions",
+    permittedUses: "Free MTA data feeds under the MTA developer terms: show with attribution, no endorsement implied.",
+    attribution: "MTA",
+    retention: "Routes, times, headline and a 280-character excerpt, while the alert is listed.",
+  },
+  {
+    id: "mta-lirr",
+    name: "Long Island Rail Road service alerts",
+    publisher: "MTA Long Island Rail Road",
+    domain: "services",
+    kind: "service_authority",
+    adapter: "gtfsAlerts",
+    endpoint: "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Flirr-alerts.json",
+    routeRe: "^\\d{1,2}$",
+    routePrefix: "LIRR:",
+    alertsUrl: "https://www.mta.info/alerts/lirr",
+    topics: ["transit"],
+    geography: "By LIRR branch",
+    cadence: "real time; a full list of current and planned alerts",
+    pollMinutes: 25,
+    freshMinutes: 120,
+    absenceEnds: true,
+    maxEvents: 120,
+    terms: "https://www.mta.info/developers/terms-and-conditions",
+    permittedUses: "Free MTA data feeds under the MTA developer terms: show with attribution, no endorsement implied.",
+    attribution: "MTA",
+    retention: "Branches, times, headline and a 280-character excerpt, while the alert is listed.",
+  },
+  {
+    id: "mta-mnr",
+    name: "Metro-North Railroad service alerts",
+    publisher: "MTA Metro-North Railroad",
+    domain: "services",
+    kind: "service_authority",
+    adapter: "gtfsAlerts",
+    endpoint: "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fmnr-alerts.json",
+    routeRe: "^[A-Za-z0-9]{1,12}$",
+    routePrefix: "MNR:",
+    alertsUrl: "https://www.mta.info/alerts/metro-north",
+    topics: ["transit"],
+    geography: "By Metro-North line (east of the Hudson)",
+    cadence: "real time; a full list of current and planned alerts",
+    pollMinutes: 25,
+    freshMinutes: 120,
+    absenceEnds: true,
+    maxEvents: 120,
+    terms: "https://www.mta.info/developers/terms-and-conditions",
+    permittedUses: "Free MTA data feeds under the MTA developer terms: show with attribution, no endorsement implied.",
+    attribution: "MTA",
+    retention: "Lines, times, headline and a 280-character excerpt, while the alert is listed.",
+  },
+  {
+    id: "airnow-aq",
+    name: "Air quality forecasts and readings",
+    publisher: "U.S. EPA AirNow, with state and local air agencies (NYS DEC for New York City)",
+    domain: "services",
+    kind: "official_government",
+    adapter: "airnow",
+    localAreas: ["New York City Region|NY"],
+    topics: ["air", "health"],
+    geography: "AirNow reporting areas: New York City in full; elsewhere only days at Unhealthy for Sensitive Groups or worse, by state",
+    cadence: "readings hourly; forecasts once or twice a day",
+    pollMinutes: 55,
+    freshMinutes: 6 * 60,
+    absenceEnds: true,
+    maxEvents: 400,
+    maxBytes: 6_000_000,
+    terms: "https://www.airnow.gov/about-the-data/",
+    permittedUses: "US government data, public domain. Readings are preliminary and unvalidated; show them as such and credit AirNow and the local agency.",
+    attribution: "AirNow (EPA) and the reporting agency",
+    retention: "Area, date, category, AQI and main pollutant, while the forecast or reading is current.",
+  },
+  {
+    id: "fda-food",
+    name: "Food recalls (FDA), last 60 days",
+    publisher: "U.S. Food and Drug Administration, via openFDA",
+    domain: "things",
+    kind: "official_government",
+    adapter: "openfda",
+    windowDays: 60,
+    limit: 200,
+    maxEvents: 250,
+    topics: ["recalls", "food", "allergies"],
+    geography: "United States; each recall's distribution states as the FDA lists them",
+    cadence: "weekly enforcement reports, often a few weeks after a recall starts",
+    pollMinutes: 720,
+    freshMinutes: 10 * 1440,
+    terms: "https://open.fda.gov/terms/",
+    permittedUses: "openFDA data are public domain (CC0). Keyless use is limited to 1,000 requests a day; we make about two.",
+    attribution: "U.S. FDA (openFDA)",
+    retention: "Recall number, product, reason, class, distribution states and dates, for 60 days.",
   },
   {
     id: "nyc-permits",
@@ -964,9 +1320,96 @@ export const SOURCES = [
     attribution: "U.S. Consumer Product Safety Commission",
     retention: "Recall title, products, hazard, remedy and a 280-character excerpt, for 60 days.",
   },
-].map((s) => ({ language: "en", timezone: TZ, credentials: "none (public, keyless)", owner: "JustVisualNews maintainers", onboarding: "active", status: "active", ...s }));
+  {
+    id: "fsa-alerts",
+    name: "UK food alerts: allergy alerts and recalls",
+    publisher: "Food Standards Agency (UK)",
+    domain: "things",
+    kind: "official_government",
+    adapter: "fsaAlerts",
+    limit: 100,
+    windowDays: 60,
+    maxEvents: 120,
+    country: "GB",
+    topics: ["recalls", "food", "allergies"],
+    geography: "England, Wales and Northern Ireland (and Scotland where an alert lists it), by nation",
+    cadence: "as issued, several a week",
+    pollMinutes: 360,
+    freshMinutes: 3 * 1440,
+    timezone: "Europe/London",
+    terms: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    permittedUses: "Open Government Licence v3.0: reuse freely with the attribution \"Contains public sector information licensed under the Open Government Licence v3.0\".",
+    attribution: "Food Standards Agency (OGL v3.0)",
+    retention: "Alert title, products, allergens and nations, for 60 days.",
+  },
+  {
+    id: "ea-floods",
+    name: "England flood warnings",
+    publisher: "Environment Agency (England)",
+    domain: "services",
+    kind: "official_government",
+    adapter: "eaFloods",
+    absenceEnds: true,
+    maxEvents: 200,
+    country: "GB",
+    topics: ["weather", "safety"],
+    geography: "England only; flood warning areas, with their counties",
+    cadence: "updated every 15 minutes",
+    pollMinutes: 25,
+    freshMinutes: 120,
+    timezone: "Europe/London",
+    terms: "https://environment.data.gov.uk/flood-monitoring/doc/reference",
+    permittedUses: "Open Government Licence v3.0, with the attribution \"This uses Environment Agency flood and river level data from the real-time data API (Beta)\".",
+    attribution: "Environment Agency (OGL v3.0)",
+    retention: "Warning area, severity, counties and a 280-character excerpt, while the warning is in force.",
+  },
+  {
+    id: "hc-recalls",
+    name: "Canada recalls: food (CFIA) and consumer products",
+    publisher: "Health Canada and the Canadian Food Inspection Agency",
+    domain: "things",
+    kind: "official_government",
+    adapter: "hcRecalls",
+    windowDays: 45,
+    maxEvents: 200,
+    maxBytes: 25_000_000,
+    country: "CA",
+    topics: ["recalls", "food", "allergies"],
+    geography: "Canada (recalls apply nationally unless the notice says otherwise)",
+    cadence: "daily open-data file",
+    pollMinutes: 720,
+    freshMinutes: 3 * 1440,
+    timezone: "America/Toronto",
+    terms: "https://open.canada.ca/en/open-government-licence-canada",
+    permittedUses: "Open Government Licence – Canada: reuse freely with attribution.",
+    attribution: "Health Canada (Open Government Licence – Canada)",
+    retention: "Recall title, product, issue and class, for 45 days.",
+  },
+  {
+    id: "eccc-alerts",
+    name: "Canada weather warnings and watches",
+    publisher: "Environment and Climate Change Canada (MSC GeoMet)",
+    domain: "services",
+    kind: "official_government",
+    adapter: "ecccAlerts",
+    absenceEnds: true,
+    maxEvents: 300,
+    maxBytes: 10_000_000,
+    country: "CA",
+    topics: ["weather", "safety"],
+    geography: "By province or territory, with the forecast regions listed",
+    cadence: "as issued; the active list is replaced on every check",
+    pollMinutes: 25,
+    freshMinutes: 120,
+    timezone: "America/Toronto",
+    terms: "https://eccc-msc.github.io/open-data/licence/readme_en/",
+    permittedUses: "ECCC Data Servers End-use Licence (open, free, attribution required).",
+    attribution: "Environment and Climate Change Canada",
+    retention: "Alert name, province, regions and times, while the alert is in force.",
+  },
+].map((s) => ({ language: "en", credentials: "none (public, keyless)", owner: "JustVisualNews maintainers", onboarding: "active", status: "active", timezone: TZ, ...s }));
 
-export const allowHosts = () => new Set(["www.saferproducts.gov", "api.weather.gov", "api-endpoint.mta.info", "data.cityofnewyork.us", "data.ny.gov", "fred.stlouisfed.org"]);
+export const allowHosts = () => new Set(["www.saferproducts.gov", "api.weather.gov", "api-endpoint.mta.info", "data.cityofnewyork.us", "data.ny.gov", "fred.stlouisfed.org", "files.airnowtech.org", "api.fda.gov", "data.food.gov.uk", "environment.data.gov.uk", "recalls-rappels.canada.ca", "api.weather.gc.ca"]);
 
 // ------------------------------------------------------------------ validation
 

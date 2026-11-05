@@ -14,10 +14,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # TEMPORARY probe of candidate family-feed sources (removed before merge).
-      - name: Probe candidate family sources
-        continue-on-error: true
-        run: node scripts/family-probe.mjs
       # Shows which feeds are reachable and how many pictures each gives.
       # Informational only: a dead feed shouldn't block a merge.
       - name: Live feed check

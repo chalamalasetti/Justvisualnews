@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { writeFamily, ingestSource, SOURCES, localToIso, plain, validate, lease } from "../scripts/family.mjs";
+import { writeFamily, ingestSource, SOURCES, localToIso, plain, validate, lease, allowHosts } from "../scripts/family.mjs";
 import { mergeSource, materialHash } from "../scripts/family-change.mjs";
 import { safeFetch, checkDestination, privateAddress, retryDelay } from "../scripts/safe-fetch.mjs";
 import * as F from "../public/family-lib.js";
@@ -448,8 +448,9 @@ test("no ZIP: a state gives a state edition, a country outside the US says not c
   assert.equal(F.value(watchOf({ state: "OH" }), "country"), "US");
   assert.equal(F.editionOf(watchOf({ country: "US" })).kind, "national");
   const ca = watchOf({ state: "CA", country: "CA" });
-  assert.equal(F.editionOf(ca).kind, "unsupported");
+  assert.equal(F.editionOf(ca).kind, "country");
   assert.equal(F.value(ca, "state"), "unknown");
+  assert.equal(F.editionOf(watchOf({ state: "CA", country: "JP" })).kind, "unsupported");
   // A state replaces a ZIP; New York State still asks about the city.
   const ny = watchOf({ zip: "77002", state: "NY" });
   assert.equal(F.value(ny, "zip"), "unknown");
@@ -484,4 +485,158 @@ test("a New York City driver sees the New York-area gas price only", async () =>
   const data = await fixtureData();
   const res = F.evaluate({ data, watch: watchOf({ ...BK, plans: ["drive"] }), now: NOW });
   assert.deepEqual(res.insights.filter((i) => i.rule === "prices@1").map((i) => i.sid), ["bls-nyc-gas"]);
+});
+
+// ------------------------------------------------------------------ more sources (2026-11)
+
+const rules = (res, rule) => res.insights.filter((i) => i.rule === rule);
+
+test("buses, LIRR and Metro-North: alerts match only the routes and lines the reader chose", async () => {
+  const data = await fixtureData();
+  assert.deepEqual(data.events["mta-bus"].map((e) => e.geo.routes).sort(), [["B62"], ["M12"], ["M15", "M15+"]]);
+  assert.deepEqual(data.events["mta-lirr"].find((e) => e.nativeId.includes("planned")).geo.routes, ["LIRR:12", "LIRR:2"]);
+  assert.deepEqual(data.events["mta-mnr"].map((e) => e.geo.routes), [["MNR:1"], ["MNR:wassaic"]]);
+  // Route codes are checked like a ZIP: a code, never free text.
+  assert.equal(F.busCode(" b62 "), "B62");
+  assert.equal(F.busCode("M15 SBS"), "M15+");
+  assert.equal(F.busCode("my name is Ann"), null);
+  assert.throws(() => watchOf({ buses: ["hello"] }));
+  assert.throws(() => watchOf({ buses: ["B1", "B2", "B3", "B4", "B6", "B8", "B9", "B11", "B12"] }));
+  const w = watchOf({ ...BK, buses: ["b62"], rail: ["MNR:1"] });
+  assert.deepEqual(F.value(w, "buses"), ["B62"]);
+  const t = rules(F.evaluate({ data, watch: w, now: NOW }), "transit@1");
+  assert.deepEqual(t.map((i) => i.sid).sort(), ["mta-bus", "mta-mnr"]);
+  assert.ok(t.every((i) => i.applicability === "confirmed_match"));
+  assert.match(t.find((i) => i.sid === "mta-mnr").match.text, /Metro-North Hudson Line/);
+  assert.match(t.find((i) => i.sid === "mta-bus").match.text, /the B62 bus/);
+  // Someone who gave only subway lines is asked about buses, not told "not on your lines".
+  const sub = F.evaluate({ data, watch: watchOf({ ...BK, lines: ["F"] }), now: NOW });
+  assert.equal(sub.all.filter((i) => i.sid === "mta-bus").every((i) => i.applicability === "insufficient_information"), true);
+});
+
+test("NWS forecast: only notable periods in the next three days, for the reader's zone", async () => {
+  const data = await fixtureData();
+  const evs = data.events["nws-nyc-forecast"];
+  assert.deepEqual(evs.map((e) => `${e.geo.zones[0]} ${e.start} ${e.facts.notable.join("+")}`).sort(), ["NYZ072 2026-11-01 snow", "NYZ072 2026-11-01 snow+strong wind", "NYZ075 2026-11-01 thunderstorms"]);
+  const bk = rules(F.evaluate({ data, watch: watchOf(BK), now: NOW }), "forecast@1");
+  assert.equal(bk.length, 1);
+  assert.equal(bk[0].destination, "plan");
+  assert.match(bk[0].fact.text, /Brooklyn, Sunday: FIXTURE Showers and thunderstorms/);
+  assert.equal(rules(F.evaluate({ data, watch: watchOf({ city: "nyc", borough: "MN" }), now: NOW }), "forecast@1").length, 2);
+});
+
+test("air quality: New York City in full, elsewhere only bad days in the reader's state", async () => {
+  const data = await fixtureData();
+  const evs = data.events["airnow-aq"];
+  assert.ok(evs.every((e) => e.facts.level >= 2 || e.geo.area === "New York City Region"));
+  assert.ok(!evs.some((e) => /Aberdeen|Somewhere|Long Island/.test(e.geo.area)));
+  // A Brooklyn household with a young child: the Sunday USG forecast is an Act item.
+  const kid = rules(F.evaluate({ data, watch: watchOf({ ...BK, ages: ["0-4"] }), now: NOW }), "air@1");
+  assert.equal(kid.length, 1);
+  assert.equal(kid[0].applicability, "confirmed_match");
+  assert.equal(kid[0].destination, "act");
+  assert.match(kid[0].fact.text, /unhealthy for sensitive groups air for New York City Region on Sun, Nov 1 \(AQI 104, mostly PM2\.5\); it's an air quality action day/);
+  assert.equal(rules(F.evaluate({ data, watch: watchOf(BK), now: NOW }), "air@1")[0].destination, "plan");
+  // Fresno is "may apply" for a California ZIP, and nothing for Texas.
+  const ca = rules(F.evaluate({ data, watch: watchOf({ zip: "93721" }), now: NOW }), "air@1");
+  assert.equal(ca.length, 1);
+  assert.equal(ca[0].applicability, "possible_match");
+  assert.equal(rules(F.evaluate({ data, watch: watchOf({ zip: "77002" }), now: NOW }), "air@1").length, 0);
+});
+
+test("FDA food recalls: by distribution state, allergies, ages and class; ended recalls drop out", async () => {
+  const data = await fixtureData();
+  const peanut = data.events["fda-food"].find((e) => e.nativeId === "F-0101-2027");
+  assert.deepEqual(peanut.geo.states, ["CT", "NJ", "NY", "PA"]);
+  assert.deepEqual(peanut.facts.allergens, ["peanut"]);
+  assert.equal(data.events["fda-food"].find((e) => e.nativeId === "F-0102-2027").geo.nationwide, true);
+  const w = watchOf({ ...BK, allergens: ["peanut"], ages: ["0-4"] });
+  const f = rules(F.evaluate({ data, watch: w, now: NOW }), "food@1");
+  const by = Object.fromEntries(f.map((i) => [i.eventKey.split(":")[1], i]));
+  assert.equal(by["F-0101-2027"].destination, "act"); // Class I, peanut, sold in New York
+  assert.match(by["F-0101-2027"].match.text, /distributed in New York, and it's about peanuts/);
+  assert.equal(by["F-0102-2027"].destination, "watch"); // Class I, nationwide
+  assert.match(by["F-0103-2027"].match.text, /baby or toddler food/);
+  assert.equal(by["H-0015-2027"], undefined); // Texas only
+  assert.equal(by["F-0090-2027"], undefined); // terminated
+  // Allergen recall elsewhere doesn't reach a Texas household without that allergy.
+  const tx = rules(F.evaluate({ data, watch: watchOf({ zip: "77002", allergens: ["none"] }), now: NOW }), "food@1");
+  assert.deepEqual(tx.map((i) => i.eventKey.split(":")[1]).sort(), ["F-0102-2027"]);
+});
+
+test("distribution text: states, nationwide and the tricky names", async () => {
+  const { statesIn, allergensIn } = await import("../scripts/family.mjs");
+  assert.deepEqual(statesIn("Distributed in NY, NJ, and Pennsylvania"), { nationwide: false, states: ["NJ", "NY", "PA"] });
+  assert.equal(statesIn("Product was distributed nationwide.").nationwide, true);
+  assert.deepEqual(statesIn("IN, OH, MI and West Virginia").states, ["IN", "MI", "OH", "WV"]);
+  assert.deepEqual(statesIn("Washington, DC and Maryland").states, ["DC", "MD"]);
+  assert.deepEqual(statesIn("Distributed to retail stores in Arkansas").states, ["AR"]);
+  assert.deepEqual(allergensIn("Undeclared milk and wheat"), ["milk", "wheat"]);
+  assert.deepEqual(allergensIn("Listeria monocytogenes"), []);
+});
+
+test("grocery prices: BLS US averages, never a store price; budget watchers see them", async () => {
+  const data = await fixtureData();
+  const evs = data.events["bls-us-groceries"];
+  assert.equal(evs.length, 6);
+  const eggs = evs.find((e) => e.facts.item === "eggs");
+  assert.equal(eggs.facts.value, "2.64");
+  assert.equal(eggs.facts.yoyPct, "-24.4");
+  // Bananas' latest month is missing ("."), so the latest real value is used.
+  assert.equal(evs.find((e) => e.facts.item === "bananas").facts.date, "2026-08-01");
+  const g = rules(F.evaluate({ data, watch: watchOf({ zip: "77002", plans: ["budget"] }), now: NOW }), "groceries@1");
+  assert.equal(g.length, 6);
+  assert.equal(g.find((i) => i.fact.text.startsWith("Eggs")).destination, "watch");
+  assert.match(g.find((i) => i.fact.text.startsWith("Eggs")).fact.text, /\$2\.64 on average in US cities in September 2026, 24\.4% lower than a year before/);
+  assert.equal(rules(F.evaluate({ data, watch: watchOf({ country: "GB" }), now: NOW }), "groceries@1").length, 0);
+});
+
+test("UK edition: FSA alerts by allergy and nation, England flood warnings, no US rules", async () => {
+  const data = await fixtureData();
+  const fsa = data.events["fsa-alerts"];
+  assert.equal(fsa.length, 3); // the update replaces its alert; the 2018 alert is too old
+  assert.ok(fsa.find((e) => e.nativeId === "FSA-AA-50-2026").title.startsWith("Update 1"));
+  const w = watchOf({ country: "GB", nation: "GB-ENG", allergens: ["wheat"], products: ["heaters"], plans: ["budget"] });
+  const res = F.evaluate({ data, watch: w, now: NOW });
+  assert.equal(res.coverage.edition.kind, "country");
+  assert.ok(res.insights.every((i) => ["food-uk@1", "floods-uk@1"].includes(i.rule)));
+  const food = rules(res, "food-uk@1");
+  assert.deepEqual(food.map((i) => `${i.eventKey.split(":")[1]} ${i.destination}`).sort(), ["FSA-AA-50-2026 act", "FSA-PRIN-60-2026 watch"]);
+  const floods = rules(res, "floods-uk@1");
+  assert.equal(floods.length, 2); // the flood alert level is left out at ingestion
+  assert.equal(floods.find((i) => /severe/i.test(i.fact.text)).destination, "act");
+  // Scotland: no England flood warnings, and the Northern Ireland/England-only alerts are filtered by nation.
+  const sc = F.evaluate({ data, watch: watchOf({ country: "GB", nation: "GB-SCT", allergens: ["milk"] }), now: NOW });
+  assert.equal(rules(sc, "floods-uk@1").length, 0);
+  assert.equal(rules(sc, "food-uk@1").filter((i) => i.matched.includes("allergens")).length, 0);
+  assert.ok(F.verifyNarrative(F.narrative(res), data, w).ok);
+  assert.equal(F.FIELDS.nation.when(w), true);
+  assert.equal(F.FIELDS.province.when(w), false);
+});
+
+test("Canada edition: recalls by allergy, class and product kind; warnings by province", async () => {
+  const data = await fixtureData();
+  assert.deepEqual(data.events["hc-recalls"].map((e) => e.nativeId).sort(), ["82892", "82900", "82901"]);
+  assert.deepEqual(data.events["eccc-alerts"].map((e) => e.geo.provinces[0]).sort(), ["AB", "ON"]);
+  assert.match(data.events["eccc-alerts"].find((e) => e.geo.provinces[0] === "AB").facts.areas, /Jasper National Park, Yellowhead/);
+  const w = watchOf({ country: "CA", province: "AB", allergens: ["egg"], products: ["heaters"] });
+  const res = F.evaluate({ data, watch: w, now: NOW });
+  const rc = rules(res, "recalls-ca@1");
+  assert.deepEqual(rc.map((i) => `${i.eventKey.split(":")[1]} ${i.destination}`).sort(), ["82892 act", "82900 watch", "82901 watch"]);
+  const wx = rules(res, "weather-ca@1");
+  assert.equal(wx.length, 1);
+  assert.match(wx[0].fact.text, /snowfall warning/);
+  // Switching country clears the province.
+  assert.equal(F.value(F.setField(w, "country", "GB", { now: NOW }), "province"), "unknown");
+  // A US reader never sees Canadian or UK items, and their failures don't mark US coverage partial.
+  const us = F.evaluate({ data, watch: watchOf(BK), now: NOW });
+  assert.ok(us.insights.every((i) => !["hc-recalls", "eccc-alerts", "fsa-alerts", "ea-floods"].includes(i.sid)));
+  const broken = { ...data, sources: data.sources.map((s) => (s.id === "ea-floods" ? { ...s, health: { ...s.health, state: "degraded", failures: 3, lastSuccess: "2026-01-01T00:00:00Z" } } : s)) };
+  assert.equal(F.coverage(broken, watchOf(BK), NOW).partial, false);
+  assert.equal(F.coverage(broken, watchOf({ country: "GB" }), NOW).partial, true);
+});
+
+test("new sources are on the host allowlist and none needs a key", () => {
+  for (const s of SOURCES) assert.equal(s.credentials, "none (public, keyless)", s.id);
+  for (const h of ["files.airnowtech.org", "api.fda.gov", "data.food.gov.uk", "environment.data.gov.uk", "recalls-rappels.canada.ca", "api.weather.gc.ca"]) assert.ok(allowHosts().has(h), h);
 });
