@@ -5,6 +5,7 @@
 import { sky, clock, windows, clothing, umbrella, driving, thermostat, dosAndDonts, versusYesterday, peakUv, aqiLevel, comfort } from "./local-advice.js";
 import { newsCard } from "./news-card.js";
 import { loadPlaces, savePlaces, addPlace, placeId, suggestTag } from "./places-lib.js";
+import { DEFAULT_LOCAL } from "./spotlight-lib.js";
 
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => {
@@ -317,9 +318,31 @@ function newsBlock(r) {
 
 // --- Page ------------------------------------------------------------------
 
+// True while we're showing the New York City default to a reader with no zip yet.
+let showingDefault = false;
+
+function defaultNote() {
+  const input = el("input", { inputMode: "numeric", autocomplete: "postal-code", pattern: "\\d{5}", maxLength: 5, placeholder: "Your zip", ariaLabel: "US zip code", required: true });
+  const form = el("form", { className: "lc-zipform" }, [input, el("button", { className: "chip on", type: "submit", textContent: "Show my town" })]);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (/^\d{5}$/.test(input.value.trim())) load(input.value.trim());
+    else {
+      input.setCustomValidity("Enter a 5-digit zip code");
+      form.reportValidity();
+    }
+  });
+  input.addEventListener("input", () => input.setCustomValidity(""));
+  return el("div", { className: "lc-default" }, [
+    el("p", {}, [el("b", { textContent: "🗽 Showing New York City." }), " Enter your own zip to see your town. It stays on this device."]),
+    form,
+  ]);
+}
+
 function render(r) {
   const w = r.weather;
   const parts = [];
+  if (showingDefault) parts.push(defaultNote());
   if (w) {
     parts.push(
       hero(r),
@@ -330,7 +353,7 @@ function render(r) {
       dosBlock(r),
     );
     const c = w.current ?? {};
-    store("localCard", JSON.stringify({ zip: r.place.zip, city: r.place.city, lat: +r.place.lat, lon: +r.place.lon, temp: Math.round(c.temperature_2m), icon: sky(c.weather_code, c.is_day).icon }));
+    if (!showingDefault) store("localCard", JSON.stringify({ zip: r.place.zip, city: r.place.city, lat: +r.place.lat, lon: +r.place.lon, temp: Math.round(c.temperature_2m), icon: sky(c.weather_code, c.is_day).icon }));
   } else {
     parts.push(el("p", { className: "empty", textContent: `Weather for ${r.place.city} isn't loading right now. News is below.` }));
   }
@@ -347,9 +370,10 @@ function render(r) {
 }
 
 let loading = 0;
-async function load(zip) {
+async function load(zip, { fallback = false } = {}) {
   const mine = ++loading;
-  $("zip").value = zip;
+  showingDefault = fallback;
+  $("zip").value = fallback ? "" : zip;
   $("setup").hidden = true;
   $("report").replaceChildren(el("div", { className: "lc-loading" }, [el("div", { className: "skeleton" }), el("div", { className: "skeleton" }), el("div", { className: "skeleton" })]));
   try {
@@ -357,10 +381,12 @@ async function load(zip) {
     const body = await res.json();
     if (mine !== loading) return;
     if (!res.ok) throw new Error(body.error || "Something went wrong");
-    store("zip", zip);
-    const url = new URL(location.href);
-    url.searchParams.set("zip", zip);
-    history.replaceState(null, "", url);
+    if (!fallback) {
+      store("zip", zip);
+      const url = new URL(location.href);
+      url.searchParams.set("zip", zip);
+      history.replaceState(null, "", url);
+    }
     render(body);
   } catch (e) {
     if (mine !== loading) return;
@@ -392,8 +418,7 @@ $("captionToggle").onclick = () => setCaptions(!document.body.classList.contains
 setCaptions(store("headlines") !== "0");
 
 const start = new URLSearchParams(location.search).get("zip") || store("zip");
+// No zip yet: show New York City straight away instead of an empty page.
+// Nothing is saved until the reader types their own zip.
 if (start && /^\d{5}$/.test(start)) load(start);
-else {
-  $("setup").hidden = false;
-  $("setupZip").focus();
-}
+else load(DEFAULT_LOCAL.zip, { fallback: true });
