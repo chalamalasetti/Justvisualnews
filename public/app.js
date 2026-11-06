@@ -60,6 +60,7 @@ try {
   if (local?.city) {
     const card = document.getElementById("localCard");
     card.querySelector(".f-ico").textContent = local.icon || "📍";
+    card.querySelector(".f-txt b").dataset.name = "Local";
     card.querySelector(".f-txt b").textContent = Number.isFinite(local.temp) ? `${local.temp}° ${local.city}` : local.city;
     card.querySelector(".f-txt b").removeAttribute("data-i18n");
     card.querySelector(".f-new")?.remove();
