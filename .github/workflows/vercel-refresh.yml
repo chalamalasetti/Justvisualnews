@@ -1,29 +1,33 @@
 name: Refresh news on Vercel
 
-# Vercel rebuilds on every push to main by itself. This adds a fresh build
-# every 30 minutes so the pictures stay current, by calling a Vercel deploy hook.
-# Set the hook URL as the repo secret VERCEL_DEPLOY_HOOK (see README).
-
+# Twice an hour, away from the busy top of the hour. GitHub schedules are best-effort.
+# Vercel builds fetch the feeds; success requires newer news on the production alias.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-news-refresh
+  cancel-in-progress: false
 
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Trigger Vercel deploy hook
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Trigger deployment and verify fresh production news
         env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$HOOK" ]; then
-            echo "::notice::VERCEL_DEPLOY_HOOK secret is not set yet; skipping."
-            exit 0
-          fi
-          curl -fsS -X POST "$HOOK"
-      # Backup for briefing-push.yml: also send any morning notifications that are due.
-      # Sends are deduplicated per reader per day, so running both is harmless.
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: node scripts/refresh-vercel.mjs
+      # Backup for briefing-push.yml; sends are deduplicated per reader per day.
       - name: Send due briefing notifications
         continue-on-error: true
-        run: curl -fsS "https://justvisualnews.vercel.app/api/push?send=1"
+        run: curl --connect-timeout 10 --max-time 60 -fsS "https://justvisualnews.vercel.app/api/push?send=1"
