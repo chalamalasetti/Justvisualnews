@@ -1,0 +1,28 @@
+name: Reader feedback inbox
+
+# Once a day, moves the anonymous notes readers typed into the "Ask the news" chat
+# into one GitHub issue labelled "reader-feedback", for the daily review
+# (docs/feedback-loop.md). Signs in to the site with GitHub's OpenID Connect token:
+# no secret to set up. Uses about a minute of Actions time a day.
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/feedback-inbox.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

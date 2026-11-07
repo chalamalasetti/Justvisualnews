@@ -3,11 +3,17 @@
 // to its outlet. Answers come from chat-lib.js over the site's own data, so it is
 // free to run and never makes things up.
 
-import { buildIndex, reply, replyAbout } from "./chat-lib.js";
+import { buildIndex, reply, replyAbout, FEEDBACK_CHIPS, FEEDBACK_START } from "./chat-lib.js";
+import { checkFeedback, MAX_FEEDBACK } from "./feedback-lib.js";
 
 const TEASED = "chatTeased";
 let index = null;
 let loading = null;
+// While set, the next message typed is a feedback note of this kind.
+let noteKind = null;
+// A note the reader already typed in full, waiting for its kind.
+let draft = null;
+const CANCEL = "✖️ Never mind";
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -48,7 +54,7 @@ const panel = el("section", { className: "chat-panel", id: "chatPanel", ariaLabe
   log,
   chips,
   form,
-  el("p", { className: "chat-foot", textContent: "Searches today's stories on this site and links every answer to its outlet. Not an AI, so it won't guess." }),
+  el("p", { className: "chat-foot", textContent: "Searches today's stories on this site and links every answer to its outlet. Not an AI, so it won't guess. Feedback is anonymous." }),
 ]);
 
 function bubble(who, children) {
@@ -108,15 +114,68 @@ async function respond(make) {
   await new Promise((r) => setTimeout(r, 380));
   const out = make(index);
   typing.remove();
+  draft = out.note ?? null;
   // Chips first: they change the log's height, which the scroll position depends on.
   showChips(out.chips);
   bubble("bot", [el("p", { textContent: out.text }), ...out.cards.map(cardNode)]);
 }
 
+function say(text, chipList = []) {
+  showChips(chipList);
+  bubble("bot", [el("p", { textContent: text })]);
+}
+
+function startNote(kind) {
+  noteKind = kind;
+  input.maxLength = MAX_FEEDBACK;
+  input.placeholder = "Type your feedback…";
+  if (draft) {
+    const text = draft;
+    draft = null;
+    return sendNote(text);
+  }
+  say("got it ✍️ tell me in a line or two. It's anonymous, so please leave out names, emails, phone numbers or anything personal.", [CANCEL]);
+  if (matchMedia("(pointer: fine)").matches) input.focus();
+}
+
+function endNote() {
+  noteKind = null;
+  input.maxLength = 120;
+  input.placeholder = "Ask about a place, person or topic…";
+}
+
+async function sendNote(text) {
+  const checked = checkFeedback(text);
+  if (!checked.ok) {
+    if (checked.reason === "short") return say("can you say a bit more? 🙏", [CANCEL]);
+    return say(`that looks like it has ${checked.found[0]} in it 🙈 I can't keep personal details, so try again without it?`, [CANCEL]);
+  }
+  const kind = noteKind;
+  endNote();
+  let status = 0;
+  try {
+    const res = await fetch("api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ area: "chat", kind, text: checked.text, page: location.pathname }) });
+    status = res.ok ? ((await res.json()).enabled === false ? 0 : 200) : res.status;
+  } catch {}
+  if (status === 200) return say("thank you 🫶 sent, anonymously. Notes are read every day and the good ideas get built.", ["🔥 What's the biggest story?", FEEDBACK_START]);
+  if (status === 422) return say("that looks like it has personal details in it 🙈 so I didn't keep it. Try again without them?", Object.keys(FEEDBACK_CHIPS));
+  if (status === 429) return say("you've sent a lot of feedback today, thank you! 🙏 try again tomorrow.", SUGGESTED);
+  say("hmm, that didn't send 😕 try again in a bit?", [FEEDBACK_START]);
+}
+
+const SUGGESTED = ["🔥 What's the biggest story?", "🌱 Good news only", "🎲 Surprise me", "💬 Give me a conversation starter", FEEDBACK_START];
+
 function ask(text) {
   const q = text.trim();
   if (!q) return;
   bubble("me", [el("p", { textContent: q })]);
+  if (q === CANCEL) {
+    endNote();
+    draft = null;
+    return say("no worries 👍 ask me anything about today's news.", SUGGESTED);
+  }
+  if (FEEDBACK_CHIPS[q]) return startNote(FEEDBACK_CHIPS[q]);
+  if (noteKind) return sendNote(q);
   respond((idx) => reply(q, idx));
 }
 
@@ -129,7 +188,7 @@ function open(state = true) {
     loadIndex();
     if (!log.childNodes.length) {
       bubble("bot", [el("p", { textContent: "hey 👋 I know everything in today's news on this site. Ask me about anything, or tap one of these:" })]);
-      showChips(["🔥 What's the biggest story?", "🌱 Good news only", "🎲 Surprise me", "💬 Give me a conversation starter"]);
+      showChips(SUGGESTED);
     }
     if (matchMedia("(pointer: fine)").matches) input.focus();
   } else fab.focus();
