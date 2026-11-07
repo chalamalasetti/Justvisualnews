@@ -2,7 +2,7 @@
 // Writes public/data/health.json: for EVERY condition in public/health-lib.js,
 // a short "about" from MedlinePlus, the newest research reviews and trials from
 // PubMed, studies recruiting volunteers from ClinicalTrials.gov, and health news
-// and safety alerts from the NIH, FDA, CDC and WHO matched to each condition.
+// and safety alerts from the FDA, CDC and WHO matched to each condition.
 //
 // Privacy: this file is the same for everyone. No reader's conditions are ever
 // sent here or to the sources; the reader's browser picks out what it follows.
@@ -32,7 +32,6 @@ export const ABOUT_EVERY = 7 * DAY;
 export const NEWS_DAYS = 60;
 
 export const FEEDS = [
-  { id: "nih-news", publisher: "National Institutes of Health (NIH)", name: "NIH news releases", kind: "research", url: "https://www.nih.gov/news-releases/feed.xml" },
   { id: "fda-press", publisher: "US Food and Drug Administration (FDA)", name: "FDA press announcements", kind: "news", url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml" },
   { id: "fda-medwatch", publisher: "US Food and Drug Administration (FDA)", name: "FDA MedWatch safety alerts", kind: "safety", url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/medwatch/rss.xml" },
   { id: "fda-recalls", publisher: "US Food and Drug Administration (FDA)", name: "FDA recalls", kind: "safety", url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml" },
@@ -72,13 +71,16 @@ export function parseFeed(xml, feed, { now = Date.now() } = {}) {
   const items = asArray(doc?.rss?.channel?.item ?? doc?.feed?.entry);
   const out = [];
   for (const it of items) {
-    const link = safeUrl(typeof it.link === "object" ? it.link?.["@href"] ?? txt(it.link) : txt(it.link));
+    // Some agency feeds still list http:// links; their sites all serve https.
+    const raw = (typeof it.link === "object" ? it.link?.["@href"] ?? txt(it.link) : txt(it.link)) || txt(it.guid);
+    const link = safeUrl(String(raw).trim().replace(/^http:\/\//i, "https://"));
     const title = plain(txt(it.title), 200);
     if (!link || !title) continue;
     const date = isoDate(txt(it.pubDate ?? it.published ?? it.updated ?? it["dc:date"]));
     if (date && now - Date.parse(date) > NEWS_DAYS * DAY) continue;
     out.push({ id: sha(link), sid: feed.id, kind: feed.kind, title, text: plain(txt(it.description ?? it.summary), 280), url: link, date });
   }
+  if (items.length && !out.length) console.warn(`health ${feed.id}: ${items.length} items in the feed, none usable (first link ${String(txt(items[0]?.link)).slice(0, 80)}, date ${txt(items[0]?.pubDate)})`);
   return out.slice(0, 80);
 }
 

@@ -124,7 +124,7 @@ export const CONDITIONS = {
       LOW_SUGAR,
       { kind: "urgent", text: "Signs of ketoacidosis (DKA): very high sugar with nausea, vomiting, belly pain, fruity breath or fast breathing: get care right away.", src: MP("diabetestype1") },
       { kind: "check", text: "Regular A1C tests, a yearly dilated eye exam, kidney tests and foot checks.", src: MP("diabetestype1") },
-      { kind: "news", text: "Recalls and safety alerts for insulin pumps, pens and glucose monitors.", src: "https://www.fda.gov/medical-devices/medical-device-recalls" },
+      { kind: "news", text: "Recalls and safety alerts for insulin pumps, pens and glucose monitors.", src: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts" },
     ],
     season: ["respiratory", "heat"],
   },
@@ -136,7 +136,7 @@ export const CONDITIONS = {
       LOW_SUGAR,
       { kind: "check", text: "Very high blood sugar: extreme thirst, peeing a lot, blurred vision or confusion needs a call to your clinician.", src: MP("hyperglycemia") },
       { kind: "check", text: "Regular A1C tests, a yearly dilated eye exam, kidney tests and checking your feet for sores.", src: MP("diabetestype2") },
-      { kind: "news", text: "Compounded or counterfeit GLP-1 medicines: the FDA has warned about them. Use a licensed pharmacy.", src: "https://www.fda.gov/drugs/postmarket-drug-safety-information-patients-and-providers" },
+      { kind: "news", text: "Compounded or counterfeit GLP-1 medicines: the FDA has warned about them. Use a licensed pharmacy.", src: "https://www.fda.gov/drugs/drug-safety-and-availability" },
     ],
     season: ["respiratory", "heat"],
   },
@@ -163,7 +163,7 @@ export const CONDITIONS = {
     medline: MP("obesity"), pubmed: "Obesity[majr]", trials: "Obesity",
     match: ["obesity", "weight loss", "glp-1", "semaglutide", "tirzepatide", "wegovy", "zepbound", "bariatric"],
     watch: [
-      { kind: "news", text: "Compounded or counterfeit weight-loss medicines: the FDA has warned about them. Use a licensed pharmacy.", src: "https://www.fda.gov/drugs/postmarket-drug-safety-information-patients-and-providers" },
+      { kind: "news", text: "Compounded or counterfeit weight-loss medicines: the FDA has warned about them. Use a licensed pharmacy.", src: "https://www.fda.gov/drugs/drug-safety-and-availability" },
       { kind: "check", text: "Ask about blood pressure, blood sugar and cholesterol checks.", src: MP("obesity") },
     ],
   },
@@ -194,7 +194,7 @@ export const CONDITIONS = {
     medline: MP("sleepapnea"), pubmed: "Sleep Apnea, Obstructive[majr]", trials: "Obstructive Sleep Apnea",
     match: ["sleep apnea", "cpap", "bipap", "ventilator"],
     watch: [
-      { kind: "news", text: "Recalls of CPAP and breathing machines (some were recalled in 2021). Check yours on the FDA recall list.", src: "https://www.fda.gov/medical-devices/medical-device-recalls" },
+      { kind: "news", text: "Recalls of CPAP and breathing machines (some were recalled in 2021). Check yours on the FDA recall list.", src: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts" },
       { kind: "check", text: "Daytime sleepiness that comes back, or drowsy driving: tell your clinician.", src: MP("sleepapnea") },
     ],
   },
@@ -210,12 +210,12 @@ export const CONDITIONS = {
     season: ["respiratory", "heat"],
   },
   "fatty-liver": {
-    name: "Fatty liver disease", group: "kidney", icon: "🧪",
-    medline: MP("fattyliverdisease"), pubmed: "Non-alcoholic Fatty Liver Disease[majr]", trials: "Nonalcoholic Fatty Liver Disease",
+    name: "Fatty liver disease (MASLD)", group: "kidney", icon: "🧪",
+    medline: MP("steatoticliverdisease"), pubmed: "Non-alcoholic Fatty Liver Disease[majr]", trials: "Nonalcoholic Fatty Liver Disease",
     match: ["fatty liver", "liver disease", "masld", "=mash", "=nash", "cirrhosis"],
     watch: [
-      { kind: "check", text: "Yellow skin or eyes, a swollen belly, or confusion: get medical care.", src: MP("fattyliverdisease") },
-      { kind: "check", text: "Ask before taking supplements and about alcohol; ask about liver checks.", src: MP("fattyliverdisease") },
+      { kind: "check", text: "Yellow skin or eyes, a swollen belly, or confusion: get medical care.", src: MP("steatoticliverdisease") },
+      { kind: "check", text: "Ask before taking supplements and about alcohol; ask about liver checks.", src: MP("steatoticliverdisease") },
     ],
   },
   depression: {
@@ -527,7 +527,7 @@ export const SEASONS = {
     icon: "🍂",
     title: "Flu and respiratory virus season",
     text: "The CDC recommends a yearly flu vaccine for nearly everyone 6 months and older, and long-term conditions can raise the risk from flu, COVID-19 and RSV. Ask your clinician or pharmacist which vaccines fit you.",
-    src: "https://www.cdc.gov/flu/prevent/index.html",
+    src: "https://www.cdc.gov/flu/",
   },
   heat: {
     months: [6, 7, 8],

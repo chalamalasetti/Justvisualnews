@@ -223,7 +223,7 @@ function conditionCard(id, f) {
         el("ul", {}, list.map((w) => el("li", {}, [w.text, " ", ext(w.src, "Source ↗", "hl-src")]))),
       ]))),
     el("h4", { textContent: "In the news" }),
-    f.news.length ? newsList(f.news) : el("p", { className: "lc-note", textContent: "Nothing from the NIH, FDA, CDC or WHO about this in the last two months." }),
+    f.news.length ? newsList(f.news) : el("p", { className: "lc-note", textContent: "Nothing from the FDA, CDC or WHO about this in the last two months." }),
     el("details", { className: "hl-more", open: f.research.length > 0 && fresh > 0 }, [
       el("summary", { textContent: `🔬 New research (${f.research.length})` }),
       f.research.length
@@ -261,7 +261,7 @@ function sourcesSection() {
       el("span", { className: s.failures ? "life-warn" : "lc-note", textContent: s.failures ? `Not reached in the last update; showing what we had from ${ago(s.lastSuccess)}.` : `Checked ${ago(s.lastSuccess)}.` }),
     ]))),
     el("p", { className: "lc-note", textContent: "\"What to watch for\" lines are short summaries of the linked MedlinePlus, CDC and 988 Lifeline pages, checked by us; read the source for the full picture." }),
-    el("p", { className: "lc-note", textContent: "Not covered: your own medicines and doses (we never ask), local clinics and hospitals, insurance and costs, and news not published by these agencies. News is matched to a condition by keywords, so an item can be only loosely related." }),
+    el("p", { className: "lc-note", textContent: "Not covered: NIH news releases (the NIH site blocks automated reading), your own medicines and doses (we never ask), local clinics and hospitals, insurance and costs, and news not published by these agencies. News is matched to a condition by keywords, so an item can be only loosely related." }),
     state.data?.updated ? el("p", { className: "lc-note", textContent: `Last update ${ago(state.data.updated)}.` }) : null,
   ]);
 }

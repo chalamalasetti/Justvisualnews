@@ -108,6 +108,8 @@ test("feeds: links must be https, old items are dropped, text is plain", () => {
   assert.equal(items.length, 1, "the javascript: link is dropped");
   assert.equal(items[0].kind, "safety");
   assert.match(items[0].url, /^https:\/\/www\.fda\.gov\//);
+  const press = parseFeed(fx("fda-press.xml"), FEEDS.find((f) => f.id === "fda-press"), { now: NOW });
+  assert.ok(press.every((n) => n.url.startsWith("https://www.fda.gov/")), "http links are upgraded to https");
   const nih = parseFeed(fx("nih-news.xml"), FEEDS[0], { now: NOW });
   assert.equal(nih.length, 1, "the 2025 item is older than 60 days");
   assert.doesNotMatch(nih[0].text, /</);
@@ -158,13 +160,13 @@ test("writeHealth builds one file for every condition; a failing source keeps it
   const second = await writeHealth({ prev: first, out, now: NOW + 3600e3, get, gap: 0 });
   assert.deepEqual(second.matches, first.matches, "news kept from the last good run");
   assert.deepEqual(second.conditions["type-2-diabetes"].research, first.conditions["type-2-diabetes"].research);
-  const nih = second.sources.find((s) => s.id === "nih-news");
+  const nih = second.sources.find((s) => s.id === "fda-press");
   assert.equal(nih.failures, 1);
-  assert.equal(nih.lastSuccess, first.sources.find((s) => s.id === "nih-news").lastSuccess);
+  assert.equal(nih.lastSuccess, first.sources.find((s) => s.id === "fda-press").lastSuccess);
   // Research is not looked up again before it is due.
   let calls = 0;
   await writeHealth({ prev: first, out, now: NOW + 3600e3, get: async (u) => (calls++, fx(u.includes("nih.gov/news") ? "nih-news.xml" : "who-news.xml")), gap: 0 });
-  assert.equal(calls, FEEDS.length, "only the six news feeds are fetched within six hours");
+  assert.equal(calls, FEEDS.length, "only the news feeds are fetched within six hours");
 });
 
 test("privacy: conditions are private, never shared or sent; the page asks for nothing personal", () => {
