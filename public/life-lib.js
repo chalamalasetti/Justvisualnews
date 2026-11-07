@@ -169,8 +169,9 @@ export function saveProfile(profile, storage = privateStorage) {
 }
 
 export function deleteProfile(storage = privateStorage) {
-  // R3 keys too: dates, bills, history, the share link and the read-aloud language.
-  for (const k of [PROFILE_KEY, SEEN_KEY, HIDDEN_KEY, ACTIONS_KEY, WATCH_KEY, "lifeDates", "lifeBills", "lifeHistory", "lifeShare", "lifeVoiceLang"]) {
+  // R3 keys too: dates, bills, history, the share link and the read-aloud language,
+  // and the Health tab's conditions.
+  for (const k of [PROFILE_KEY, SEEN_KEY, HIDDEN_KEY, ACTIONS_KEY, WATCH_KEY, "lifeDates", "lifeBills", "lifeHistory", "lifeShare", "lifeVoiceLang", "healthConditions", "healthSeen"]) {
     try {
       storage?.removeItem(k);
     } catch {}

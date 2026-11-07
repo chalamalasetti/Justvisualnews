@@ -29,6 +29,8 @@ export const PRIVATE_KEYS = Object.freeze([
   "familySeen",
   "familyHidden",
   "familySaved",
+  "healthConditions",
+  "healthSeen",
 ]);
 
 export class VaultLocked extends Error {

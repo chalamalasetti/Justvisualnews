@@ -21,6 +21,7 @@ import { writeWeekly } from "./weekly.mjs";
 import { writeBriefing } from "./briefing.mjs";
 import { writeHousehold } from "./household.mjs";
 import { writeFamily } from "./family.mjs";
+import { writeHealth } from "./health.mjs";
 import { redis } from "../api/vote.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -331,6 +332,13 @@ export async function aggregate({ fixturesDir = null } = {}) {
     await writeFamily({ offline: Boolean(fixturesDir), db: fixturesDir ? null : redis() });
   } catch (e) {
     console.warn(`family: ${e.message}`);
+  }
+  // Health tab: news, research and studies for every condition on the list.
+  // The same file for everyone; readers' conditions never leave their device.
+  try {
+    await writeHealth({ offline: Boolean(fixturesDir) });
+  } catch (e) {
+    console.warn(`health: ${e.message}`);
   }
   await writeTrending(stories, { offline: Boolean(fixturesDir) }).catch((e) => console.warn(`trending: ${e.message}`));
   return stories.length;

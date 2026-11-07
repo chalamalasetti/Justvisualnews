@@ -548,7 +548,7 @@ test("V24: no WebCrypto or no IndexedDB → 'unsupported' (or 'unavailable' if a
 });
 
 test("the household code reads and writes only through privateStorage", () => {
-  for (const f of ["life.js", "family-ui.js", "life-r3-ui.js"]) {
+  for (const f of ["life.js", "family-ui.js", "life-r3-ui.js", "health-ui.js"]) {
     const src = readFileSync(new URL(`../public/${f}`, import.meta.url), "utf8");
     for (const k of PRIVATE_KEYS) assert.ok(!new RegExp(`localStorage\\.(get|set|remove)Item\\(["']${k}["']`).test(src), `${f} touches ${k} directly`);
     assert.ok(!/localStorage\.(get|set)Item\(k/.test(src), `${f} still has a localStorage store`);

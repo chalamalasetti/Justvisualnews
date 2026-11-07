@@ -36,3 +36,11 @@ jobs:
       - name: Live family feed check
         continue-on-error: true
         run: node scripts/family.mjs
+      # Health tab: NIH, FDA, CDC and WHO news, MedlinePlus, PubMed and ClinicalTrials.gov, live.
+      - name: Live health feed check
+        continue-on-error: true
+        run: node scripts/health.mjs --force
+      # And every hand-written link on the Health tab (MedlinePlus, CDC, FDA pages).
+      - name: Health links check
+        continue-on-error: true
+        run: node scripts/health-check.mjs
