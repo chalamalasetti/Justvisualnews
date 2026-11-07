@@ -653,7 +653,7 @@ function renderProfile() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   const del = chip("🗑 Delete everything", async () => {
-    if (!confirm("Delete your answers, watchlist, saved steps, dates, bills and history from this device? If you share your household, the shared copy is deleted too.")) return;
+    if (!confirm("Delete your answers, watchlist, saved steps, dates, bills, history and health conditions from this device? If you share your household, the shared copy is deleted too.")) return;
     await r3.forget();
     L.deleteProfile();
     store.set("lifeIntroDone", false);
@@ -680,7 +680,7 @@ function renderProfile() {
 
 // ------------------------------------------------------------ tabs & load
 
-const TABS = L.FLAGS.r3 ? ["briefing", "family", "watch", "scenarios", "plan", "history", "profile"] : ["briefing", "family", "watch", "scenarios", "profile"];
+const TABS = L.FLAGS.r3 ? ["briefing", "family", "health", "watch", "scenarios", "plan", "history", "profile"] : ["briefing", "family", "health", "watch", "scenarios", "profile"];
 if (!L.FLAGS.r3) for (const t of ["plan", "history"]) $(`tab-${t}`).hidden = true;
 function showTab(name) {
   for (const t of TABS) {

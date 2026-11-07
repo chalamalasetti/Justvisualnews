@@ -21,6 +21,7 @@ async function boot() {
   main.hidden = false;
   await import("./life.js");
   await import("./family-ui.js");
+  await import("./health-ui.js");
 }
 
 function unlocked() {
