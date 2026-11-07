@@ -146,6 +146,11 @@ function categoryOf(query) {
   return null;
 }
 
+// Reader feedback: the chat asks what kind, then takes one short anonymous note.
+export const FEEDBACK_CHIPS = { "💡 An idea": "idea", "🐞 Something's broken": "broken", "🧩 A missing story or source": "missing", "🎨 Looks or layout": "design", "💭 Something else": "other" };
+export const FEEDBACK_START = "💌 Give feedback on the app";
+const FEEDBACK_RE = /\b(feedback|feature request|report a (problem|bug|issue))\b|\b(bug|broken|not working|doesn'?t work|crash\w*|glitch\w*|slow|improve|idea|wish|suggest\w*|hate|love|annoying|confusing)\b.*\b(this|the|your|ur) (\w+ )?(site|app|website|chat|page)\b|\b(this|the|your|ur) (\w+ )?(site|app|website|chat|page)\b.*\b(is|keeps|should|could|needs?)\b.*\b(bug|broken|not working|crash\w*|glitch\w*|slow|better|add|show|have|fix\w*)\b/;
+
 const SUGGEST = ["🔥 What's the biggest story?", "🌱 Good news only", "🎲 Surprise me", "💬 Give me a conversation starter"];
 
 // Turn one message into an answer: { text, cards, chips }.
@@ -154,6 +159,12 @@ export function reply(message, index, { random = Math.random, now = Date.now() }
   const text = raw.toLowerCase().replace(/[’']/g, "'");
   const top = index.events.filter((e) => e.n);
   const answer = (t, cards = [], chips = SUGGEST) => ({ text: t, cards, chips });
+
+  if (raw === FEEDBACK_START || FEEDBACK_RE.test(text)) {
+    // A full sentence ("the map is slow on my phone") is kept as the note itself.
+    const note = raw !== FEEDBACK_START && raw.split(/\s+/).length >= 5 ? raw : null;
+    return { ...answer(note ? "ooh thanks 🙌 quick one, what kind of feedback is it?" : "ooh yes please 🙌 what's it about? I read every note, and the app gets better from them.", [], Object.keys(FEEDBACK_CHIPS)), feedback: true, note };
+  }
 
   if (!index.events.length && !index.stories.length) {
     return answer("The news is still loading on my side 😅 give it a sec and try again.", [], []);
