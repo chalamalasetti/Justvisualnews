@@ -281,7 +281,7 @@ const BUILDERS = {
     return {
       title: "Put today's photos on your own site",
       sub: "Copy one line of code. Free, no sign-up",
-      chips: [{ icon: "🧩", label: "Any website" }, { icon: "🎨", label: "Light or dark" }, { icon: "⚡", label: "Updates every 30 minutes" }],
+      chips: [{ icon: "🧩", label: "Any website" }, { icon: "🎨", label: "Light or dark" }, { icon: "⚡", label: "Updates every day" }],
     };
   },
 };
