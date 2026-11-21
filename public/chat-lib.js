@@ -195,7 +195,7 @@ export function reply(message, index, { random = Math.random, now = Date.now() }
   if (/\b(how many|stats|sources|outlets|where.*(news|stories) from|how (do|does) (this|it|you) work)\b/.test(text)) {
     const outlets = new Set(index.stories.map((s) => s.source));
     return answer(
-      `Right now there are ${index.stories.length} photo stories from ${outlets.size} outlets (${[...outlets].slice(0, 6).join(", ")}${outlets.size > 6 ? "…" : ""}), grouped into ${top.length} big events for the briefing. Updated ${ago(index.updated, now)}, refreshed about every 30 min 🔁`,
+      `Right now there are ${index.stories.length} photo stories from ${outlets.size} outlets (${[...outlets].slice(0, 6).join(", ")}${outlets.size > 6 ? "…" : ""}), grouped into ${top.length} big events for the briefing. Updated ${ago(index.updated, now)}, refreshed once a day 🔁`,
       [],
       ["🔥 What's the biggest story?", "🧭 How do you pick stories?"],
     );

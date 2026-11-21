@@ -325,7 +325,7 @@ function render(data, { collapsed, editing = false }) {
   const done = el("div", { className: "brief-done", id: "briefDone" }, [
     tick("brief-check"),
     el("h3", { textContent: "You're caught up." }),
-    el("p", { textContent: `${isDefault(prefs) ? "Those are the ten biggest stories right now." : `That's your edition: the day's top stories plus the sections and countries you chose.`} The briefing refreshes about every 30 minutes.` }),
+    el("p", { textContent: `${isDefault(prefs) ? "Those are the ten biggest stories right now." : `That's your edition: the day's top stories plus the sections and countries you chose.`} The briefing refreshes once a day.` }),
     el("p", { className: "brief-actions" }, [
       el("a", { className: "chip on", href: "#hero", textContent: "See every picture ↓" }),
       el("a", { className: "chip", href: "today.html", textContent: "▶ Today in 10 photos" }),

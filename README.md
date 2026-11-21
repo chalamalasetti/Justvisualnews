@@ -7,7 +7,7 @@ Today's news, told in pictures. The site gathers stories from public news feeds 
 - `feeds.json` lists the RSS/Atom feeds to pull, each with a source name and category.
 - `scripts/aggregate.mjs` fetches every feed, keeps only stories that have an image (from `media:content`, thumbnails, enclosures, inline `<img>`, or the article's `og:image`), drops duplicates and anything older than 3 days, and writes `public/data/news.json`.
 - `public/` is a static site (no framework) that renders that file as a picture wall with category filters and a swipeable full-screen viewer.
-- The live site is hosted on Vercel. `vercel.json` tells Vercel to run the aggregator as the build and serve `public/`. Vercel rebuilds on every push to `main`, and `.github/workflows/vercel-refresh.yml` asks it to rebuild every 30 minutes so the news stays fresh. Nothing is committed back to the repo.
+- The live site is hosted on Vercel. `vercel.json` tells Vercel to run the aggregator as the build and serve `public/`. To stay well inside Vercel's limits the site deploys once a day: `vercel.json` turns off automatic deploys on git pushes (and PR previews), and `.github/workflows/vercel-refresh.yml` calls a deploy hook daily at 10:07 UTC, which refreshes the news and ships any code merged since the last run. Run that workflow by hand from the Actions tab to ship something sooner. Nothing is committed back to the repo.
 
 ## Three-minute briefing (the home page)
 
@@ -78,7 +78,7 @@ npm test
 3. For news that refreshes on its own: in the Vercel project open **Settings → Git → Deploy Hooks**, name it `refresh`, branch `main`, click **Create Hook**, and copy the URL.
 4. In this GitHub repo open **Settings → Secrets and variables → Actions → New repository secret**, name it `VERCEL_DEPLOY_HOOK`, paste the URL, and save.
 
-The "Refresh news on Vercel" workflow then rebuilds the site every 30 minutes (about 48 builds a day, under the Hobby plan's 100 per day). You can also run it by hand from the **Actions** tab.
+The "Refresh news on Vercel" workflow then rebuilds the site once a day. Its scheduled run skips the deploy if the live news is already under 20 hours old, so it never doubles up with an outside cron on the same hook. You can also run it by hand from the **Actions** tab.
 
 GitHub Pages still works as a fallback: set **Settings → Pages → Source** to **GitHub Actions** and run "Publish to GitHub Pages (manual)" from the Actions tab.
 

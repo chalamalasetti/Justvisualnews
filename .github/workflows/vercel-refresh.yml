@@ -1,25 +1,41 @@
 name: Refresh news on Vercel
 
-# Vercel rebuilds on every push to main by itself. This adds a fresh build
-# every 30 minutes so the pictures stay current, by calling a Vercel deploy hook.
-# Set the hook URL as the repo secret VERCEL_DEPLOY_HOOK (see README).
+# The site deploys once a day. This workflow is the only thing that deploys it:
+# vercel.json turns off Vercel's automatic deploys on git pushes, so merged code
+# also goes live with this daily run (or run it by hand from the Actions tab).
+# It calls the Vercel deploy hook stored in the repo secret VERCEL_DEPLOY_HOOK.
+#
+# The scheduled run skips the deploy when the live news is already less than
+# 20 hours old, so an external daily cron hitting the same hook never causes a
+# second deploy that day. A manual run always deploys.
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7 10 * * *" # 10:07 UTC, before the US morning briefing
   workflow_dispatch:
 
 jobs:
   rebuild:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Vercel deploy hook
+      - name: Trigger Vercel deploy hook (at most once a day)
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+          EVENT: ${{ github.event_name }}
         run: |
           if [ -z "$HOOK" ]; then
             echo "::notice::VERCEL_DEPLOY_HOOK secret is not set yet; skipping."
             exit 0
+          fi
+          if [ "$EVENT" = "schedule" ]; then
+            updated=$(curl -fsS "https://justvisualnews.vercel.app/data/news.json" | jq -r '.updated // empty' || true)
+            if [ -n "$updated" ]; then
+              age=$(( $(date +%s) - $(date -d "$updated" +%s) ))
+              if [ "$age" -lt 72000 ]; then
+                echo "::notice::Live news is $((age / 3600)) h old; already refreshed today, skipping deploy."
+                exit 0
+              fi
+            fi
           fi
           curl -fsS -X POST "$HOOK"
       # Backup for briefing-push.yml: also send any morning notifications that are due.

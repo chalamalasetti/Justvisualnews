@@ -9,7 +9,7 @@ The spec assumes a relational database, accounts and a job queue. This site is a
 | Spec piece | Here |
 |---|---|
 | Profile, consent, export, delete | `localStorage` key `household` (plus `lifeSeen`, `lifeHidden`, `lifeActions`, `lifeWatch`). Never sent to the server. Optional six-digit PIN lock encrypts all of it (docs/private-vault.md). Profile tab has download (encrypted backup when locked) and delete. No accounts. The only thing that leaves the device is an encrypted shared household, if the reader turns it on (see R3). |
-| Source registry, evidence | `SOURCES` in `scripts/household.mjs`; written to `public/data/household.json` on every build (every 30 min). Each figure has an evidence id `ev_<source>_<date>`. |
+| Source registry, evidence | `SOURCES` in `scripts/household.mjs`; written to `public/data/household.json` on every build (once a day). Each figure has an evidence id `ev_<source>_<date>`. |
 | Event clustering | Reuses the briefing's clustering (`scripts/briefing.mjs`): one event per story, however many outlets. News only flags a topic; numbers come from official data. |
 | Rules, calculations | `public/life-lib.js`: versioned rules `fuel@1`, `energy@1`, `groceries@1`, `rates@1`; formulas `fuel@1`, `power@1`, `heat@1`, `grocery@1`, `savings@1` using exact scaled-integer decimals and ranges. |
 | Narrative + verifier | Fixed templates (no AI, no paid service). `verifyNarrative()` rejects unknown sources and numbers the rules didn't print, and drops that paragraph. |
